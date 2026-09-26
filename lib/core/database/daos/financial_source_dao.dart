@@ -1,0 +1,82 @@
+import 'package:drift/drift.dart';
+
+import '../app_database.dart';
+import '../tables/financial_sources_table.dart';
+
+part 'financial_source_dao.g.dart';
+
+@DriftAccessor(tables: [FinancialSources])
+class FinancialSourceDao extends DatabaseAccessor<AppDatabase>
+    with _$FinancialSourceDaoMixin {
+  FinancialSourceDao(super.db);
+
+  Future<List<FinancialSource>> getAllSources() {
+    return (select(financialSources)
+      ..orderBy([
+            (tbl) => OrderingTerm.asc(tbl.name),
+      ]))
+        .get();
+  }
+
+  Future<List<FinancialSource>> getActiveSources() {
+    return (select(financialSources)
+      ..where((tbl) => tbl.isActive.equals(true))
+      ..orderBy([
+            (tbl) => OrderingTerm.asc(tbl.name),
+      ]))
+        .get();
+  }
+
+  Future<FinancialSource?> getSourceById(int id) {
+    return (select(financialSources)
+      ..where((tbl) => tbl.id.equals(id)))
+        .getSingleOrNull();
+  }
+
+  Future<FinancialSource?> getSourceBySenderId(String senderId) {
+    return (select(financialSources)
+      ..where((tbl) => tbl.senderId.equals(senderId)))
+        .getSingleOrNull();
+  }
+
+  Future<List<FinancialSource>> getSourcesByType(String type) {
+    return (select(financialSources)
+      ..where(
+            (tbl) =>
+        tbl.type.equals(type) &
+        tbl.isActive.equals(true),
+      )
+      ..orderBy([
+            (tbl) => OrderingTerm.asc(tbl.name),
+      ]))
+        .get();
+  }
+
+  Future<int> insertSource(
+      FinancialSourcesCompanion source,
+      ) {
+    return into(financialSources).insert(source);
+  }
+
+  Future<bool> updateSource(
+      FinancialSourcesCompanion source,
+      ) {
+    return update(financialSources).replace(source);
+  }
+
+  Future<void> deactivateSource(int id) {
+    return (update(financialSources)
+      ..where((tbl) => tbl.id.equals(id)))
+        .write(
+      const FinancialSourcesCompanion(
+        isActive: Value(false),
+      ),
+    );
+  }
+
+  Future<int> deleteSource(int id) {
+    return (delete(financialSources)
+      ..where((tbl) => tbl.id.equals(id)))
+        .go();
+  }
+}
