@@ -1,20 +1,19 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:keep_screen_on/keep_screen_on.dart';
 
-void main() async {
+import 'app/artha.dart';
+
+void main() async{
   WidgetsFlutterBinding.ensureInitialized();
   if (kDebugMode) {
     await KeepScreenOn.turnOn();
   }
 
   runApp(
-    const MaterialApp(
-      home: Scaffold(
-        body: Center(
-          child: Text('Artha'),
-        ),
-      ),
+    const ProviderScope(
+      child: ArthaApp(),
     ),
   );
 }

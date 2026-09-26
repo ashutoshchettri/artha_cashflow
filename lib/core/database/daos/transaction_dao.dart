@@ -140,4 +140,60 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
 
     return result.read(transactions.amountMinor.sum()) ?? 0;
   }
+
+  Future<Map<int, int>> getExpensesByCategory(
+      DateTime start,
+      DateTime end,
+      ) async {
+    final query = selectOnly(transactions)
+      ..addColumns([
+        transactions.categoryId,
+        transactions.amountMinor.sum(),
+      ])
+      ..where(
+        transactions.type.equals('expense') &
+        transactions.transactionDate.isBiggerOrEqualValue(start) &
+        transactions.transactionDate.isSmallerThanValue(end),
+      )
+      ..groupBy([
+        transactions.categoryId,
+      ]);
+
+    final rows = await query.get();
+
+    return {
+      for (final row in rows)
+        if (row.read(transactions.categoryId) != null)
+          row.read(transactions.categoryId)!:
+          row.read(transactions.amountMinor.sum()) ?? 0,
+    };
+  }
+
+  Future<Map<int, int>> getIncomeByCategory(
+      DateTime start,
+      DateTime end,
+      ) async {
+    final query = selectOnly(transactions)
+      ..addColumns([
+        transactions.categoryId,
+        transactions.amountMinor.sum(),
+      ])
+      ..where(
+        transactions.type.equals('income') &
+        transactions.transactionDate.isBiggerOrEqualValue(start) &
+        transactions.transactionDate.isSmallerThanValue(end),
+      )
+      ..groupBy([
+        transactions.categoryId,
+      ]);
+
+    final rows = await query.get();
+
+    return {
+      for (final row in rows)
+        if (row.read(transactions.categoryId) != null)
+          row.read(transactions.categoryId)!:
+          row.read(transactions.amountMinor.sum()) ?? 0,
+    };
+  }
 }

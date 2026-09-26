@@ -40,6 +40,7 @@ dependencies:
   path_provider: ^2.1.6
   intl: ^0.20.3
   keep_screen_on: ^7.0.0
+  google_fonts: ^8.2.1
 
 dev_dependencies:
   flutter_test:
