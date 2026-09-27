@@ -470,10 +470,11 @@ class _CategoryBottomSheetState
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(24, 12, 24, bottomInset + 24),
+      child: SingleChildScrollView(
         child: Form(
           key: _formKey,
           child: Column(
