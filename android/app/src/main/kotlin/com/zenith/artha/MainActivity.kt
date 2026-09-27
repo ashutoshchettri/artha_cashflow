@@ -1,4 +1,4 @@
-package com.example.artha_cashflow
+package com.zenith.artha
 
 import io.flutter.embedding.android.FlutterActivity
 
