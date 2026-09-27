@@ -1,8 +1,8 @@
+import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:drift/drift.dart' as drift;
 
 import '../../core/database/app_database.dart';
 import '../../providers/category_provider.dart';
@@ -54,9 +54,7 @@ class _AddTransactionPageState
       return;
     }
 
-    final amountMinor = _parseAmount(
-      _amountController.text,
-    );
+    final amountMinor = _parseAmount(_amountController.text);
 
     if (amountMinor == null || amountMinor <= 0) {
       _showError('Please enter a valid amount.');
@@ -77,14 +75,10 @@ class _AddTransactionPageState
         currency: const drift.Value('NPR'),
         merchant: _merchantController.text.trim().isEmpty
             ? const drift.Value(null)
-            : drift.Value(
-          _merchantController.text.trim(),
-        ),
+            : drift.Value(_merchantController.text.trim()),
         note: _noteController.text.trim().isEmpty
             ? const drift.Value(null)
-            : drift.Value(
-          _noteController.text.trim(),
-        ),
+            : drift.Value(_noteController.text.trim()),
         transactionDate: drift.Value(_selectedDate),
         source: const drift.Value('manual'),
         isConfirmed: const drift.Value(true),
@@ -96,16 +90,11 @@ class _AddTransactionPageState
           .read(transactionControllerProvider)
           .addTransaction(transaction);
 
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
 
       Navigator.of(context).pop(true);
     } catch (e) {
-      if (!mounted) {
-        return;
-      }
-
+      if (!mounted) return;
       _showError('Failed to save transaction.');
     } finally {
       if (mounted) {
@@ -117,20 +106,10 @@ class _AddTransactionPageState
   }
 
   int? _parseAmount(String value) {
-    final cleaned = value
-        .trim()
-        .replaceAll(',', '');
-
-    if (cleaned.isEmpty) {
-      return null;
-    }
-
+    final cleaned = value.trim().replaceAll(',', '');
+    if (cleaned.isEmpty) return null;
     final parsed = double.tryParse(cleaned);
-
-    if (parsed == null || parsed <= 0) {
-      return null;
-    }
-
+    if (parsed == null || parsed <= 0) return null;
     return (parsed * 100).round();
   }
 
@@ -142,9 +121,7 @@ class _AddTransactionPageState
       lastDate: DateTime.now(),
     );
 
-    if (picked == null) {
-      return;
-    }
+    if (picked == null) return;
 
     setState(() {
       _selectedDate = DateTime(
@@ -159,198 +136,178 @@ class _AddTransactionPageState
 
   void _showError(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-      ),
+      SnackBar(content: Text(message)),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final categories = ref.watch(
-      widget.isExpense
-          ? expenseCategoriesProvider
-          : incomeCategoriesProvider,
+      widget.isExpense ? expenseCategoriesProvider : incomeCategoriesProvider,
     );
 
-    final color = widget.isExpense
-        ? Theme.of(context).colorScheme.primary
-        : Theme.of(context).colorScheme.secondary;
-
-    final title =
-    widget.isExpense ? 'Add Expense' : 'Add Income';
+    final colorScheme = Theme.of(context).colorScheme;
+    final accentColor = widget.isExpense ? colorScheme.primary : colorScheme.tertiary;
+    final title = widget.isExpense ? 'Add Expense' : 'Add Income';
 
     return Scaffold(
       appBar: AppBar(
         title: Text(title),
+        centerTitle: true,
       ),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            20,
-            8,
-            20,
-            32,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           children: [
+            // Amount Input Card
             _AmountField(
               controller: _amountController,
-              color: color,
-              isExpense: widget.isExpense,
+              color: accentColor,
             ),
-
             const SizedBox(height: 24),
 
+            // Category Selector Section
             Text(
               'Category',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleSmall
-                  ?.copyWith(
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w600,
+                color: colorScheme.onSurfaceVariant,
               ),
             ),
-
             const SizedBox(height: 8),
-
             categories.when(
+              loading: () => Container(
+                height: 56,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  color: colorScheme.surfaceContainerHighest.withOpacity(0.4),
+                ),
+                child: const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+              error: (_, __) => Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  color: colorScheme.errorContainer.withOpacity(0.4),
+                ),
+                child: Text(
+                  'Unable to load categories.',
+                  style: TextStyle(color: colorScheme.error),
+                ),
+              ),
               data: (items) {
-                if (items.isEmpty) {
-                  return _EmptyCategoryMessage(
-                    isExpense: widget.isExpense,
-                  );
-                }
-
-                return DropdownButtonFormField<int>(
-                  value: _selectedCategoryId,
-                  decoration: InputDecoration(
-                    hintText: 'Select category',
-                    prefixIcon: const Icon(
-                      Icons.category_outlined,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  items: items.map((category) {
-                    return DropdownMenuItem<int>(
-                      value: category.id,
-                      child: Row(
-                        children: [
-                          if (category.icon != null &&
-                              category.icon!.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                right: 8,
-                              ),
-                              child: Text(
-                                category.icon!,
-                              ),
-                            ),
-                          Text(category.name),
-                        ],
-                      ),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
+                return CategorySelectorField(
+                  categories: items,
+                  selectedCategoryId: _selectedCategoryId,
+                  onCategorySelected: (categoryId) {
                     setState(() {
-                      _selectedCategoryId = value;
+                      _selectedCategoryId = categoryId;
                     });
-                  },
-                  validator: (value) {
-                    if (value == null) {
-                      return 'Select a category';
-                    }
-
-                    return null;
                   },
                 );
               },
-              loading: () => const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(20),
-                  child: CircularProgressIndicator(),
-                ),
-              ),
-              error: (_, __) => const Text(
-                'Unable to load categories.',
-              ),
             ),
 
             const SizedBox(height: 20),
 
+            // Merchant Input
+            Text(
+              'Merchant / Payee',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
             TextFormField(
               controller: _merchantController,
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
-                labelText: 'Merchant',
-                hintText: 'Optional',
-                prefixIcon: const Icon(
-                  Icons.storefront_outlined,
-                ),
+                hintText: 'e.g. Starbucks, Amazon (Optional)',
+                prefixIcon: const Icon(Icons.storefront_outlined),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
+                filled: true,
+                fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
               ),
             ),
 
             const SizedBox(height: 20),
 
+            // Date Picker Field
+            Text(
+              'Date',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
             InkWell(
               onTap: _selectDate,
               borderRadius: BorderRadius.circular(16),
               child: InputDecorator(
                 decoration: InputDecoration(
-                  labelText: 'Date',
-                  prefixIcon: const Icon(
-                    Icons.calendar_today_outlined,
-                  ),
+                  prefixIcon: const Icon(Icons.calendar_today_outlined),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
+                  filled: true,
+                  fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
                 ),
                 child: Text(
-                  DateFormat(
-                    'MMM d, yyyy',
-                  ).format(_selectedDate),
+                  DateFormat('MMMM d, yyyy').format(_selectedDate),
+                  style: const TextStyle(fontWeight: FontWeight.w500),
                 ),
               ),
             ),
 
             const SizedBox(height: 20),
 
+            // Note Input
+            Text(
+              'Note',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
             TextFormField(
               controller: _noteController,
               maxLines: 3,
               textInputAction: TextInputAction.done,
               decoration: InputDecoration(
-                labelText: 'Note',
-                hintText: 'Optional',
+                hintText: 'Add extra details (Optional)',
                 alignLabelWithHint: true,
                 prefixIcon: const Padding(
-                  padding: EdgeInsets.only(
-                    bottom: 40,
-                  ),
-                  child: Icon(
-                    Icons.notes_outlined,
-                  ),
+                  padding: EdgeInsets.only(bottom: 40),
+                  child: Icon(Icons.notes_outlined),
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
+                filled: true,
+                fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
               ),
             ),
 
-            const SizedBox(height: 28),
+            const SizedBox(height: 32),
 
+            // Submit Button
             SizedBox(
               height: 54,
               child: FilledButton(
-                onPressed:
-                _isSaving ? null : _saveTransaction,
+                onPressed: _isSaving ? null : _saveTransaction,
                 style: FilledButton.styleFrom(
-                  backgroundColor: color,
+                  backgroundColor: accentColor,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
@@ -367,6 +324,7 @@ class _AddTransactionPageState
                     : Text(
                   title,
                   style: const TextStyle(
+                    fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -382,92 +340,308 @@ class _AddTransactionPageState
 class _AmountField extends StatelessWidget {
   final TextEditingController controller;
   final Color color;
-  final bool isExpense;
 
   const _AmountField({
     required this.controller,
     required this.color,
-    required this.isExpense,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(
-        20,
-        18,
-        20,
-        14,
-      ),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       decoration: BoxDecoration(
         color: color.withOpacity(0.08),
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withOpacity(0.2)),
       ),
-      child: TextFormField(
-        controller: controller,
-        autofocus: true,
-        keyboardType: const TextInputType.numberWithOptions(
-          decimal: true,
-        ),
-        inputFormatters: [
-          FilteringTextInputFormatter.allow(
-            RegExp(r'^\d*\.?\d{0,2}'),
+      child: Column(
+        children: [
+          Text(
+            'AMOUNT',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1.2,
+              color: color.withOpacity(0.8),
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextFormField(
+            controller: controller,
+            autofocus: false,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+            ],
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 40,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+            decoration: InputDecoration(
+              prefixText: 'NPR ',
+              prefixStyle: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w600,
+                color: color.withOpacity(0.7),
+              ),
+              hintText: '0.00',
+              hintStyle: TextStyle(
+                fontSize: 40,
+                fontWeight: FontWeight.w800,
+                color: color.withOpacity(0.3),
+              ),
+              border: InputBorder.none,
+            ),
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) {
+                return 'Please enter an amount';
+              }
+              return null;
+            },
           ),
         ],
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontSize: 36,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
-        decoration: InputDecoration(
-          prefixText: 'NPR ',
-          prefixStyle: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w600,
-            color: color.withOpacity(0.7),
-          ),
-          hintText: '0.00',
-          hintStyle: TextStyle(
-            fontSize: 36,
-            fontWeight: FontWeight.w700,
-            color: color.withOpacity(0.35),
-          ),
-          border: InputBorder.none,
-        ),
-        validator: (value) {
-          if (value == null || value.trim().isEmpty) {
-            return 'Enter an amount';
-          }
-
-          return null;
-        },
       ),
     );
   }
 }
 
-class _EmptyCategoryMessage extends StatelessWidget {
-  final bool isExpense;
+class CategorySelectorField extends StatelessWidget {
+  final List<Category> categories;
+  final int? selectedCategoryId;
+  final ValueChanged<int?> onCategorySelected;
 
-  const _EmptyCategoryMessage({
-    required this.isExpense,
+  const CategorySelectorField({
+    super.key,
+    required this.categories,
+    required this.selectedCategoryId,
+    required this.onCategorySelected,
+  });
+
+  Future<void> _openPicker(BuildContext context) async {
+    FocusScope.of(context).unfocus(); // Hide keyboard
+
+    final pickedId = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => _CategoryPickerSheet(
+        categories: categories,
+        selectedCategoryId: selectedCategoryId,
+      ),
+    );
+
+    if (pickedId != null) {
+      onCategorySelected(pickedId);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    Category? selectedCategory;
+    try {
+      selectedCategory = categories.firstWhere(
+            (c) => c.id == selectedCategoryId,
+      );
+    } catch (_) {
+      selectedCategory = null;
+    }
+
+    return InkWell(
+      onTap: () => _openPicker(context),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: colorScheme.outline.withOpacity(0.3),
+            width: 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colorScheme.primary.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                selectedCategory?.icon?.isNotEmpty == true
+                    ? selectedCategory!.icon!
+                    : '📁',
+                style: const TextStyle(fontSize: 18),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Category',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    selectedCategory?.name ?? 'Select a category',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: selectedCategory != null
+                          ? colorScheme.onSurface
+                          : colorScheme.onSurfaceVariant.withOpacity(0.7),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CategoryPickerSheet extends StatelessWidget {
+  final List<Category> categories;
+  final int? selectedCategoryId;
+
+  const _CategoryPickerSheet({
+    required this.categories,
+    required this.selectedCategoryId,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(context)
-            .colorScheme
-            .surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Text(
-        isExpense
-            ? 'No expense categories available.'
-            : 'No income categories available.',
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: colorScheme.onSurfaceVariant.withOpacity(0.3),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Select Category',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Choose a category for this transaction',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Flexible(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.5,
+                ),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: categories.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    final category = categories[index];
+                    final isSelected = category.id == selectedCategoryId;
+
+                    return Material(
+                      color: isSelected
+                          ? colorScheme.primary.withOpacity(0.12)
+                          : colorScheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(16),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () {
+                          Navigator.of(context).pop(category.id);
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: colorScheme.primary.withOpacity(0.08),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  category.icon?.isNotEmpty == true
+                                      ? category.icon!
+                                      : '•',
+                                  style: const TextStyle(fontSize: 20),
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Text(
+                                  category.name,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 15,
+                                    color: isSelected
+                                        ? colorScheme.primary
+                                        : colorScheme.onSurface,
+                                  ),
+                                ),
+                              ),
+                              if (isSelected)
+                                Icon(
+                                  Icons.check_circle_rounded,
+                                  color: colorScheme.primary,
+                                  size: 22,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
