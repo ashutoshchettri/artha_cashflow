@@ -114,6 +114,7 @@ class _AddTransactionPageState
   }
 
   Future<void> _selectDate() async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final picked = await showDatePicker(
       context: context,
       initialDate: _selectedDate,
@@ -150,187 +151,197 @@ class _AddTransactionPageState
     final accentColor = widget.isExpense ? colorScheme.primary : colorScheme.tertiary;
     final title = widget.isExpense ? 'Add Expense' : 'Add Income';
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        centerTitle: true,
-      ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          children: [
-            // Amount Input Card
-            _AmountField(
-              controller: _amountController,
-              color: accentColor,
-            ),
-            const SizedBox(height: 24),
-
-            // Category Selector Section
-            Text(
-              'Category',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: colorScheme.onSurfaceVariant,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        FocusManager.instance.primaryFocus?.unfocus();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(title),
+          centerTitle: true,
+        ),
+        body: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            children: [
+              // Amount Input Card
+              _AmountField(
+                controller: _amountController,
+                color: accentColor,
               ),
-            ),
-            const SizedBox(height: 8),
-            categories.when(
-              loading: () => Container(
-                height: 56,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  color: colorScheme.surfaceContainerHighest.withOpacity(0.4),
-                ),
-                child: const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+              const SizedBox(height: 24),
+
+              // Category Selector Section
+              Text(
+                'Category',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.onSurfaceVariant,
                 ),
               ),
-              error: (_, __) => Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  color: colorScheme.errorContainer.withOpacity(0.4),
+              const SizedBox(height: 8),
+              categories.when(
+                loading: () => Container(
+                  height: 56,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    color: colorScheme.surfaceContainerHighest.withOpacity(0.4),
+                  ),
+                  child: const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
                 ),
-                child: Text(
-                  'Unable to load categories.',
-                  style: TextStyle(color: colorScheme.error),
+                error: (_, __) => Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    color: colorScheme.errorContainer.withOpacity(0.4),
+                  ),
+                  child: Text(
+                    'Unable to load categories.',
+                    style: TextStyle(color: colorScheme.error),
+                  ),
+                ),
+                data: (items) {
+                  return CategorySelectorField(
+                    categories: items,
+                    selectedCategoryId: _selectedCategoryId,
+                    onCategorySelected: (categoryId) {
+                      FocusManager.instance.primaryFocus?.unfocus();
+                      setState(() {
+                        _selectedCategoryId = categoryId;
+                      });
+                    },
+                  );
+                },
+              ),
+
+              const SizedBox(height: 20),
+
+              // Merchant Input
+              Text(
+                'Merchant / Payee',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.onSurfaceVariant,
                 ),
               ),
-              data: (items) {
-                return CategorySelectorField(
-                  categories: items,
-                  selectedCategoryId: _selectedCategoryId,
-                  onCategorySelected: (categoryId) {
-                    setState(() {
-                      _selectedCategoryId = categoryId;
-                    });
-                  },
-                );
-              },
-            ),
-
-            const SizedBox(height: 20),
-
-            // Merchant Input
-            Text(
-              'Merchant / Payee',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextFormField(
-              controller: _merchantController,
-              textInputAction: TextInputAction.next,
-              decoration: InputDecoration(
-                hintText: 'e.g. Starbucks, Amazon (Optional)',
-                prefixIcon: const Icon(Icons.storefront_outlined),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                filled: true,
-                fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
-              ),
-            ),
-
-            const SizedBox(height: 20),
-
-            // Date Picker Field
-            Text(
-              'Date',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 8),
-            InkWell(
-              onTap: _selectDate,
-              borderRadius: BorderRadius.circular(16),
-              child: InputDecorator(
+              const SizedBox(height: 8),
+              TextFormField(
+                controller: _merchantController,
+                textInputAction: TextInputAction.next,
                 decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.calendar_today_outlined),
+                  hintText: 'e.g. Starbucks, Amazon (Optional)',
+                  prefixIcon: const Icon(Icons.storefront_outlined),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
                   filled: true,
                   fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
                 ),
-                child: Text(
-                  DateFormat('MMMM d, yyyy').format(_selectedDate),
-                  style: const TextStyle(fontWeight: FontWeight.w500),
+              ),
+
+              const SizedBox(height: 20),
+
+              // Date Picker Field
+              Text(
+                'Date',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.onSurfaceVariant,
                 ),
               ),
-            ),
-
-            const SizedBox(height: 20),
-
-            // Note Input
-            Text(
-              'Note',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextFormField(
-              controller: _noteController,
-              maxLines: 3,
-              textInputAction: TextInputAction.done,
-              decoration: InputDecoration(
-                hintText: 'Add extra details (Optional)',
-                alignLabelWithHint: true,
-                prefixIcon: const Padding(
-                  padding: EdgeInsets.only(bottom: 40),
-                  child: Icon(Icons.notes_outlined),
+              const SizedBox(height: 8),
+              InkWell(
+                onTap: _selectDate,
+                borderRadius: BorderRadius.circular(16),
+                child: InputDecorator(
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.calendar_today_outlined),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    filled: true,
+                    fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+                  ),
+                  child: Text(
+                    DateFormat('MMMM d, yyyy').format(_selectedDate),
+                    style: const TextStyle(fontWeight: FontWeight.w500),
+                  ),
                 ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                filled: true,
-                fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
               ),
-            ),
 
-            const SizedBox(height: 32),
+              const SizedBox(height: 20),
 
-            // Submit Button
-            SizedBox(
-              height: 54,
-              child: FilledButton(
-                onPressed: _isSaving ? null : _saveTransaction,
-                style: FilledButton.styleFrom(
-                  backgroundColor: accentColor,
-                  shape: RoundedRectangleBorder(
+              // Note Input
+              Text(
+                'Note',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextFormField(
+                controller: _noteController,
+                maxLines: 3,
+                textInputAction: TextInputAction.done,
+                decoration: InputDecoration(
+                  hintText: 'Add extra details (Optional)',
+                  alignLabelWithHint: true,
+                  prefixIcon: const Padding(
+                    padding: EdgeInsets.only(bottom: 40),
+                    child: Icon(Icons.notes_outlined),
+                  ),
+                  border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
+                  filled: true,
+                  fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
                 ),
-                child: _isSaving
-                    ? const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
+              ),
+
+              const SizedBox(height: 32),
+
+              // Submit Button
+              SizedBox(
+                height: 54,
+                child: FilledButton(
+                  onPressed: _isSaving ? null : () {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    _saveTransaction();
+                  },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: accentColor,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                   ),
-                )
-                    : Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
+                  child: _isSaving
+                      ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                      : Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -348,59 +359,91 @@ class _AmountField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withOpacity(0.06),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(
+          color: color.withOpacity(0.25),
+          width: 1.5,
+        ),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'AMOUNT',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.2,
-              color: color.withOpacity(0.8),
-            ),
-          ),
-          const SizedBox(height: 8),
-          TextFormField(
-            controller: controller,
-            autofocus: false,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+          Row(
+            children: [
+              Icon(
+                Icons.payments_outlined,
+                size: 16,
+                color: color,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'AMOUNT',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                  color: color,
+                ),
+              ),
             ],
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 40,
-              fontWeight: FontWeight.w800,
-              color: color,
-            ),
-            decoration: InputDecoration(
-              prefixText: 'NPR ',
-              prefixStyle: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w600,
-                color: color.withOpacity(0.7),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // Permanent NPR Currency Label
+              Text(
+                'NPR',
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
               ),
-              hintText: '0.00',
-              hintStyle: TextStyle(
-                fontSize: 40,
-                fontWeight: FontWeight.w800,
-                color: color.withOpacity(0.3),
+              const SizedBox(width: 10),
+              // Flexible input field next to it
+              Expanded(
+                child: TextFormField(
+                  controller: controller,
+                  autofocus: false,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+                  ],
+                  style: TextStyle(
+                    fontSize: 38,
+                    fontWeight: FontWeight.w800,
+                    color: colorScheme.onSurface,
+                  ),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: '0.00',
+                    hintStyle: TextStyle(
+                      fontSize: 38,
+                      fontWeight: FontWeight.w800,
+                      color: colorScheme.onSurface.withOpacity(0.2),
+                    ),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Please enter an amount';
+                    }
+                    return null;
+                  },
+                ),
               ),
-              border: InputBorder.none,
-            ),
-            validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return 'Please enter an amount';
-              }
-              return null;
-            },
+            ],
           ),
         ],
       ),
@@ -421,7 +464,7 @@ class CategorySelectorField extends StatelessWidget {
   });
 
   Future<void> _openPicker(BuildContext context) async {
-    FocusScope.of(context).unfocus(); // Hide keyboard
+    FocusManager.instance.primaryFocus?.unfocus(); // Hide keyboard
 
     final pickedId = await showModalBottomSheet<int>(
       context: context,

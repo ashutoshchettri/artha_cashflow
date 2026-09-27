@@ -20,7 +20,8 @@ class HomeDateRange {
   }
 
   @override
-  int get hashCode => Object.hash(start, end);
+  int get hashCode =>
+      Object.hash(start, end);
 }
 
 class HomeOverview {
@@ -38,21 +39,27 @@ class HomeOverview {
 }
 
 final homeOverviewProvider =
-FutureProvider.family<HomeOverview, HomeDateRange>(
+FutureProvider.autoDispose.family<
+    HomeOverview,
+    HomeDateRange>(
       (ref, range) async {
-    final dao = ref.watch(transactionDaoProvider);
+    final dao =
+    ref.watch(transactionDaoProvider);
 
-    final expense = await dao.getTotalExpenses(
+    final expense =
+    await dao.getTotalExpenses(
       range.start,
       range.end,
     );
 
-    final income = await dao.getTotalIncome(
+    final income =
+    await dao.getTotalIncome(
       range.start,
       range.end,
     );
 
-    final transactions = await dao.getTransactionsBetween(
+    final transactions =
+    await dao.getTransactionsBetween(
       range.start,
       range.end,
     );
@@ -65,3 +72,27 @@ FutureProvider.family<HomeOverview, HomeDateRange>(
     );
   },
 );
+
+final todayTransactionsProvider =
+FutureProvider.autoDispose<
+    List<Transaction>>((ref) {
+  final dao =
+  ref.watch(transactionDaoProvider);
+
+  final now = DateTime.now();
+
+  final start = DateTime(
+    now.year,
+    now.month,
+    now.day,
+  );
+
+  final end = start.add(
+    const Duration(days: 1),
+  );
+
+  return dao.getTransactionsBetween(
+    start,
+    end,
+  );
+});
