@@ -1,106 +1,67 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/database/app_database.dart';
 import 'dao_providers.dart';
-import 'transaction_provider.dart';
 
-final currentMonthStartProvider = Provider<DateTime>((ref) {
-  final now = DateTime.now();
+class HomeDateRange {
+  final DateTime start;
+  final DateTime end;
 
-  return DateTime(
-    now.year,
-    now.month,
-    1,
-  );
-});
+  const HomeDateRange({
+    required this.start,
+    required this.end,
+  });
 
-final currentMonthEndProvider = Provider<DateTime>((ref) {
-  final now = DateTime.now();
-
-  return DateTime(
-    now.year,
-    now.month + 1,
-    1,
-  );
-});
-
-final currentMonthExpenseProvider =
-FutureProvider<int>((ref) {
-  final dao = ref.watch(transactionDaoProvider);
-
-  final start = ref.watch(currentMonthStartProvider);
-  final end = ref.watch(currentMonthEndProvider);
-
-  return dao.getTotalExpenses(start, end);
-});
-
-final currentMonthIncomeProvider =
-FutureProvider<int>((ref) {
-  final dao = ref.watch(transactionDaoProvider);
-
-  final start = ref.watch(currentMonthStartProvider);
-  final end = ref.watch(currentMonthEndProvider);
-
-  return dao.getTotalIncome(start, end);
-});
-
-final currentMonthNetProvider =
-FutureProvider<int>((ref) async {
-  final income = await ref.watch(
-    currentMonthIncomeProvider.future,
-  );
-
-  final expense = await ref.watch(
-    currentMonthExpenseProvider.future,
-  );
-
-  return income - expense;
-});
-
-final homeRecentTransactionsProvider =
-FutureProvider((ref) {
-  return ref.watch(recentTransactionsProvider.future);
-});
-
-final homeActiveBudgetsProvider =
-FutureProvider((ref) {
-  final dao = ref.watch(budgetDaoProvider);
-
-  return dao.getActiveBudgets();
-});
-
-final homeActiveLoansProvider =
-FutureProvider((ref) {
-  final dao = ref.watch(loanDaoProvider);
-
-  return dao.getActiveLoans();
-});
-
-final totalLentProvider =
-FutureProvider<int>((ref) async {
-  final dao = ref.watch(loanDaoProvider);
-
-  final loans = await dao.getLoansByType('lent');
-
-  var total = 0;
-
-  for (final loan in loans) {
-    total += await dao.getRemainingAmount(loan.id);
+  @override
+  bool operator ==(Object other) {
+    return other is HomeDateRange &&
+        other.start == start &&
+        other.end == end;
   }
 
-  return total;
-});
+  @override
+  int get hashCode => Object.hash(start, end);
+}
 
-final totalBorrowedProvider =
-FutureProvider<int>((ref) async {
-  final dao = ref.watch(loanDaoProvider);
+class HomeOverview {
+  final int expense;
+  final int income;
+  final int net;
+  final List<Transaction> transactions;
 
-  final loans = await dao.getLoansByType('borrowed');
+  const HomeOverview({
+    required this.expense,
+    required this.income,
+    required this.net,
+    required this.transactions,
+  });
+}
 
-  var total = 0;
+final homeOverviewProvider =
+FutureProvider.family<HomeOverview, HomeDateRange>(
+      (ref, range) async {
+    final dao = ref.watch(transactionDaoProvider);
 
-  for (final loan in loans) {
-    total += await dao.getRemainingAmount(loan.id);
-  }
+    final expense = await dao.getTotalExpenses(
+      range.start,
+      range.end,
+    );
 
-  return total;
-});
+    final income = await dao.getTotalIncome(
+      range.start,
+      range.end,
+    );
+
+    final transactions = await dao.getTransactionsBetween(
+      range.start,
+      range.end,
+    );
+
+    return HomeOverview(
+      expense: expense,
+      income: income,
+      net: income - expense,
+      transactions: transactions,
+    );
+  },
+);
