@@ -1,6 +1,6 @@
+import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:drift/drift.dart' as drift;
 
 import '../../core/database/app_database.dart';
 import '../../providers/category_controller.dart';
@@ -9,53 +9,67 @@ import '../../providers/category_provider.dart';
 class CategoryPage extends ConsumerWidget {
   const CategoryPage({super.key});
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final expenses = ref.watch(expenseCategoriesProvider);
-    final income = ref.watch(incomeCategoriesProvider);
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Categories'),
+  void _showCategorySheet(
+      BuildContext context, {
+        Category? category,
+        String initialType = 'expense',
+      }) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          _showCategoryDialog(context);
-        },
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Add Category'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
-        children: [
-          _CategorySection(
-            title: 'Expenses',
-            icon: Icons.arrow_upward_rounded,
-            color: Theme.of(context).colorScheme.primary,
-            categories: expenses,
-            type: 'expense',
-          ),
-          const SizedBox(height: 28),
-          _CategorySection(
-            title: 'Income',
-            icon: Icons.arrow_downward_rounded,
-            color: Theme.of(context).colorScheme.secondary,
-            categories: income,
-            type: 'income',
-          ),
-        ],
+      builder: (_) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
+        child: _CategoryBottomSheet(
+          category: category,
+          initialType: initialType,
+        ),
       ),
     );
   }
 
-  void _showCategoryDialog(
-      BuildContext context, {
-        Category? category,
-      }) {
-    showDialog(
-      context: context,
-      builder: (_) => _CategoryDialog(
-        category: category,
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final expenses = ref.watch(expenseCategoriesProvider);
+    final income = ref.watch(incomeCategoriesProvider);
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Categories'),
+        centerTitle: true,
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _showCategorySheet(context),
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Add Category'),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
+        children: [
+          _CategorySection(
+            title: 'Expenses',
+            icon: Icons.arrow_upward_rounded,
+            color: colorScheme.primary,
+            categories: expenses,
+            type: 'expense',
+            onAdd: () => _showCategorySheet(context, initialType: 'expense'),
+          ),
+          const SizedBox(height: 32),
+          _CategorySection(
+            title: 'Income',
+            icon: Icons.arrow_downward_rounded,
+            color: colorScheme.tertiary,
+            categories: income,
+            type: 'income',
+            onAdd: () => _showCategorySheet(context, initialType: 'income'),
+          ),
+        ],
       ),
     );
   }
@@ -67,6 +81,7 @@ class _CategorySection extends ConsumerWidget {
   final Color color;
   final AsyncValue<List<Category>> categories;
   final String type;
+  final VoidCallback onAdd;
 
   const _CategorySection({
     required this.title,
@@ -74,73 +89,84 @@ class _CategorySection extends ConsumerWidget {
     required this.color,
     required this.categories,
     required this.type,
+    required this.onAdd,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                icon,
-                size: 19,
-                color: color,
-              ),
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 20,
+                    color: color,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 10),
-            Text(
-              title,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+            IconButton(
+              onPressed: onAdd,
+              icon: Icon(Icons.add_circle_outline_rounded, color: color),
+              tooltip: 'Add $title Category',
             ),
           ],
         ),
         const SizedBox(height: 12),
         categories.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.all(20),
-            child: Center(
-              child: CircularProgressIndicator(),
+          loading: () => Container(
+            height: 100,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(18),
             ),
+            child: const CircularProgressIndicator(strokeWidth: 2),
           ),
           error: (_, __) => Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Theme.of(context)
-                  .colorScheme
-                  .errorContainer,
+              color: colorScheme.errorContainer.withOpacity(0.4),
               borderRadius: BorderRadius.circular(16),
             ),
-            child: const Text(
+            child: Text(
               'Unable to load categories.',
+              style: TextStyle(color: colorScheme.error),
             ),
           ),
           data: (items) {
             if (items.isEmpty) {
-              return _EmptyCategories(
-                type: type,
-              );
+              return _EmptyCategories(type: type, onAdd: onAdd);
             }
 
             return Container(
               decoration: BoxDecoration(
-                color: Theme.of(context)
-                    .colorScheme
-                    .surfaceContainerLow,
-                borderRadius: BorderRadius.circular(18),
+                color: colorScheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: colorScheme.outline.withOpacity(0.15),
+                ),
               ),
               clipBehavior: Clip.antiAlias,
               child: Column(
@@ -149,26 +175,34 @@ class _CategorySection extends ConsumerWidget {
                     _CategoryTile(
                       category: items[i],
                       onEdit: () {
-                        _showEditDialog(
-                          context,
-                          items[i],
+                        showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: colorScheme.surface,
+                          shape: const RoundedRectangleBorder(
+                            borderRadius:
+                            BorderRadius.vertical(top: Radius.circular(24)),
+                          ),
+                          builder: (_) => Padding(
+                            padding: EdgeInsets.only(
+                              bottom: MediaQuery.of(context).viewInsets.bottom,
+                            ),
+                            child: _CategoryBottomSheet(
+                              category: items[i],
+                              initialType: items[i].type,
+                            ),
+                          ),
                         );
                       },
                       onDeactivate: () {
-                        _confirmDeactivate(
-                          context,
-                          ref,
-                          items[i],
-                        );
+                        _confirmDeactivate(context, ref, items[i]);
                       },
                     ),
                     if (i != items.length - 1)
                       Divider(
                         height: 1,
-                        indent: 58,
-                        color: Theme.of(context)
-                            .dividerColor
-                            .withOpacity(0.5),
+                        indent: 64,
+                        color: colorScheme.outline.withOpacity(0.15),
                       ),
                   ],
                 ],
@@ -177,18 +211,6 @@ class _CategorySection extends ConsumerWidget {
           },
         ),
       ],
-    );
-  }
-
-  void _showEditDialog(
-      BuildContext context,
-      Category category,
-      ) {
-    showDialog(
-      context: context,
-      builder: (_) => _CategoryDialog(
-        category: category,
-      ),
     );
   }
 
@@ -203,21 +225,15 @@ class _CategorySection extends ConsumerWidget {
         return AlertDialog(
           title: const Text('Deactivate category?'),
           content: Text(
-            '"${category.name}" will no longer appear when '
-                'adding transactions. Existing transactions will '
-                'remain unchanged.',
+            '"${category.name}" will no longer appear when adding transactions. Existing transactions will remain unchanged.',
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, false);
-              },
+              onPressed: () => Navigator.pop(dialogContext, false),
               child: const Text('Cancel'),
             ),
             FilledButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, true);
-              },
+              onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text('Deactivate'),
             ),
           ],
@@ -225,9 +241,7 @@ class _CategorySection extends ConsumerWidget {
       },
     );
 
-    if (confirmed != true) {
-      return;
-    }
+    if (confirmed != true) return;
 
     await ref
         .read(categoryControllerProvider)
@@ -248,35 +262,28 @@ class _CategoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 4,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       leading: Container(
-        width: 38,
-        height: 38,
+        width: 40,
+        height: 40,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: Theme.of(context)
-              .colorScheme
-              .primary
-              .withOpacity(0.08),
-          borderRadius: BorderRadius.circular(11),
+          color: colorScheme.primary.withOpacity(0.08),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
-          category.icon?.isNotEmpty == true
-              ? category.icon!
-              : '•',
-          style: const TextStyle(
-            fontSize: 19,
-          ),
+          category.icon?.isNotEmpty == true ? category.icon! : '📁',
+          style: const TextStyle(fontSize: 20),
         ),
       ),
       title: Text(
         category.name,
         style: const TextStyle(
           fontWeight: FontWeight.w600,
+          fontSize: 15,
         ),
       ),
       trailing: PopupMenuButton<String>(
@@ -290,16 +297,22 @@ class _CategoryTile extends StatelessWidget {
         itemBuilder: (context) => const [
           PopupMenuItem(
             value: 'edit',
-            child: ListTile(
-              leading: Icon(Icons.edit_outlined),
-              title: Text('Edit'),
+            child: Row(
+              children: [
+                Icon(Icons.edit_outlined, size: 20),
+                SizedBox(width: 12),
+                Text('Edit'),
+              ],
             ),
           ),
           PopupMenuItem(
             value: 'deactivate',
-            child: ListTile(
-              leading: Icon(Icons.visibility_off_outlined),
-              title: Text('Deactivate'),
+            child: Row(
+              children: [
+                Icon(Icons.visibility_off_outlined, size: 20),
+                SizedBox(width: 12),
+                Text('Deactivate'),
+              ],
             ),
           ),
         ],
@@ -310,31 +323,51 @@ class _CategoryTile extends StatelessWidget {
 
 class _EmptyCategories extends StatelessWidget {
   final String type;
+  final VoidCallback onAdd;
 
   const _EmptyCategories({
     required this.type,
+    required this.onAdd,
   });
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Theme.of(context)
-            .colorScheme
-            .surfaceContainerLow,
-        borderRadius: BorderRadius.circular(18),
+        color: colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: colorScheme.outline.withOpacity(0.15),
+        ),
       ),
       child: Column(
         children: [
-          const Icon(
+          Icon(
             Icons.category_outlined,
-            size: 32,
+            size: 36,
+            color: colorScheme.onSurfaceVariant.withOpacity(0.6),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Text(
-            'No ${type == 'expense' ? 'expense' : 'income'} '
-                'categories yet.',
+            'No ${type == 'expense' ? 'expense' : 'income'} categories yet.',
+            style: TextStyle(
+              fontWeight: FontWeight.w500,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 14),
+          OutlinedButton.icon(
+            onPressed: onAdd,
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Add Category'),
+            style: OutlinedButton.styleFrom(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
           ),
         ],
       ),
@@ -342,42 +375,39 @@ class _EmptyCategories extends StatelessWidget {
   }
 }
 
-class _CategoryDialog extends ConsumerStatefulWidget {
+class _CategoryBottomSheet extends ConsumerStatefulWidget {
   final Category? category;
+  final String initialType;
 
-  const _CategoryDialog({
+  const _CategoryBottomSheet({
     this.category,
+    required this.initialType,
   });
 
   @override
-  ConsumerState<_CategoryDialog> createState() =>
-      _CategoryDialogState();
+  ConsumerState<_CategoryBottomSheet> createState() =>
+      _CategoryBottomSheetState();
 }
 
-class _CategoryDialogState
-    extends ConsumerState<_CategoryDialog> {
+class _CategoryBottomSheetState
+    extends ConsumerState<_CategoryBottomSheet> {
   late final TextEditingController _nameController;
   late final TextEditingController _iconController;
-
   late String _type;
 
   final _formKey = GlobalKey<FormState>();
-
   bool get isEditing => widget.category != null;
 
   @override
   void initState() {
     super.initState();
-
     _nameController = TextEditingController(
       text: widget.category?.name ?? '',
     );
-
     _iconController = TextEditingController(
       text: widget.category?.icon ?? '',
     );
-
-    _type = widget.category?.type ?? 'expense';
+    _type = widget.category?.type ?? widget.initialType;
   }
 
   @override
@@ -393,9 +423,10 @@ class _CategoryDialogState
     }
 
     final now = DateTime.now();
+    final controller = ref.read(categoryControllerProvider);
 
     if (isEditing) {
-      final category = CategoriesCompanion(
+      final categoryCompanion = CategoriesCompanion(
         id: drift.Value(widget.category!.id),
         name: drift.Value(_nameController.text.trim()),
         type: drift.Value(_type),
@@ -412,11 +443,9 @@ class _CategoryDialogState
         updatedAt: drift.Value(now),
       );
 
-      await ref
-          .read(categoryControllerProvider)
-          .updateCategory(category);
+      await controller.updateCategory(categoryCompanion);
     } else {
-      final category = CategoriesCompanion(
+      final categoryCompanion = CategoriesCompanion(
         name: drift.Value(_nameController.text.trim()),
         type: drift.Value(_type),
         icon: drift.Value(
@@ -430,9 +459,7 @@ class _CategoryDialogState
         updatedAt: drift.Value(now),
       );
 
-      await ref
-          .read(categoryControllerProvider)
-          .addCategory(category);
+      await controller.addCategory(categoryCompanion);
     }
 
     if (mounted) {
@@ -442,86 +469,132 @@ class _CategoryDialogState
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(
-        isEditing ? 'Edit Category' : 'Add Category',
-      ),
-      content: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: _nameController,
-              autofocus: true,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Name',
-                hintText: 'e.g. Coffee',
-              ),
-              validator: (value) {
-                if (value == null ||
-                    value.trim().isEmpty) {
-                  return 'Enter a category name';
-                }
+    final colorScheme = Theme.of(context).colorScheme;
 
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              value: _type,
-              decoration: const InputDecoration(
-                labelText: 'Type',
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: colorScheme.onSurfaceVariant.withOpacity(0.3),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
               ),
-              items: const [
-                DropdownMenuItem(
-                  value: 'expense',
-                  child: Text('Expense'),
+              const SizedBox(height: 20),
+              Text(
+                isEditing ? 'Edit Category' : 'New Category',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
-                DropdownMenuItem(
-                  value: 'income',
-                  child: Text('Income'),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Organize your financial tracking',
+                style: TextStyle(
+                  color: colorScheme.onSurfaceVariant,
+                  fontSize: 14,
                 ),
+              ),
+              const SizedBox(height: 24),
+
+              // Type Switcher Segmented Control
+              if (!isEditing) ...[
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(
+                      value: 'expense',
+                      label: Text('Expense'),
+                      icon: Icon(Icons.arrow_upward_rounded, size: 16),
+                    ),
+                    ButtonSegment(
+                      value: 'income',
+                      label: Text('Income'),
+                      icon: Icon(Icons.arrow_downward_rounded, size: 16),
+                    ),
+                  ],
+                  selected: {_type},
+                  onSelectionChanged: (newSelection) {
+                    setState(() {
+                      _type = newSelection.first;
+                    });
+                  },
+                ),
+                const SizedBox(height: 20),
               ],
-              onChanged: isEditing
-                  ? null
-                  : (value) {
-                if (value == null) {
-                  return;
-                }
 
-                setState(() {
-                  _type = value;
-                });
-              },
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _iconController,
-              decoration: const InputDecoration(
-                labelText: 'Icon',
-                hintText: 'Optional emoji, e.g. ☕',
+              // Name Field
+              TextFormField(
+                controller: _nameController,
+                autofocus: true,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(
+                  labelText: 'Category Name',
+                  hintText: 'e.g. Groceries, Freelance',
+                  prefixIcon: const Icon(Icons.label_outline_rounded),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  filled: true,
+                  fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Please enter a category name';
+                  }
+                  return null;
+                },
               ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () {
-            Navigator.of(context).pop();
-          },
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: _save,
-          child: Text(
-            isEditing ? 'Save' : 'Add',
+              const SizedBox(height: 16),
+
+              // Icon Emoji Field
+              TextFormField(
+                controller: _iconController,
+                decoration: InputDecoration(
+                  labelText: 'Icon (Emoji)',
+                  hintText: 'e.g. 🍔, 💻, 🚗',
+                  prefixIcon: const Icon(Icons.emoji_emotions_outlined),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  filled: true,
+                  fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+                ),
+              ),
+              const SizedBox(height: 28),
+
+              // Submit Button
+              SizedBox(
+                height: 52,
+                child: FilledButton(
+                  onPressed: _save,
+                  style: FilledButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: Text(
+                    isEditing ? 'Save Changes' : 'Create Category',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }
