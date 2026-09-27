@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../providers/theme_provider.dart';
 import 'category_page.dart';
 
-class SettingsPage extends StatelessWidget {
+class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(themeModeProvider);
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Settings'),
@@ -38,6 +42,27 @@ class SettingsPage extends StatelessWidget {
             title: 'Preferences',
             children: [
               _SettingsTile(
+                icon: Icons.palette_outlined,
+                title: 'Theme',
+                subtitle: themeMode.when(
+                  data: (mode) {
+                    switch (mode) {
+                      case ThemeMode.light:
+                        return 'Light';
+                      case ThemeMode.dark:
+                        return 'Dark';
+                      case ThemeMode.system:
+                        return 'System default';
+                    }
+                  },
+                  loading: () => 'Loading...',
+                  error: (_, __) => 'System default',
+                ),
+                onTap: () {
+                  _showThemeDialog(context);
+                },
+              ),
+              _SettingsTile(
                 icon: Icons.currency_exchange_rounded,
                 title: 'Currency',
                 subtitle: 'NPR',
@@ -64,6 +89,182 @@ class SettingsPage extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  void _showThemeDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (_) => const _ThemeDialog(),
+    );
+  }
+}
+
+class _ThemeDialog extends ConsumerWidget {
+  const _ThemeDialog();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeState = ref.watch(themeModeProvider);
+
+    final selectedTheme = themeState.when(
+      data: (mode) => mode,
+      loading: () => ThemeMode.system,
+      error: (_, __) => ThemeMode.system,
+    );
+
+    return AlertDialog(
+      title: const Text('Theme'),
+      contentPadding: const EdgeInsets.fromLTRB(
+        8,
+        12,
+        8,
+        12,
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _ThemeOption(
+            icon: Icons.brightness_auto_rounded,
+            title: 'System',
+            subtitle: 'Follow your device settings',
+            value: ThemeMode.system,
+            groupValue: selectedTheme,
+            onChanged: (value) async {
+              await ref
+                  .read(themeModeProvider.notifier)
+                  .setThemeMode(value);
+
+              if (context.mounted) {
+                Navigator.of(context).pop();
+              }
+            },
+          ),
+          _ThemeOption(
+            icon: Icons.light_mode_outlined,
+            title: 'Light',
+            subtitle: 'Always use light theme',
+            value: ThemeMode.light,
+            groupValue: selectedTheme,
+            onChanged: (value) async {
+              await ref
+                  .read(themeModeProvider.notifier)
+                  .setThemeMode(value);
+
+              if (context.mounted) {
+                Navigator.of(context).pop();
+              }
+            },
+          ),
+          _ThemeOption(
+            icon: Icons.dark_mode_outlined,
+            title: 'Dark',
+            subtitle: 'Always use dark theme',
+            value: ThemeMode.dark,
+            groupValue: selectedTheme,
+            onChanged: (value) async {
+              await ref
+                  .read(themeModeProvider.notifier)
+                  .setThemeMode(value);
+
+              if (context.mounted) {
+                Navigator.of(context).pop();
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ThemeOption extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final ThemeMode value;
+  final ThemeMode groupValue;
+  final ValueChanged<ThemeMode> onChanged;
+
+  const _ThemeOption({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.groupValue,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isSelected = value == groupValue;
+
+    return Material(
+      color: isSelected
+          ? colorScheme.primary.withOpacity(0.08)
+          : Colors.transparent,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: () => onChanged(value),
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 10,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: colorScheme.primary.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(
+                  icon,
+                  color: colorScheme.primary,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Radio<ThemeMode>(
+                value: value,
+                groupValue: groupValue,
+                onChanged: (value) {
+                  if (value != null) {
+                    onChanged(value);
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -95,9 +296,7 @@ class _SettingsSection extends StatelessWidget {
                 .titleSmall
                 ?.copyWith(
               fontWeight: FontWeight.w700,
-              color: Theme.of(context)
-                  .colorScheme
-                  .primary,
+              color: Theme.of(context).colorScheme.primary,
             ),
           ),
         ),
