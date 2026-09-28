@@ -18,8 +18,52 @@ FutureProvider<List<Budget>>((ref) {
 });
 
 final budgetsForCategoryProvider =
-FutureProvider.family<List<Budget>, int>((ref, categoryId) {
-  final dao = ref.watch(budgetDaoProvider);
+FutureProvider.autoDispose.family<List<Budget>, int>(
+      (ref, categoryId) {
+    final dao = ref.watch(budgetDaoProvider);
 
-  return dao.getBudgetsForCategory(categoryId);
-});
+    return dao.getBudgetsForCategory(categoryId);
+  },
+);
+
+class BudgetSpentParams {
+  final int categoryId;
+  final DateTime start;
+  final DateTime end;
+
+  const BudgetSpentParams({
+    required this.categoryId,
+    required this.start,
+    required this.end,
+  });
+
+  @override
+  bool operator ==(Object other) {
+    return other is BudgetSpentParams &&
+        other.categoryId == categoryId &&
+        other.start == start &&
+        other.end == end;
+  }
+
+  @override
+  int get hashCode {
+    return Object.hash(
+      categoryId,
+      start,
+      end,
+    );
+  }
+}
+
+final budgetSpentProvider =
+FutureProvider.autoDispose.family<int, BudgetSpentParams>(
+      (ref, params) {
+    final dao = ref.watch(budgetDaoProvider);
+
+    return dao.getBudgetSpent(
+      params.categoryId,
+      params.start,
+      params.end,
+    );
+  },
+);

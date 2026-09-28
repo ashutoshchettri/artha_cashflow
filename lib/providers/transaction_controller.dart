@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/database/app_database.dart';
 import 'dao_providers.dart';
 import 'transaction_provider.dart';
+import 'budget_provider.dart';
 
 final transactionControllerProvider =
 Provider<TransactionController>((ref) {
@@ -23,6 +24,7 @@ class TransactionController {
 
     ref.invalidate(allTransactionsProvider);
     ref.invalidate(recentTransactionsProvider);
+    ref.invalidate(budgetSpentProvider);
 
     return id;
   }
@@ -36,6 +38,7 @@ class TransactionController {
 
     ref.invalidate(allTransactionsProvider);
     ref.invalidate(recentTransactionsProvider);
+    ref.invalidate(budgetSpentProvider);
   }
 
   Future<void> deleteTransaction(int id) async {
@@ -45,5 +48,6 @@ class TransactionController {
 
     ref.invalidate(allTransactionsProvider);
     ref.invalidate(recentTransactionsProvider);
+    ref.invalidate(budgetSpentProvider);
   }
 }

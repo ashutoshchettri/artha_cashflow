@@ -69,5 +69,6 @@ class BudgetController {
   void _invalidateBudgets() {
     ref.invalidate(allBudgetsProvider);
     ref.invalidate(activeBudgetsProvider);
+    ref.invalidate(budgetSpentProvider);
   }
 }

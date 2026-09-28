@@ -52,15 +52,11 @@ class BudgetDao extends DatabaseAccessor<AppDatabase>
         .getSingleOrNull();
   }
 
-  Future<int> insertBudget(
-      BudgetsCompanion budget,
-      ) {
+  Future<int> insertBudget(BudgetsCompanion budget) {
     return into(budgets).insert(budget);
   }
 
-  Future<bool> updateBudget(
-      BudgetsCompanion budget,
-      ) {
+  Future<bool> updateBudget(BudgetsCompanion budget) {
     return update(budgets).replace(budget);
   }
 
@@ -92,8 +88,10 @@ class BudgetDao extends DatabaseAccessor<AppDatabase>
       ..where(
         transactions.categoryId.equals(categoryId) &
         transactions.type.equals('expense') &
-        transactions.transactionDate.isBiggerOrEqualValue(start) &
-        transactions.transactionDate.isSmallerThanValue(end),
+        transactions.transactionDate
+            .isBiggerOrEqualValue(start) &
+        transactions.transactionDate
+            .isSmallerThanValue(end),
       );
 
     final result = await query.getSingle();
