@@ -22,8 +22,7 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
-  DateFilterOption _selectedFilter =
-      DateFilterOption.currentMonth;
+  DateFilterOption _selectedFilter = DateFilterOption.today;
 
   DateTimeRange? _customDateRange;
 
@@ -739,15 +738,12 @@ class _AmountLoading
   }
 }
 
-
-class _QuickActions
-    extends StatelessWidget {
+class _QuickActions extends StatelessWidget {
   const _QuickActions();
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme =
-        Theme.of(context).colorScheme;
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Row(
       children: [
@@ -755,14 +751,12 @@ class _QuickActions
           child: _QuickActionButton(
             icon: Icons.remove_rounded,
             label: 'Expense',
-            color: colorScheme.primary,
+            backgroundColor: colorScheme.errorContainer,
+            foregroundColor: colorScheme.onErrorContainer,
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (_) =>
-                  const AddTransactionPage(
-                    type: 'expense',
-                  ),
+                  builder: (_) => const AddTransactionPage(type: 'expense'),
                 ),
               );
             },
@@ -773,14 +767,12 @@ class _QuickActions
           child: _QuickActionButton(
             icon: Icons.add_rounded,
             label: 'Income',
-            color: colorScheme.tertiary,
+            backgroundColor: colorScheme.primaryContainer,
+            foregroundColor: colorScheme.onPrimaryContainer,
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (_) =>
-                  const AddTransactionPage(
-                    type: 'income',
-                  ),
+                  builder: (_) => const AddTransactionPage(type: 'income'),
                 ),
               );
             },
@@ -791,53 +783,49 @@ class _QuickActions
   }
 }
 
-class _QuickActionButton
-    extends StatelessWidget {
+class _QuickActionButton extends StatelessWidget {
   final IconData icon;
   final String label;
-  final Color color;
+  final Color backgroundColor;
+  final Color foregroundColor;
   final VoidCallback onTap;
 
   const _QuickActionButton({
     required this.icon,
     required this.label,
-    required this.color,
+    required this.backgroundColor,
+    required this.foregroundColor,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: color.withOpacity(0.10),
-      borderRadius:
-      BorderRadius.circular(16),
+      color: backgroundColor,
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
-        borderRadius:
-        BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding:
-          const EdgeInsets.symmetric(
+          padding: const EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 14,
           ),
           child: Row(
-            mainAxisAlignment:
-            MainAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 icon,
-                color: color,
+                color: foregroundColor,
                 size: 20,
               ),
               const SizedBox(width: 8),
               Text(
                 'Add $label',
                 style: TextStyle(
-                  color: color,
+                  color: foregroundColor,
                   fontSize: 14,
-                  fontWeight:
-                  FontWeight.w600,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -848,9 +836,7 @@ class _QuickActionButton
   }
 }
 
-
-class _SectionTitle
-    extends StatelessWidget {
+class _SectionTitle extends StatelessWidget {
   final String title;
 
   const _SectionTitle({
