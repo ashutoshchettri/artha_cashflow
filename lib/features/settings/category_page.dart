@@ -9,26 +9,16 @@ import '../../providers/category_provider.dart';
 class CategoryPage extends ConsumerWidget {
   const CategoryPage({super.key});
 
-  void _showCategorySheet(
+  void _showCategoryDialog(
       BuildContext context, {
         Category? category,
         String initialType = 'expense',
       }) {
-    showModalBottomSheet(
+    showDialog(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
-        ),
-        child: _CategoryBottomSheet(
-          category: category,
-          initialType: initialType,
-        ),
+      builder: (_) => _CategoryDialog(
+        category: category,
+        initialType: initialType,
       ),
     );
   }
@@ -45,7 +35,7 @@ class CategoryPage extends ConsumerWidget {
         centerTitle: true,
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showCategorySheet(context),
+        onPressed: () => _showCategoryDialog(context),
         icon: const Icon(Icons.add_rounded),
         label: const Text('Add Category'),
       ),
@@ -58,7 +48,6 @@ class CategoryPage extends ConsumerWidget {
             color: colorScheme.primary,
             categories: expenses,
             type: 'expense',
-            onAdd: () => _showCategorySheet(context, initialType: 'expense'),
           ),
           const SizedBox(height: 32),
           _CategorySection(
@@ -67,7 +56,6 @@ class CategoryPage extends ConsumerWidget {
             color: colorScheme.tertiary,
             categories: income,
             type: 'income',
-            onAdd: () => _showCategorySheet(context, initialType: 'income'),
           ),
         ],
       ),
@@ -81,7 +69,6 @@ class _CategorySection extends ConsumerWidget {
   final Color color;
   final AsyncValue<List<Category>> categories;
   final String type;
-  final VoidCallback onAdd;
 
   const _CategorySection({
     required this.title,
@@ -89,7 +76,6 @@ class _CategorySection extends ConsumerWidget {
     required this.color,
     required this.categories,
     required this.type,
-    required this.onAdd,
   });
 
   @override
@@ -100,42 +86,33 @@ class _CategorySection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: color.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    icon,
-                    size: 20,
-                    color: color,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                icon,
+                size: 20,
+                color: color,
+              ),
             ),
-            IconButton(
-              onPressed: onAdd,
-              icon: Icon(Icons.add_circle_outline_rounded, color: color),
-              tooltip: 'Add $title Category',
+            const SizedBox(width: 12),
+            Text(
+              title,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ],
         ),
         const SizedBox(height: 12),
         categories.when(
           loading: () => Container(
+            width: double.infinity,
             height: 100,
             alignment: Alignment.center,
             decoration: BoxDecoration(
@@ -145,6 +122,7 @@ class _CategorySection extends ConsumerWidget {
             child: const CircularProgressIndicator(strokeWidth: 2),
           ),
           error: (_, __) => Container(
+            width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: colorScheme.errorContainer.withOpacity(0.4),
@@ -157,10 +135,11 @@ class _CategorySection extends ConsumerWidget {
           ),
           data: (items) {
             if (items.isEmpty) {
-              return _EmptyCategories(type: type, onAdd: onAdd);
+              return _EmptyCategories(type: type);
             }
 
             return Container(
+              width: double.infinity,
               decoration: BoxDecoration(
                 color: colorScheme.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(20),
@@ -175,22 +154,11 @@ class _CategorySection extends ConsumerWidget {
                     _CategoryTile(
                       category: items[i],
                       onEdit: () {
-                        showModalBottomSheet(
+                        showDialog(
                           context: context,
-                          isScrollControlled: true,
-                          backgroundColor: colorScheme.surface,
-                          shape: const RoundedRectangleBorder(
-                            borderRadius:
-                            BorderRadius.vertical(top: Radius.circular(24)),
-                          ),
-                          builder: (_) => Padding(
-                            padding: EdgeInsets.only(
-                              bottom: MediaQuery.of(context).viewInsets.bottom,
-                            ),
-                            child: _CategoryBottomSheet(
-                              category: items[i],
-                              initialType: items[i].type,
-                            ),
+                          builder: (_) => _CategoryDialog(
+                            category: items[i],
+                            initialType: items[i].type,
                           ),
                         );
                       },
@@ -323,74 +291,63 @@ class _CategoryTile extends StatelessWidget {
 
 class _EmptyCategories extends StatelessWidget {
   final String type;
-  final VoidCallback onAdd;
 
   const _EmptyCategories({
     required this.type,
-    required this.onAdd,
   });
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: colorScheme.outline.withOpacity(0.15),
+    return SizedBox(
+      width: double.infinity,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: colorScheme.outline.withOpacity(0.15),
+          ),
         ),
-      ),
-      child: Column(
-        children: [
-          Icon(
-            Icons.category_outlined,
-            size: 36,
-            color: colorScheme.onSurfaceVariant.withOpacity(0.6),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'No ${type == 'expense' ? 'expense' : 'income'} categories yet.',
-            style: TextStyle(
-              fontWeight: FontWeight.w500,
-              color: colorScheme.onSurfaceVariant,
+        child: Column(
+          children: [
+            Icon(
+              Icons.category_outlined,
+              size: 32,
+              color: colorScheme.onSurfaceVariant.withOpacity(0.5),
             ),
-          ),
-          const SizedBox(height: 14),
-          OutlinedButton.icon(
-            onPressed: onAdd,
-            icon: const Icon(Icons.add_rounded, size: 18),
-            label: const Text('Add Category'),
-            style: OutlinedButton.styleFrom(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+            const SizedBox(height: 8),
+            Text(
+              'No ${type == 'expense' ? 'expense' : 'income'} categories yet',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: colorScheme.onSurfaceVariant,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-class _CategoryBottomSheet extends ConsumerStatefulWidget {
+class _CategoryDialog extends ConsumerStatefulWidget {
   final Category? category;
   final String initialType;
 
-  const _CategoryBottomSheet({
+  const _CategoryDialog({
     this.category,
     required this.initialType,
   });
 
   @override
-  ConsumerState<_CategoryBottomSheet> createState() =>
-      _CategoryBottomSheetState();
+  ConsumerState<_CategoryDialog> createState() => _CategoryDialogState();
 }
 
-class _CategoryBottomSheetState
-    extends ConsumerState<_CategoryBottomSheet> {
+class _CategoryDialogState extends ConsumerState<_CategoryDialog> {
   late final TextEditingController _nameController;
   late final TextEditingController _iconController;
   late String _type;
@@ -470,129 +427,134 @@ class _CategoryBottomSheetState
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(24, 12, 24, bottomInset + 24),
-      child: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: colorScheme.onSurfaceVariant.withOpacity(0.3),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                isEditing ? 'Edit Category' : 'New Category',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Organize your financial tracking',
-                style: TextStyle(
-                  color: colorScheme.onSurfaceVariant,
-                  fontSize: 14,
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Type Switcher Segmented Control
-              if (!isEditing) ...[
-                SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment(
-                      value: 'expense',
-                      label: Text('Expense'),
-                      icon: Icon(Icons.arrow_upward_rounded, size: 16),
+    return Dialog(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(28),
+      ),
+      backgroundColor: colorScheme.surface,
+      surfaceTintColor: colorScheme.surfaceTint,
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: SingleChildScrollView(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      isEditing ? 'Edit Category' : 'New Category',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                    ButtonSegment(
-                      value: 'income',
-                      label: Text('Income'),
-                      icon: Icon(Icons.arrow_downward_rounded, size: 16),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close_rounded),
                     ),
                   ],
-                  selected: {_type},
-                  onSelectionChanged: (newSelection) {
-                    setState(() {
-                      _type = newSelection.first;
-                    });
-                  },
+                ),
+                Text(
+                  'Organize your financial tracking',
+                  style: TextStyle(
+                    color: colorScheme.onSurfaceVariant,
+                    fontSize: 13,
+                  ),
                 ),
                 const SizedBox(height: 20),
-              ],
 
-              // Name Field
-              TextFormField(
-                controller: _nameController,
-                autofocus: true,
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(
-                  labelText: 'Category Name',
-                  hintText: 'e.g. Groceries, Freelance',
-                  prefixIcon: const Icon(Icons.label_outline_rounded),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
+                // Type Switcher Segmented Control
+                if (!isEditing) ...[
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(
+                        value: 'expense',
+                        label: Text('Expense'),
+                        icon: Icon(Icons.arrow_upward_rounded, size: 16),
+                      ),
+                      ButtonSegment(
+                        value: 'income',
+                        label: Text('Income'),
+                        icon: Icon(Icons.arrow_downward_rounded, size: 16),
+                      ),
+                    ],
+                    selected: {_type},
+                    onSelectionChanged: (newSelection) {
+                      setState(() {
+                        _type = newSelection.first;
+                      });
+                    },
                   ),
-                  filled: true,
-                  fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Please enter a category name';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16),
+                  const SizedBox(height: 18),
+                ],
 
-              // Icon Emoji Field
-              TextFormField(
-                controller: _iconController,
-                decoration: InputDecoration(
-                  labelText: 'Icon (Emoji)',
-                  hintText: 'e.g. 🍔, 💻, 🚗',
-                  prefixIcon: const Icon(Icons.emoji_emotions_outlined),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  filled: true,
-                  fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
-                ),
-              ),
-              const SizedBox(height: 28),
-
-              // Submit Button
-              SizedBox(
-                height: 52,
-                child: FilledButton(
-                  onPressed: _save,
-                  style: FilledButton.styleFrom(
-                    shape: RoundedRectangleBorder(
+                // Name Field
+                TextFormField(
+                  controller: _nameController,
+                  autofocus: true,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(
+                    labelText: 'Category Name',
+                    hintText: 'e.g. Groceries, Freelance',
+                    prefixIcon: const Icon(Icons.label_outline_rounded),
+                    border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),
+                    filled: true,
+                    fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
                   ),
-                  child: Text(
-                    isEditing ? 'Save Changes' : 'Create Category',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Please enter a category name';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+
+                // Icon Emoji Field
+                TextFormField(
+                  controller: _iconController,
+                  decoration: InputDecoration(
+                    labelText: 'Icon (Emoji)',
+                    hintText: 'e.g. 🍔, 💻, 🚗',
+                    prefixIcon: const Icon(Icons.emoji_emotions_outlined),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
                     ),
+                    filled: true,
+                    fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 24),
+
+                // Action Buttons Row
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const Text('Cancel'),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: _save,
+                      style: FilledButton.styleFrom(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: Text(isEditing ? 'Save' : 'Create'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
