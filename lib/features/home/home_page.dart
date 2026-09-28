@@ -458,8 +458,7 @@ class _FilterChip extends StatelessWidget {
 }
 
 
-class _OverviewCard
-    extends StatelessWidget {
+class _OverviewCard extends StatelessWidget {
   final AsyncValue<HomeOverview> overview;
   final String filterLabel;
 
@@ -470,19 +469,16 @@ class _OverviewCard
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme =
-        Theme.of(context).colorScheme;
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: colorScheme.primary,
-        borderRadius:
-        BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: colorScheme.primary
-                .withOpacity(0.25),
+            color: colorScheme.primary.withOpacity(0.25),
             blurRadius: 24,
             offset: const Offset(0, 8),
           ),
@@ -520,101 +516,48 @@ class _OverviewCard
         bool hasError = false,
       }) {
     return Column(
-      crossAxisAlignment:
-      CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
+        // Header Row: Label & Date Filter Chip
         Row(
-          crossAxisAlignment:
-          CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment:
-                CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'NPR',
-                    style: TextStyle(
-                      color: Colors.white
-                          .withOpacity(0.8),
-                      fontSize: 16,
-                      fontWeight:
-                      FontWeight.w700,
-                      letterSpacing: 1.1,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  hasError
-                      ? const Text(
-                    'Unable to load',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 32,
-                      fontWeight:
-                      FontWeight.w800,
-                    ),
-                  )
-                      : net == null
-                      ? const _AmountLoading()
-                      : FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment:
-                    Alignment.centerLeft,
-                    child: Text(
-                      _formatAmount(net),
-                      style:
-                      const TextStyle(
-                        color:
-                        Colors.white,
-                        fontSize: 36,
-                        fontWeight:
-                        FontWeight.w900,
-                      ),
-                    ),
-                  ),
-                ],
+            Text(
+              'NET CASH FLOW',
+              style: TextStyle(
+                color: Colors.white.withOpacity(0.7),
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.2,
               ),
             ),
-            const SizedBox(width: 12),
             Container(
-              padding:
-              const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 6,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white
-                    .withOpacity(0.12),
-                borderRadius:
-                BorderRadius.circular(10),
+                color: Colors.white.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
-                mainAxisSize:
-                MainAxisSize.min,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     Icons.calendar_today_rounded,
-                    size: 13,
-                    color: Colors.white
-                        .withOpacity(0.8),
+                    size: 11,
+                    color: Colors.white.withOpacity(0.8),
                   ),
                   const SizedBox(width: 5),
                   ConstrainedBox(
-                    constraints:
-                    const BoxConstraints(
-                      maxWidth: 140,
-                    ),
+                    constraints: const BoxConstraints(maxWidth: 120),
                     child: Text(
                       filterLabel,
                       maxLines: 1,
-                      overflow:
-                      TextOverflow.ellipsis,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: Colors.white
-                            .withOpacity(0.9),
-                        fontSize: 12,
-                        fontWeight:
-                        FontWeight.w600,
+                        color: Colors.white.withOpacity(0.9),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -624,39 +567,79 @@ class _OverviewCard
           ],
         ),
 
+        const SizedBox(height: 10),
+
+        // Net Amount Display
+        if (hasError)
+          const Text(
+            'Unable to load',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+            ),
+          )
+        else if (net == null)
+          const _AmountLoading()
+        else
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  'NPR ',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.7),
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  _formatAmount(net),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 32,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
         const SizedBox(height: 20),
 
         Divider(
-          color:
-          Colors.white.withOpacity(0.15),
+          color: Colors.white.withOpacity(0.12),
           height: 1,
         ),
 
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
 
+        // Bottom Breakdown: Income & Expenses
         Row(
           children: [
             Expanded(
               child: _OverviewValue(
-                icon:
-                Icons.arrow_downward_rounded,
-                label: 'Expenses',
-                value: expense,
+                icon: Icons.arrow_downward_rounded,
+                label: 'Income',
+                value: income,
               ),
             ),
             Container(
-              height: 32,
+              height: 28,
               width: 1,
-              color:
-              Colors.white.withOpacity(0.15),
+              color: Colors.white.withOpacity(0.15),
             ),
             const SizedBox(width: 16),
             Expanded(
               child: _OverviewValue(
-                icon:
-                Icons.arrow_upward_rounded,
-                label: 'Income',
-                value: income,
+                icon: Icons.arrow_upward_rounded,
+                label: 'Expenses',
+                value: expense,
               ),
             ),
           ],
