@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../features/home/home_page.dart';
@@ -43,9 +41,7 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   void _selectTab(int index) {
-    if (_currentIndex == index) {
-      return;
-    }
+    if (_currentIndex == index) return;
 
     _pageController.animateToPage(
       index,
@@ -55,14 +51,22 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   void _onPageChanged(int index) {
-    setState(() {
-      _currentIndex = index;
-    });
+    setState(() => _currentIndex = index);
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
+    final barColor = isDark
+        ? scheme.surfaceContainerHighest
+        : Colors.white;
+
+    final barBorder = isDark
+        ? Colors.white.withValues(alpha: 0.2)
+        : Colors.black.withValues(alpha: 0.2);
 
     return Scaffold(
       extendBody: true,
@@ -72,71 +76,63 @@ class _HomeShellState extends State<HomeShell> {
         clipBehavior: Clip.none,
         children: _pages,
       ),
-      bottomNavigationBar: RepaintBoundary(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            kNavBarHorizontalMargin,
-            0,
-            kNavBarHorizontalMargin,
-            MediaQuery.of(context).padding.bottom + kNavBarBottomMargin,
-          ),
-          child: ClipRRect(
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.fromLTRB(
+          kNavBarHorizontalMargin,
+          0,
+          kNavBarHorizontalMargin,
+          MediaQuery.of(context).padding.bottom + kNavBarBottomMargin,
+        ),
+        child: Container(
+          height: kNavBarHeight,
+          decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(32),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-              child: Container(
-                height: kNavBarHeight,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(32),
-                  color: isDark
-                      ? Colors.white.withOpacity(0.08)
-                      : Colors.white.withOpacity(0.85),
-                  border: Border.all(
-                    color: isDark
-                        ? Colors.white.withOpacity(0.2)
-                        : Colors.black.withOpacity(0.15),
-                    width: 1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(isDark ? 0.35 : 0.12),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    _buildNavItem(
-                      index: 0,
-                      icon: Icons.home_outlined,
-                      activeIcon: Icons.home_rounded,
-                    ),
-                    _buildNavItem(
-                      index: 1,
-                      icon: Icons.handshake_outlined,
-                      activeIcon: Icons.handshake_rounded,
-                    ),
-                    _buildNavItem(
-                      index: 2,
-                      icon: Icons.insights_outlined,
-                      activeIcon: Icons.insights_rounded,
-                    ),
-                    _buildNavItem(
-                      index: 3,
-                      icon: Icons.settings_outlined,
-                      activeIcon: Icons.settings_rounded,
-                    ),
-                  ],
-                ),
+            color: barColor,
+            border: Border.all(color: barBorder, width: 1),
+            boxShadow: isDark
+                ? [
+              BoxShadow(
+                color: Colors.white.withValues(alpha: 0.04),
+                blurRadius: 12,
+                spreadRadius: -2,
               ),
-            ),
+            ]
+                : [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.10),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              _buildNavItem(
+                index: 0,
+                icon: Icons.home_outlined,
+                activeIcon: Icons.home_rounded,
+              ),
+              _buildNavItem(
+                index: 1,
+                icon: Icons.handshake_outlined,
+                activeIcon: Icons.handshake_rounded,
+              ),
+              _buildNavItem(
+                index: 2,
+                icon: Icons.insights_outlined,
+                activeIcon: Icons.insights_rounded,
+              ),
+              _buildNavItem(
+                index: 3,
+                icon: Icons.settings_outlined,
+                activeIcon: Icons.settings_rounded,
+              ),
+            ],
           ),
         ),
       ),
     );
   }
-
   Widget _buildNavItem({
     required int index,
     required IconData icon,
@@ -170,7 +166,7 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
 
     return GestureDetector(
       onTap: onTap,
@@ -189,7 +185,7 @@ class _NavItem extends StatelessWidget {
             child: Icon(
               isSelected ? activeIcon : icon,
               key: ValueKey(isSelected),
-              color: isSelected ? colorScheme.primary : Colors.grey.shade500,
+              color: isSelected ? scheme.primary : scheme.onSurfaceVariant,
               size: isSelected ? 26 : 24,
             ),
           ),
