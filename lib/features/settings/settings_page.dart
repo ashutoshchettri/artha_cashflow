@@ -9,34 +9,47 @@ class SettingsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
+    final card = isDark ? scheme.surfaceContainerHigh : Colors.white;
+    final border = isDark
+        ? scheme.outlineVariant.withValues(alpha: 0.4)
+        : const Color(0xFFE2E8F0);
+    final ink = scheme.onSurface;
+    final muted = scheme.onSurfaceVariant;
+    final primary = scheme.primary;
+
     final themeMode = ref.watch(themeModeProvider);
-    final colorScheme = Theme.of(context).colorScheme;
+
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+    final navBarSpace = bottomInset + 58 + 20 + 24;
 
     return Scaffold(
+      backgroundColor: scheme.surface,
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+          padding: EdgeInsets.fromLTRB(20, 16, 20, navBarSpace),
           children: [
-            Text(
-              'Settings',
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.5,
-                color: colorScheme.onSurface,
-              ),
-            ),
-
+            _header(ink: ink, muted: muted),
             const SizedBox(height: 28),
 
             _SettingsSection(
               title: 'Manage',
+              card: card,
+              border: border,
+              primary: primary,
               children: [
                 _SettingsTile(
                   icon: Icons.category_outlined,
                   title: 'Categories',
                   subtitle: 'Manage expense and income categories',
+                  ink: ink,
+                  muted: muted,
+                  primary: primary,
+                  isDark: isDark,
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
@@ -48,59 +61,75 @@ class SettingsPage extends ConsumerWidget {
               ],
             ),
 
-            const SizedBox(height: 28),
+            const SizedBox(height: 24),
 
             _SettingsSection(
               title: 'Preferences',
+              card: card,
+              border: border,
+              primary: primary,
               children: [
                 _SettingsTile(
                   icon: Icons.palette_outlined,
                   title: 'Theme',
                   subtitle: themeMode.when(
-                    data: (mode) {
-                      switch (mode) {
-                        case ThemeMode.light:
-                          return 'Light';
-                        case ThemeMode.dark:
-                          return 'Dark';
-                        case ThemeMode.system:
-                          return 'System default';
-                      }
+                    data: (mode) => switch (mode) {
+                      ThemeMode.light => 'Light',
+                      ThemeMode.dark => 'Dark',
+                      ThemeMode.system => 'System default',
                     },
                     loading: () => 'Loading...',
                     error: (_, __) => 'System default',
                   ),
+                  ink: ink,
+                  muted: muted,
+                  primary: primary,
+                  isDark: isDark,
                   onTap: () => _showThemeDialog(context),
-                ),
-                _SettingsTile(
-                  icon: Icons.currency_exchange_rounded,
-                  title: 'Currency',
-                  subtitle: 'NPR',
-                  onTap: () {
-                    // Implement later.
-                  },
                 ),
               ],
             ),
 
-            const SizedBox(height: 28),
+            const SizedBox(height: 24),
 
             _SettingsSection(
               title: 'App',
+              card: card,
+              border: border,
+              primary: primary,
               children: [
                 _SettingsTile(
                   icon: Icons.info_outline_rounded,
                   title: 'About Artha',
                   subtitle: 'Version and app information',
-                  onTap: () {
-                    // Implement later.
-                  },
+                  ink: ink,
+                  muted: muted,
+                  primary: primary,
+                  isDark: isDark,
+                  onTap: () {},
                 ),
               ],
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _header({required Color ink, required Color muted}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Settings',
+          style: TextStyle(
+            fontSize: 26,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+            color: ink,
+          ),
+        ),
+      ],
     );
   }
 
@@ -125,14 +154,17 @@ class _ThemeDialog extends ConsumerWidget {
       error: (_, __) => ThemeMode.system,
     );
 
+    Future<void> select(ThemeMode mode) async {
+      await ref.read(themeModeProvider.notifier).setThemeMode(mode);
+      if (context.mounted) Navigator.of(context).pop();
+    }
+
     return AlertDialog(
-      title: const Text('Theme'),
-      contentPadding: const EdgeInsets.fromLTRB(
-        8,
-        12,
-        8,
-        12,
+      title: const Text(
+        'Theme',
+        style: TextStyle(fontWeight: FontWeight.w700),
       ),
+      contentPadding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -142,15 +174,7 @@ class _ThemeDialog extends ConsumerWidget {
             subtitle: 'Follow your device settings',
             value: ThemeMode.system,
             groupValue: selectedTheme,
-            onChanged: (value) async {
-              await ref
-                  .read(themeModeProvider.notifier)
-                  .setThemeMode(value);
-
-              if (context.mounted) {
-                Navigator.of(context).pop();
-              }
-            },
+            onChanged: select,
           ),
           _ThemeOption(
             icon: Icons.light_mode_outlined,
@@ -158,15 +182,7 @@ class _ThemeDialog extends ConsumerWidget {
             subtitle: 'Always use light theme',
             value: ThemeMode.light,
             groupValue: selectedTheme,
-            onChanged: (value) async {
-              await ref
-                  .read(themeModeProvider.notifier)
-                  .setThemeMode(value);
-
-              if (context.mounted) {
-                Navigator.of(context).pop();
-              }
-            },
+            onChanged: select,
           ),
           _ThemeOption(
             icon: Icons.dark_mode_outlined,
@@ -174,15 +190,7 @@ class _ThemeDialog extends ConsumerWidget {
             subtitle: 'Always use dark theme',
             value: ThemeMode.dark,
             groupValue: selectedTheme,
-            onChanged: (value) async {
-              await ref
-                  .read(themeModeProvider.notifier)
-                  .setThemeMode(value);
-
-              if (context.mounted) {
-                Navigator.of(context).pop();
-              }
-            },
+            onChanged: select,
           ),
         ],
       ),
@@ -209,36 +217,30 @@ class _ThemeOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     final isSelected = value == groupValue;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Material(
       color: isSelected
-          ? colorScheme.primary.withOpacity(0.08)
+          ? scheme.primary.withValues(alpha: isDark ? 0.18 : 0.08)
           : Colors.transparent,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: () => onChanged(value),
         borderRadius: BorderRadius.circular(14),
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 10,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
               Container(
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: colorScheme.primary.withOpacity(0.08),
+                  color: scheme.primary.withValues(alpha: isDark ? 0.20 : 0.12),
                   borderRadius: BorderRadius.circular(11),
                 ),
-                child: Icon(
-                  icon,
-                  color: colorScheme.primary,
-                  size: 20,
-                ),
+                child: Icon(icon, color: scheme.primary, size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -247,18 +249,13 @@ class _ThemeOption extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall
-                          ?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -267,10 +264,9 @@ class _ThemeOption extends StatelessWidget {
               Radio<ThemeMode>(
                 value: value,
                 groupValue: groupValue,
-                onChanged: (value) {
-                  if (value != null) {
-                    onChanged(value);
-                  }
+                activeColor: scheme.primary,
+                onChanged: (v) {
+                  if (v != null) onChanged(v);
                 },
               ),
             ],
@@ -284,39 +280,49 @@ class _ThemeOption extends StatelessWidget {
 class _SettingsSection extends StatelessWidget {
   final String title;
   final List<Widget> children;
+  final Color card;
+  final Color border;
+  final Color primary;
 
   const _SettingsSection({
     required this.title,
     required this.children,
+    required this.card,
+    required this.border,
+    required this.primary,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(
-            left: 4,
-            bottom: 10,
-          ),
+          padding: const EdgeInsets.only(left: 4, bottom: 10),
           child: Text(
             title,
-            style: Theme.of(context)
-                .textTheme
-                .titleSmall
-                ?.copyWith(
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
-              color: Theme.of(context).colorScheme.primary,
+              color: primary,
             ),
           ),
         ),
         Container(
           decoration: BoxDecoration(
-            color: Theme.of(context)
-                .colorScheme
-                .surfaceContainerLow,
-            borderRadius: BorderRadius.circular(18),
+            color: card,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: border),
+            boxShadow: isDark
+                ? null
+                : [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -326,10 +332,9 @@ class _SettingsSection extends StatelessWidget {
                 if (i != children.length - 1)
                   Divider(
                     height: 1,
-                    indent: 72,
-                    color: Theme.of(context)
-                        .dividerColor
-                        .withOpacity(0.5),
+                    thickness: 1,
+                    indent: 74,
+                    color: border,
                   ),
               ],
             ],
@@ -344,52 +349,73 @@ class _SettingsTile extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
+  final Color ink;
+  final Color muted;
+  final Color primary;
+  final bool isDark;
   final VoidCallback onTap;
 
   const _SettingsTile({
     required this.icon,
     required this.title,
     required this.subtitle,
+    required this.ink,
+    required this.muted,
+    required this.primary,
+    required this.isDark,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
     return Material(
       color: Colors.transparent,
-      child: ListTile(
+      child: InkWell(
         onTap: onTap,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 8,
-        ),
-        leading: Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: colorScheme.primary.withOpacity(0.08),
-            borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: primary.withValues(alpha: isDark ? 0.20 : 0.10),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: primary, size: 21),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: ink,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: muted),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: muted,
+                size: 20,
+              ),
+            ],
           ),
-          child: Icon(
-            icon,
-            color: colorScheme.primary,
-            size: 21,
-          ),
-        ),
-        title: Text(
-          title,
-          style: const TextStyle(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 3),
-          child: Text(subtitle),
-        ),
-        trailing: const Icon(
-          Icons.chevron_right_rounded,
         ),
       ),
     );
