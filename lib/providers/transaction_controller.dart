@@ -4,6 +4,7 @@ import '../core/database/app_database.dart';
 import 'dao_providers.dart';
 import 'transaction_provider.dart';
 import 'budget_provider.dart';
+import 'insights_provider.dart';
 
 final transactionControllerProvider =
 Provider<TransactionController>((ref) {
@@ -25,6 +26,14 @@ class TransactionController {
     ref.invalidate(allTransactionsProvider);
     ref.invalidate(recentTransactionsProvider);
     ref.invalidate(budgetSpentProvider);
+    ref.invalidate(insightsTransactionsProvider);
+    ref.invalidate(expenseTransactionsForRangeProvider);
+    ref.invalidate(incomeTransactionsForRangeProvider);
+    ref.invalidate(monthlyExpenseProvider);
+    ref.invalidate(monthlyIncomeProvider);
+    ref.invalidate(expensesByCategoryProvider);
+    ref.invalidate(incomeByCategoryProvider);
+    ref.invalidate(monthlyNetProvider);
 
     return id;
   }
@@ -39,6 +48,14 @@ class TransactionController {
     ref.invalidate(allTransactionsProvider);
     ref.invalidate(recentTransactionsProvider);
     ref.invalidate(budgetSpentProvider);
+    ref.invalidate(insightsTransactionsProvider);
+    ref.invalidate(expenseTransactionsForRangeProvider);
+    ref.invalidate(incomeTransactionsForRangeProvider);
+    ref.invalidate(monthlyExpenseProvider);
+    ref.invalidate(monthlyIncomeProvider);
+    ref.invalidate(expensesByCategoryProvider);
+    ref.invalidate(incomeByCategoryProvider);
+    ref.invalidate(monthlyNetProvider);
   }
 
   Future<void> deleteTransaction(int id) async {
@@ -49,5 +66,13 @@ class TransactionController {
     ref.invalidate(allTransactionsProvider);
     ref.invalidate(recentTransactionsProvider);
     ref.invalidate(budgetSpentProvider);
+    ref.invalidate(insightsTransactionsProvider);
+    ref.invalidate(expenseTransactionsForRangeProvider);
+    ref.invalidate(incomeTransactionsForRangeProvider);
+    ref.invalidate(monthlyExpenseProvider);
+    ref.invalidate(monthlyIncomeProvider);
+    ref.invalidate(expensesByCategoryProvider);
+    ref.invalidate(incomeByCategoryProvider);
+    ref.invalidate(monthlyNetProvider);
   }
 }

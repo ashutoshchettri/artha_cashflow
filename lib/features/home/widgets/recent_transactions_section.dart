@@ -20,8 +20,8 @@ class SectionTitle extends StatelessWidget {
     return Text(
       title,
       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
+        fontWeight: FontWeight.w700,
+      ),
     );
   }
 }
@@ -51,9 +51,7 @@ class RecentTransactionsSection extends ConsumerWidget {
             ),
           ],
         ),
-
         const SizedBox(height: 10),
-
         SizedBox(
           width: double.infinity,
           child: Material(
@@ -108,14 +106,17 @@ class TransactionWithCategory extends ConsumerWidget {
       future: transaction.categoryId == null
           ? Future.value(null)
           : ref
-              .read(categoryDaoProvider)
-              .getCategoryById(transaction.categoryId!),
+          .read(categoryDaoProvider)
+          .getCategoryById(transaction.categoryId!),
       builder: (context, snapshot) {
+        final category = snapshot.data;
+
         return Column(
           children: [
             TransactionTile(
               transaction: transaction,
-              categoryName: snapshot.data?.name,
+              categoryName: category?.name,
+              categoryIcon: category?.icon,
             ),
             if (showDivider)
               Divider(
@@ -134,11 +135,13 @@ class TransactionWithCategory extends ConsumerWidget {
 class TransactionTile extends StatelessWidget {
   final Transaction transaction;
   final String? categoryName;
+  final String? categoryIcon;
 
   const TransactionTile({
     super.key,
     required this.transaction,
     this.categoryName,
+    this.categoryIcon,
   });
 
   @override
@@ -147,22 +150,27 @@ class TransactionTile extends StatelessWidget {
 
     final isExpense = transaction.type == 'expense';
     final color = isExpense ? colorScheme.error : colorScheme.primary;
-    final icon = isExpense
+
+    final fallbackIcon = isExpense
         ? Icons.shopping_bag_outlined
         : Icons.account_balance_wallet_outlined;
+
     final amount = transaction.amountMinor / 100;
     final timeLabel =
-        DateFormat('h:mm a').format(transaction.transactionDate);
+    DateFormat('h:mm a').format(transaction.transactionDate);
 
     final merchant = transaction.merchant?.trim();
-    final hasMerchant = merchant != null && merchant.isNotEmpty;
-    final merchantName = hasMerchant ? merchant! : 'Unnamed';
+    final merchantName =
+    merchant != null && merchant.isNotEmpty ? merchant : 'Unnamed';
 
     final category = categoryName?.trim();
     final hasCategory = category != null && category.isNotEmpty;
 
+    final iconValue = categoryIcon?.trim();
+    final hasCategoryIcon = iconValue != null && iconValue.isNotEmpty;
+
     final secondaryParts = <String>[];
-    if (hasCategory) secondaryParts.add(category!);
+    if (hasCategory) secondaryParts.add(category);
     secondaryParts.add(timeLabel);
 
     return InkWell(
@@ -179,11 +187,20 @@ class TransactionTile extends StatelessWidget {
                 color: color.withOpacity(0.10),
                 borderRadius: BorderRadius.circular(13),
               ),
-              child: Icon(icon, color: color, size: 21),
+              alignment: Alignment.center,
+              child: hasCategoryIcon
+                  ? Text(
+                iconValue,
+                style: const TextStyle(fontSize: 23),
+                maxLines: 1,
+              )
+                  : Icon(
+                fallbackIcon,
+                color: color,
+                size: 21,
+              ),
             ),
-
             const SizedBox(width: 13),
-
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -197,9 +214,7 @@ class TransactionTile extends StatelessWidget {
                       fontSize: 15,
                     ),
                   ),
-
                   const SizedBox(height: 5),
-
                   Text(
                     secondaryParts.join(' • '),
                     maxLines: 1,
@@ -209,7 +224,6 @@ class TransactionTile extends StatelessWidget {
                       color: colorScheme.onSurfaceVariant,
                     ),
                   ),
-
                   if (transaction.note != null &&
                       transaction.note!.trim().isNotEmpty) ...[
                     const SizedBox(height: 5),
@@ -227,16 +241,14 @@ class TransactionTile extends StatelessWidget {
                 ],
               ),
             ),
-
             const SizedBox(width: 10),
-
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
                   '${isExpense ? '-' : '+'} '
-                  '${NumberFormat.currency(
+                      '${NumberFormat.currency(
                     symbol: 'NPR ',
                     decimalDigits: 2,
                   ).format(amount)}',
@@ -247,9 +259,7 @@ class TransactionTile extends StatelessWidget {
                     fontSize: 13.5,
                   ),
                 ),
-
                 const SizedBox(height: 5),
-
                 if (transaction.isConfirmed)
                   Icon(
                     Icons.check_circle_outline_rounded,

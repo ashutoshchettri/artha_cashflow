@@ -32,8 +32,8 @@ class QuickActions extends StatelessWidget {
           child: QuickActionButton(
             icon: Icons.add_rounded,
             label: 'Income',
-            backgroundColor: colorScheme.primaryContainer,
-            foregroundColor: colorScheme.onPrimaryContainer,
+            backgroundColor: colorScheme.primary,
+            foregroundColor: Colors.white,
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute(

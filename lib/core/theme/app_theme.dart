@@ -7,6 +7,13 @@ class AppColors {
   static const tertiary = Color(0xFF1E293B);
   static const neutral = Color(0xFFF8FAFC);
 
+  static const amoledBlack = Color(0xFF000000);
+  static const amoledSurface = Color(0xFF0A0A0A);
+  static const amoledSurfaceLow = Color(0xFF0F0F0F);
+  static const amoledSurfaceHigh = Color(0xFF141414);
+  static const amoledSurfaceHighest = Color(0xFF1C1C1C);
+  static const amoledOutline = Color(0xFF2A2A2A);
+
   const AppColors._();
 }
 
@@ -27,9 +34,28 @@ class AppTheme {
     seedColor: AppColors.primary,
     brightness: Brightness.dark,
   ).copyWith(
+    brightness: Brightness.dark,
     primary: AppColors.primary,
     secondary: AppColors.secondary,
     tertiary: AppColors.tertiary,
+
+    // AMOLED surfaces
+    surface: AppColors.amoledBlack,
+    surfaceContainerLowest: AppColors.amoledBlack,
+    surfaceContainerLow: AppColors.amoledSurfaceLow,
+    surfaceContainer: AppColors.amoledSurface,
+    surfaceContainerHigh: AppColors.amoledSurfaceHigh,
+    surfaceContainerHighest: AppColors.amoledSurfaceHighest,
+
+    // Outlines
+    outline: AppColors.amoledOutline,
+    outlineVariant: AppColors.amoledOutline,
+
+    // Content on pure black
+    onSurface: Color(0xFFECECEC),
+    onSurfaceVariant: Color(0xFF9A9A9A),
+    onBackground: Color(0xFFECECEC),
+    background: AppColors.amoledBlack,
   );
 
   static ThemeData get lightTheme {
@@ -45,6 +71,24 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: darkColorScheme,
+      scaffoldBackgroundColor: AppColors.amoledBlack,
+      canvasColor: AppColors.amoledBlack,
+      dialogTheme: const DialogThemeData(
+        backgroundColor: AppColors.amoledSurfaceHigh,
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.amoledSurfaceHigh,
+        surfaceTintColor: Colors.transparent,
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: AppColors.amoledBlack,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+      ),
+      dividerTheme: const DividerThemeData(
+        color: AppColors.amoledOutline,
+        thickness: 1,
+      ),
       textTheme: GoogleFonts.workSansTextTheme(
         ThemeData.dark().textTheme,
       ),
