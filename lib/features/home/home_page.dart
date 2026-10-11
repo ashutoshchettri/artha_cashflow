@@ -163,70 +163,68 @@ class _HomePageState extends ConsumerState<HomePage> {
     final overview = ref.watch(homeOverviewProvider(range));
 
     return Scaffold(
-      body: RefreshIndicator(
-        onRefresh: _refresh,
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  20,
-                  MediaQuery.of(context).padding.top + 20,
-                  20,
-                  8,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Ledger',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 26,
-                        color: Theme.of(context).colorScheme.onSurface,
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: _refresh,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Ledger',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 26,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                  ],
-                ),
-              ),
-            ),
-
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                child: DateFilterStrip(
-                  selectedFilter: _selectedFilter,
-                  onFilterChanged: _selectFilter,
-                ),
-              ),
-            ),
-
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 140),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate([
-                  OverviewCard(
-                    overview: overview,
-                    filterLabel: _getSelectedFilterLabel(),
+                      const SizedBox(height: 2),
+                    ],
                   ),
-
-                  const SizedBox(height: 28),
-
-                  const SectionTitle(title: 'Quick actions'),
-
-                  const SizedBox(height: 12),
-
-                  const QuickActions(),
-
-                  const SizedBox(height: 32),
-
-                  RecentTransactionsSection(transactions: overview),
-                ]),
+                ),
               ),
-            ),
-          ],
+
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  child: DateFilterStrip(
+                    selectedFilter: _selectedFilter,
+                    onFilterChanged: _selectFilter,
+                  ),
+                ),
+              ),
+
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 140),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    OverviewCard(
+                      overview: overview,
+                      filterLabel: _getSelectedFilterLabel(),
+                    ),
+
+                    const SizedBox(height: 28),
+
+                    const SectionTitle(title: 'Quick actions'),
+
+                    const SizedBox(height: 12),
+
+                    const QuickActions(),
+
+                    const SizedBox(height: 32),
+
+                    RecentTransactionsSection(transactions: overview),
+                  ]),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
