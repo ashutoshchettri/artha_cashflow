@@ -2,11 +2,10 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-import '../features/budget/budget_page.dart';
 import '../features/home/home_page.dart';
 import '../features/insights/insights_page.dart';
+import '../features/loans/loans_page.dart';
 import '../features/settings/settings_page.dart';
-import '../features/transactions/transactions_page.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -22,8 +21,7 @@ class _HomeShellState extends State<HomeShell> {
 
   final List<Widget> _pages = const [
     HomePage(),
-    BudgetPage(),
-    TransactionsPage(),
+    LoansPage(),
     InsightsPage(),
     SettingsPage(),
   ];
@@ -74,9 +72,9 @@ class _HomeShellState extends State<HomeShell> {
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
-              45,
+              90,
               0,
-              45,
+              90,
               20,
             ),
             child: ClipRRect(
@@ -87,7 +85,7 @@ class _HomeShellState extends State<HomeShell> {
                   sigmaY: 20,
                 ),
                 child: Container(
-                  height: 64,
+                  height: 58,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(32),
                     color: isDark
@@ -97,7 +95,7 @@ class _HomeShellState extends State<HomeShell> {
                       color: isDark
                           ? Colors.white.withOpacity(0.2)
                           : Colors.black.withOpacity(0.15),
-                      width: 1.0,
+                      width: 1,
                     ),
                     boxShadow: [
                       BoxShadow(
@@ -109,133 +107,51 @@ class _HomeShellState extends State<HomeShell> {
                       ),
                     ],
                   ),
-                  child: Center(
-                    child: SizedBox(
-                      width: 360,
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          const itemWidth = 46.0;
-                          final itemSpacing =
-                              constraints.maxWidth / 5;
-
-                          return Stack(
-                            children: [
-                              AnimatedPositioned(
-                                duration: const Duration(
-                                  milliseconds: 400,
-                                ),
-                                curve: Curves.easeOutCubic,
-                                left:
-                                (itemSpacing * _currentIndex) +
-                                    (itemSpacing -
-                                        itemWidth) /
-                                        2,
-                                top: 12,
-                                child: Container(
-                                  width: itemWidth,
-                                  height: 40,
-                                  decoration: BoxDecoration(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .primary
-                                        .withOpacity(0.18),
-                                    borderRadius:
-                                    BorderRadius.circular(18),
-                                  ),
-                                ),
-                              ),
-
-                              Row(
-                                children: [
-                                  SizedBox(
-                                    width: itemSpacing,
-                                    child: Center(
-                                      child: _NavItem(
-                                        icon: Icons.home_outlined,
-                                        activeIcon:
-                                        Icons.home_rounded,
-                                        isSelected:
-                                        _currentIndex == 0,
-                                        onTap: () =>
-                                            _selectTab(0),
-                                      ),
-                                    ),
-                                  ),
-
-                                  SizedBox(
-                                    width: itemSpacing,
-                                    child: Center(
-                                      child: _NavItem(
-                                        icon: Icons
-                                            .account_balance_wallet_outlined,
-                                        activeIcon: Icons
-                                            .account_balance_wallet_rounded,
-                                        isSelected:
-                                        _currentIndex == 1,
-                                        onTap: () =>
-                                            _selectTab(1),
-                                      ),
-                                    ),
-                                  ),
-
-                                  SizedBox(
-                                    width: itemSpacing,
-                                    child: Center(
-                                      child: _NavItem(
-                                        icon: Icons
-                                            .receipt_long_outlined,
-                                        activeIcon:
-                                        Icons.receipt_long_rounded,
-                                        isSelected:
-                                        _currentIndex == 2,
-                                        onTap: () =>
-                                            _selectTab(2),
-                                      ),
-                                    ),
-                                  ),
-
-                                  SizedBox(
-                                    width: itemSpacing,
-                                    child: Center(
-                                      child: _NavItem(
-                                        icon: Icons
-                                            .insights_outlined,
-                                        activeIcon:
-                                        Icons.insights_rounded,
-                                        isSelected:
-                                        _currentIndex == 3,
-                                        onTap: () =>
-                                            _selectTab(3),
-                                      ),
-                                    ),
-                                  ),
-
-                                  SizedBox(
-                                    width: itemSpacing,
-                                    child: Center(
-                                      child: _NavItem(
-                                        icon: Icons.settings_outlined,
-                                        activeIcon:
-                                        Icons.settings_rounded,
-                                        isSelected:
-                                        _currentIndex == 4,
-                                        onTap: () =>
-                                            _selectTab(4),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          );
-                        },
+                  child: Row(
+                    children: [
+                      _buildNavItem(
+                        index: 0,
+                        icon: Icons.home_outlined,
+                        activeIcon: Icons.home_rounded,
                       ),
-                    ),
+                      _buildNavItem(
+                        index: 1,
+                        icon: Icons.handshake_outlined,
+                        activeIcon: Icons.handshake_rounded,
+                      ),
+                      _buildNavItem(
+                        index: 2,
+                        icon: Icons.insights_outlined,
+                        activeIcon: Icons.insights_rounded,
+                      ),
+                      _buildNavItem(
+                        index: 3,
+                        icon: Icons.settings_outlined,
+                        activeIcon: Icons.settings_rounded,
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNavItem({
+    required int index,
+    required IconData icon,
+    required IconData activeIcon,
+  }) {
+    return Expanded(
+      child: Center(
+        child: _NavItem(
+          icon: icon,
+          activeIcon: activeIcon,
+          isSelected: _currentIndex == index,
+          onTap: () => _selectTab(index),
         ),
       ),
     );
@@ -257,21 +173,34 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme =
-        Theme.of(context).colorScheme;
+    final colorScheme = Theme.of(context).colorScheme;
 
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
-        width: 30,
-        height: 30,
-        child: Icon(
-          isSelected ? activeIcon : icon,
-          color: isSelected
-              ? colorScheme.primary
-              : Colors.grey.shade500,
-          size: isSelected ? 26 : 24,
+        width: 46,
+        height: 48,
+        child: Center(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 180),
+            switchInCurve: Curves.easeOut,
+            switchOutCurve: Curves.easeIn,
+            transitionBuilder: (child, animation) {
+              return FadeTransition(
+                opacity: animation,
+                child: child,
+              );
+            },
+            child: Icon(
+              isSelected ? activeIcon : icon,
+              key: ValueKey(isSelected),
+              color: isSelected
+                  ? colorScheme.primary
+                  : Colors.grey.shade500,
+              size: isSelected ? 26 : 24,
+            ),
+          ),
         ),
       ),
     );
