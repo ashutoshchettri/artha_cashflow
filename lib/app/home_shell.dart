@@ -7,6 +7,10 @@ import '../features/insights/insights_page.dart';
 import '../features/loans/loans_page.dart';
 import '../features/settings/settings_page.dart';
 
+const double kNavBarHeight = 58;
+const double kNavBarBottomMargin = 20;
+const double kNavBarHorizontalMargin = 90;
+
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -58,79 +62,72 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark =
-        Theme.of(context).brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       extendBody: true,
       body: PageView(
         controller: _pageController,
         onPageChanged: _onPageChanged,
+        clipBehavior: Clip.none,
         children: _pages,
       ),
       bottomNavigationBar: RepaintBoundary(
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              90,
-              0,
-              90,
-              20,
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(32),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(
-                  sigmaX: 20,
-                  sigmaY: 20,
-                ),
-                child: Container(
-                  height: 58,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(32),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            kNavBarHorizontalMargin,
+            0,
+            kNavBarHorizontalMargin,
+            MediaQuery.of(context).padding.bottom + kNavBarBottomMargin,
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(32),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Container(
+                height: kNavBarHeight,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(32),
+                  color: isDark
+                      ? Colors.white.withOpacity(0.08)
+                      : Colors.white.withOpacity(0.85),
+                  border: Border.all(
                     color: isDark
-                        ? Colors.white.withOpacity(0.08)
-                        : Colors.white.withOpacity(0.85),
-                    border: Border.all(
-                      color: isDark
-                          ? Colors.white.withOpacity(0.2)
-                          : Colors.black.withOpacity(0.15),
-                      width: 1,
+                        ? Colors.white.withOpacity(0.2)
+                        : Colors.black.withOpacity(0.15),
+                    width: 1,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(isDark ? 0.35 : 0.12),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(
-                          isDark ? 0.35 : 0.12,
-                        ),
-                        blurRadius: 20,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      _buildNavItem(
-                        index: 0,
-                        icon: Icons.home_outlined,
-                        activeIcon: Icons.home_rounded,
-                      ),
-                      _buildNavItem(
-                        index: 1,
-                        icon: Icons.handshake_outlined,
-                        activeIcon: Icons.handshake_rounded,
-                      ),
-                      _buildNavItem(
-                        index: 2,
-                        icon: Icons.insights_outlined,
-                        activeIcon: Icons.insights_rounded,
-                      ),
-                      _buildNavItem(
-                        index: 3,
-                        icon: Icons.settings_outlined,
-                        activeIcon: Icons.settings_rounded,
-                      ),
-                    ],
-                  ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    _buildNavItem(
+                      index: 0,
+                      icon: Icons.home_outlined,
+                      activeIcon: Icons.home_rounded,
+                    ),
+                    _buildNavItem(
+                      index: 1,
+                      icon: Icons.handshake_outlined,
+                      activeIcon: Icons.handshake_rounded,
+                    ),
+                    _buildNavItem(
+                      index: 2,
+                      icon: Icons.insights_outlined,
+                      activeIcon: Icons.insights_rounded,
+                    ),
+                    _buildNavItem(
+                      index: 3,
+                      icon: Icons.settings_outlined,
+                      activeIcon: Icons.settings_rounded,
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -187,17 +184,12 @@ class _NavItem extends StatelessWidget {
             switchInCurve: Curves.easeOut,
             switchOutCurve: Curves.easeIn,
             transitionBuilder: (child, animation) {
-              return FadeTransition(
-                opacity: animation,
-                child: child,
-              );
+              return FadeTransition(opacity: animation, child: child);
             },
             child: Icon(
               isSelected ? activeIcon : icon,
               key: ValueKey(isSelected),
-              color: isSelected
-                  ? colorScheme.primary
-                  : Colors.grey.shade500,
+              color: isSelected ? colorScheme.primary : Colors.grey.shade500,
               size: isSelected ? 26 : 24,
             ),
           ),
