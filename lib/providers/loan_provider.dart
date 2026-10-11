@@ -60,3 +60,26 @@ FutureProvider.family<int, int>((ref, loanId) {
 
   return dao.getRemainingAmount(loanId);
 });
+
+final loanOverviewProvider = FutureProvider<Map<String, int>>((ref) async {
+  final dao = ref.watch(loanDaoProvider);
+  final loans = await dao.getActiveLoans();
+
+  var lent = 0;
+  var borrowed = 0;
+
+  for (final loan in loans) {
+    final remaining = await dao.getRemainingAmount(loan.id);
+
+    if (loan.type == 'lent') {
+      lent += remaining;
+    } else if (loan.type == 'borrowed') {
+      borrowed += remaining;
+    }
+  }
+
+  return {
+    'lent': lent,
+    'borrowed': borrowed,
+  };
+});

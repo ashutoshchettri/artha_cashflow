@@ -109,6 +109,7 @@ class LoanController {
   }
 
   void _invalidateLoans() {
+    ref.invalidate(loanOverviewProvider);
     ref.invalidate(allLoansProvider);
     ref.invalidate(activeLoansProvider);
     ref.invalidate(lentLoansProvider);
