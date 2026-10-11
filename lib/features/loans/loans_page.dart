@@ -181,16 +181,11 @@ class _LoansPageState extends ConsumerState<LoansPage> {
               Text(
                 'Loans',
                 style: TextStyle(
-                  fontSize: 30,
+                  fontSize: 26,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.5,
                   color: ink,
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Track what you lend and borrow',
-                style: TextStyle(fontSize: 13, color: muted),
               ),
             ],
           ),
@@ -516,7 +511,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
               Row(
                 children: [
                   Text(
-                    '${(progress * 100).round()}% repaid',
+                    '${(progress * 100).round()}% ${isLent ? 'received' : 'repaid'}',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -525,7 +520,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
                   ),
                   const Spacer(),
                   Text(
-                    '${_formatMoney(paid)} paid',
+                    '${_formatMoney(paid)} ${isLent ? 'received' : 'paid'}',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -832,21 +827,24 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: border),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: border.withValues(alpha: isDark ? 0.8 : 0.65),
+        ),
         boxShadow: isDark
             ? null
             : [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
+            color: color.withValues(alpha: 0.045),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -855,28 +853,49 @@ class _SummaryCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 16, color: color),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: muted,
-                  fontWeight: FontWeight.w500,
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: isDark ? 0.16 : 0.10),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  icon,
+                  size: 19,
+                  color: color,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 18),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: muted,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 0.1,
+            ),
+          ),
+          const SizedBox(height: 7),
           Text(
             amount,
             maxLines: 1,
+            softWrap: false,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.4,
+            style: theme.textTheme.titleLarge?.copyWith(
               color: ink,
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.7,
+              height: 1.15,
+              fontFeatures: const [
+                FontFeature.tabularFigures(),
+              ],
             ),
           ),
         ],

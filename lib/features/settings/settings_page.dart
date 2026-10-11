@@ -10,85 +10,96 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Settings'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-        children: [
-          _SettingsSection(
-            title: 'Manage',
-            children: [
-              _SettingsTile(
-                icon: Icons.category_outlined,
-                title: 'Categories',
-                subtitle: 'Manage expense and income categories',
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const CategoryPage(),
-                    ),
-                  );
-                },
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+          children: [
+            Text(
+              'Settings',
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.5,
+                color: colorScheme.onSurface,
               ),
-            ],
-          ),
+            ),
 
-          const SizedBox(height: 28),
+            const SizedBox(height: 28),
 
-          _SettingsSection(
-            title: 'Preferences',
-            children: [
-              _SettingsTile(
-                icon: Icons.palette_outlined,
-                title: 'Theme',
-                subtitle: themeMode.when(
-                  data: (mode) {
-                    switch (mode) {
-                      case ThemeMode.light:
-                        return 'Light';
-                      case ThemeMode.dark:
-                        return 'Dark';
-                      case ThemeMode.system:
-                        return 'System default';
-                    }
+            _SettingsSection(
+              title: 'Manage',
+              children: [
+                _SettingsTile(
+                  icon: Icons.category_outlined,
+                  title: 'Categories',
+                  subtitle: 'Manage expense and income categories',
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const CategoryPage(),
+                      ),
+                    );
                   },
-                  loading: () => 'Loading...',
-                  error: (_, __) => 'System default',
                 ),
-                onTap: () {
-                  _showThemeDialog(context);
-                },
-              ),
-              _SettingsTile(
-                icon: Icons.currency_exchange_rounded,
-                title: 'Currency',
-                subtitle: 'NPR',
-                onTap: () {
-                  // We'll implement this later.
-                },
-              ),
-            ],
-          ),
+              ],
+            ),
 
-          const SizedBox(height: 28),
+            const SizedBox(height: 28),
 
-          _SettingsSection(
-            title: 'App',
-            children: [
-              _SettingsTile(
-                icon: Icons.info_outline_rounded,
-                title: 'About Artha',
-                subtitle: 'Version and app information',
-                onTap: () {
-                  // We'll implement this later.
-                },
-              ),
-            ],
-          ),
-        ],
+            _SettingsSection(
+              title: 'Preferences',
+              children: [
+                _SettingsTile(
+                  icon: Icons.palette_outlined,
+                  title: 'Theme',
+                  subtitle: themeMode.when(
+                    data: (mode) {
+                      switch (mode) {
+                        case ThemeMode.light:
+                          return 'Light';
+                        case ThemeMode.dark:
+                          return 'Dark';
+                        case ThemeMode.system:
+                          return 'System default';
+                      }
+                    },
+                    loading: () => 'Loading...',
+                    error: (_, __) => 'System default',
+                  ),
+                  onTap: () => _showThemeDialog(context),
+                ),
+                _SettingsTile(
+                  icon: Icons.currency_exchange_rounded,
+                  title: 'Currency',
+                  subtitle: 'NPR',
+                  onTap: () {
+                    // Implement later.
+                  },
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 28),
+
+            _SettingsSection(
+              title: 'App',
+              children: [
+                _SettingsTile(
+                  icon: Icons.info_outline_rounded,
+                  title: 'About Artha',
+                  subtitle: 'Version and app information',
+                  onTap: () {
+                    // Implement later.
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
