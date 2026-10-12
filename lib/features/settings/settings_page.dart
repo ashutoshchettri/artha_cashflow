@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/theme_provider.dart';
+import 'backup_actions.dart';
 import 'category_page.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -17,6 +18,7 @@ class SettingsPage extends ConsumerWidget {
     final border = isDark
         ? scheme.outlineVariant.withValues(alpha: 0.4)
         : const Color(0xFFE2E8F0);
+
     final ink = scheme.onSurface;
     final muted = scheme.onSurfaceVariant;
     final primary = scheme.primary;
@@ -35,7 +37,6 @@ class SettingsPage extends ConsumerWidget {
           children: [
             _header(ink: ink, muted: muted),
             const SizedBox(height: 28),
-
             _SettingsSection(
               title: 'Manage',
               card: card,
@@ -60,9 +61,7 @@ class SettingsPage extends ConsumerWidget {
                 ),
               ],
             ),
-
             const SizedBox(height: 24),
-
             _SettingsSection(
               title: 'Preferences',
               card: card,
@@ -89,9 +88,36 @@ class SettingsPage extends ConsumerWidget {
                 ),
               ],
             ),
-
             const SizedBox(height: 24),
-
+            _SettingsSection(
+              title: 'Data & Backup',
+              card: card,
+              border: border,
+              primary: primary,
+              children: [
+                _SettingsTile(
+                  icon: Icons.file_upload_outlined,
+                  title: 'Export backup',
+                  subtitle: 'Save or share a copy of your Artha data',
+                  ink: ink,
+                  muted: muted,
+                  primary: primary,
+                  isDark: isDark,
+                  onTap: () => BackupActions.exportBackup(context, ref),
+                ),
+                _SettingsTile(
+                  icon: Icons.restore_rounded,
+                  title: 'Import backup',
+                  subtitle: 'Restore your data from a JSON file',
+                  ink: ink,
+                  muted: muted,
+                  primary: primary,
+                  isDark: isDark,
+                  onTap: () => BackupActions.importBackup(context, ref),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
             _SettingsSection(
               title: 'App',
               card: card,
@@ -116,7 +142,10 @@ class SettingsPage extends ConsumerWidget {
     );
   }
 
-  Widget _header({required Color ink, required Color muted}) {
+  Widget _header({
+    required Color ink,
+    required Color muted,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -129,12 +158,20 @@ class SettingsPage extends ConsumerWidget {
             color: ink,
           ),
         ),
+        const SizedBox(height: 5),
+        Text(
+          'Customize your Artha experience',
+          style: TextStyle(
+            fontSize: 13,
+            color: muted,
+          ),
+        ),
       ],
     );
   }
 
   void _showThemeDialog(BuildContext context) {
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (_) => const _ThemeDialog(),
     );
@@ -156,7 +193,10 @@ class _ThemeDialog extends ConsumerWidget {
 
     Future<void> select(ThemeMode mode) async {
       await ref.read(themeModeProvider.notifier).setThemeMode(mode);
-      if (context.mounted) Navigator.of(context).pop();
+
+      if (context.mounted) {
+        Navigator.of(context).pop();
+      }
     }
 
     return AlertDialog(
@@ -230,17 +270,26 @@ class _ThemeOption extends StatelessWidget {
         onTap: () => onChanged(value),
         borderRadius: BorderRadius.circular(14),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 10,
+          ),
           child: Row(
             children: [
               Container(
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: scheme.primary.withValues(alpha: isDark ? 0.20 : 0.12),
+                  color: scheme.primary.withValues(
+                    alpha: isDark ? 0.20 : 0.12,
+                  ),
                   borderRadius: BorderRadius.circular(11),
                 ),
-                child: Icon(icon, color: scheme.primary, size: 20),
+                child: Icon(
+                  icon,
+                  color: scheme.primary,
+                  size: 20,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -249,7 +298,9 @@ class _ThemeOption extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -265,8 +316,8 @@ class _ThemeOption extends StatelessWidget {
                 value: value,
                 groupValue: groupValue,
                 activeColor: scheme.primary,
-                onChanged: (v) {
-                  if (v != null) onChanged(v);
+                onChanged: (newValue) {
+                  if (newValue != null) onChanged(newValue);
                 },
               ),
             ],
@@ -373,17 +424,26 @@ class _SettingsTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 18,
+            vertical: 14,
+          ),
           child: Row(
             children: [
               Container(
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: primary.withValues(alpha: isDark ? 0.20 : 0.10),
+                  color: primary.withValues(
+                    alpha: isDark ? 0.20 : 0.10,
+                  ),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: primary, size: 21),
+                child: Icon(
+                  icon,
+                  color: primary,
+                  size: 21,
+                ),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -403,7 +463,10 @@ class _SettingsTile extends StatelessWidget {
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: muted),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: muted,
+                      ),
                     ),
                   ],
                 ),
