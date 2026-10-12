@@ -1,0 +1,110 @@
+package com.zenith.artha
+
+import android.content.Context
+import android.util.Log
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * A tiny durable queue of wallet notifications waiting to be parsed by the
+ * Flutter layer.
+ *
+ * Notification callbacks run even when no Flutter engine is alive, so the
+ * service cannot write to the Drift database directly. Instead it drops the
+ * raw notification text here and the Flutter side drains it and performs the
+ * parsing, de-duplication and transfer matching against the real database.
+ *
+ * All access is synchronized because [WalletNotificationListenerService] and
+ * [MainActivity] may run on different threads within the same process.
+ */
+object WalletNotificationQueue {
+
+    private const val TAG = "ArthaNotifications"
+    private const val PREFS = "artha_wallet_notifications"
+    private const val KEY_PENDING = "pending"
+    private const val KEY_ENABLED = "enabled_packages"
+
+    /** Keeps the on-disk queue bounded if the app is never opened. */
+    private const val MAX_PENDING = 200
+
+    private fun prefs(context: Context) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    @Synchronized
+    fun enqueue(context: Context, entry: JSONObject) {
+        val store = prefs(context)
+
+        val pending = try {
+            JSONArray(store.getString(KEY_PENDING, "[]"))
+        } catch (e: Exception) {
+            Log.w(TAG, "Discarding unreadable wallet notification queue", e)
+            JSONArray()
+        }
+
+        pending.put(entry)
+
+        // Drop the oldest entries once the cap is reached.
+        while (pending.length() > MAX_PENDING) {
+            pending.remove(0)
+        }
+
+        store.edit().putString(KEY_PENDING, pending.toString()).commit()
+    }
+
+    /** Returns every queued notification and clears the queue atomically. */
+    @Synchronized
+    fun drain(context: Context): List<Map<String, Any?>> {
+        val store = prefs(context)
+        val raw = store.getString(KEY_PENDING, "[]") ?: "[]"
+
+        // Clear first so an enqueue racing with this call is not lost.
+        store.edit().putString(KEY_PENDING, "[]").commit()
+
+        val result = mutableListOf<Map<String, Any?>>()
+
+        try {
+            val pending = JSONArray(raw)
+            for (i in 0 until pending.length()) {
+                val entry = pending.optJSONObject(i) ?: continue
+                result.add(
+                    mapOf(
+                        "package" to entry.optString("package"),
+                        "wallet" to entry.optString("wallet"),
+                        "title" to entry.optString("title"),
+                        "text" to entry.optString("text"),
+                        "bigText" to entry.optString("bigText"),
+                        "postTime" to entry.optLong("postTime"),
+                    ),
+                )
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Discarding unreadable wallet notification queue", e)
+        }
+
+        return result
+    }
+
+    /**
+     * The packages the user currently wants Artha to read. Falls back to the
+     * built-in catalog before the Flutter layer has saved any preference.
+     */
+    @Synchronized
+    fun enabledPackages(context: Context): Set<String> {
+        val store = prefs(context)
+        val saved = store.getStringSet(KEY_ENABLED, null)
+
+        return if (saved.isNullOrEmpty()) {
+            WalletCatalog.SUPPORTED.keys.toSet()
+        } else {
+            saved
+        }
+    }
+
+    @Synchronized
+    fun setEnabledPackages(context: Context, packages: Collection<String>) {
+        prefs(context)
+            .edit()
+            .putStringSet(KEY_ENABLED, packages.toSet())
+            .commit()
+    }
+}

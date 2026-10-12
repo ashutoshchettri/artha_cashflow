@@ -261,6 +261,87 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
     return updated;
   }
 
+  /// Links already-imported wallet-notification transactions from
+  /// [packageName] to [financialSourceId]. The package is embedded in the
+  /// stored source reference, so no extra column is needed. Passing `null`
+  /// unlinks the wallet's transactions.
+  Future<int> linkNotificationTransactionsForPackage({
+    required String packageName,
+    required int? financialSourceId,
+  }) async {
+    final prefix = notificationReferencePrefix(packageName);
+
+    final candidates = await (select(transactions)
+      ..where(
+            (tbl) =>
+        tbl.source.equals('notification') &
+        tbl.sourceReference.like('$prefix%'),
+      ))
+        .get();
+
+    var updated = 0;
+
+    await transaction(() async {
+      for (final candidate in candidates) {
+        if (candidate.financialSourceId == financialSourceId) continue;
+
+        await (update(transactions)
+          ..where((tbl) => tbl.id.equals(candidate.id)))
+            .write(
+          TransactionsCompanion(
+            financialSourceId: Value<int?>(financialSourceId),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+
+        updated++;
+      }
+    });
+
+    return updated;
+  }
+
+  /// Finds a transaction of [counterpartType] with the same amount within
+  /// [window] of [around]. Used to pair the two legs of a bank-to-wallet
+  /// transfer (a bank debit and its matching wallet credit).
+  ///
+  /// Rows already marked as `transfer` never match, so a leg is paired once.
+  Future<Transaction?> findTransferCounterpart({
+    required int amountMinor,
+    required String counterpartType,
+    required DateTime around,
+    required Duration window,
+    List<String> sources = const ['sms', 'notification'],
+  }) {
+    return (select(transactions)
+      ..where(
+            (tbl) =>
+        tbl.type.equals(counterpartType) &
+        tbl.amountMinor.equals(amountMinor) &
+        tbl.source.isIn(sources) &
+        tbl.transactionDate.isBiggerOrEqualValue(around.subtract(window)) &
+        tbl.transactionDate.isSmallerThanValue(around.add(window)),
+      )
+      ..orderBy([
+            (tbl) => OrderingTerm.desc(tbl.transactionDate),
+      ])
+      ..limit(1))
+        .getSingleOrNull();
+  }
+
+  /// Marks a transaction as an internal transfer leg so it is excluded from
+  /// income and expense totals.
+  Future<void> markAsTransfer(int id) {
+    return (update(transactions)
+      ..where((tbl) => tbl.id.equals(id)))
+        .write(
+      TransactionsCompanion(
+        type: const Value('transfer'),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
   Future<int?> insertSmsTransactionIfNew(
       TransactionsCompanion companion,
       ) async {

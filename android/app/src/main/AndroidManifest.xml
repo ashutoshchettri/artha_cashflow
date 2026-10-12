@@ -47,6 +47,18 @@
                 <action android:name="android.provider.Telephony.SMS_RECEIVED" />
             </intent-filter>
         </receiver>
+        <!-- Reads wallet notifications so Artha can record expenses and
+             income. The user grants this from Notification access in
+             system settings; Artha never posts notifications of its own. -->
+        <service
+            android:name=".WalletNotificationListenerService"
+            android:label="Artha"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

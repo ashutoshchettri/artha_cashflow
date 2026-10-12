@@ -8,7 +8,9 @@ import '../../providers/theme_provider.dart';
 import 'app_lock_page.dart';
 import 'backup_actions.dart';
 import 'category_page.dart';
+import 'permission_page.dart';
 import 'theme_page.dart';
+import 'wallet_notifications_page.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -92,6 +94,22 @@ class SettingsPage extends ConsumerWidget {
                   },
                 ),
                 _SettingsTile(
+                  icon: Icons.notifications_active_outlined,
+                  title: 'Wallet Notifications',
+                  subtitle: 'Record payments from wallet apps',
+                  ink: ink,
+                  muted: muted,
+                  primary: primary,
+                  isDark: isDark,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const WalletNotificationsPage(),
+                      ),
+                    );
+                  },
+                ),
+                _SettingsTile(
                   icon: Icons.account_balance_rounded,
                   title: 'Accounts',
                   subtitle: 'Manage bank accounts',
@@ -109,8 +127,8 @@ class SettingsPage extends ConsumerWidget {
                 ),
                 _SettingsTile(
                   icon: Icons.shield_outlined,
-                  title: 'Permission',
-                  subtitle: 'SMS and notification permissions',
+                  title: 'Permissions',
+                  subtitle: 'Manage SMS, notification and storage access',
                   ink: ink,
                   muted: muted,
                   primary: primary,
@@ -118,7 +136,7 @@ class SettingsPage extends ConsumerWidget {
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) => const SmsSyncPage(),
+                        builder: (_) => const PermissionPage(),
                       ),
                     );
                   },

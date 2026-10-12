@@ -313,7 +313,11 @@ class TransactionTile extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     final isExpense = transaction.type == 'expense';
-    final color = isExpense ? colorScheme.error : colorScheme.primary;
+    final isTransfer = transaction.type == 'transfer';
+    final color = isTransfer
+        ? colorScheme.onSurfaceVariant
+        : (isExpense ? colorScheme.error : colorScheme.primary);
+    final sign = isTransfer ? '\u2194' : (isExpense ? '-' : '+');
 
     final amount = transaction.amountMinor / 100;
     final timeLabel =
@@ -334,7 +338,7 @@ class TransactionTile extends StatelessWidget {
               width: 46,
               height: 46,
               child: appIcon ??
-                  _FallbackTransactionIcon(isExpense: isExpense),
+                  _FallbackTransactionIcon(type: transaction.type),
             ),
             const SizedBox(width: 13),
             Expanded(
@@ -353,7 +357,7 @@ class TransactionTile extends StatelessWidget {
                   const SizedBox(height: 5),
                   Row(
                     children: [
-                      _TypeBadge(isExpense: isExpense),
+                      _TypeBadge(type: transaction.type),
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
@@ -391,7 +395,7 @@ class TransactionTile extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  '${isExpense ? '-' : '+'} '
+                  '$sign '
                       '${NumberFormat.currency(
                     symbol: 'NPR ',
                     decimalDigits: 2,
@@ -420,16 +424,28 @@ class TransactionTile extends StatelessWidget {
 }
 
 class _TypeBadge extends StatelessWidget {
-  final bool isExpense;
+  final String type;
 
   const _TypeBadge({
-    required this.isExpense,
+    required this.type,
   });
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final color = isExpense ? colorScheme.error : colorScheme.primary;
+
+    final isTransfer = type == 'transfer';
+    final isExpense = type == 'expense';
+
+    final color = isTransfer
+        ? colorScheme.onSurfaceVariant
+        : (isExpense ? colorScheme.error : colorScheme.primary);
+
+    final (label, icon) = isTransfer
+        ? ('Transfer', Icons.swap_horiz)
+        : isExpense
+            ? ('Expense', Icons.arrow_upward_rounded)
+            : ('Income', Icons.arrow_downward_rounded);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -440,16 +456,10 @@ class _TypeBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            isExpense
-                ? Icons.arrow_upward_rounded
-                : Icons.arrow_downward_rounded,
-            size: 10,
-            color: color,
-          ),
+          Icon(icon, size: 10, color: color),
           const SizedBox(width: 3),
           Text(
-            isExpense ? 'Expense' : 'Income',
+            label,
             style: TextStyle(
               color: color,
               fontSize: 10,
@@ -463,17 +473,27 @@ class _TypeBadge extends StatelessWidget {
 }
 
 class _FallbackTransactionIcon extends StatelessWidget {
-  final bool? isExpense;
+  final String? type;
 
-  const _FallbackTransactionIcon({this.isExpense});
+  const _FallbackTransactionIcon({this.type});
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    final color = isExpense == null
+    final isTransfer = type == 'transfer';
+    final isExpense = type == 'expense';
+
+    final color = type == null || isTransfer
         ? colorScheme.onSurfaceVariant
-        : (isExpense! ? colorScheme.error : colorScheme.primary);
+        : (isExpense ? colorScheme.error : colorScheme.primary);
+
+    final icon = switch (type) {
+      null => Icons.receipt_long_outlined,
+      'transfer' => Icons.swap_horiz,
+      'expense' => Icons.arrow_upward_rounded,
+      _ => Icons.arrow_downward_rounded,
+    };
 
     return Container(
       width: 46,
@@ -483,15 +503,7 @@ class _FallbackTransactionIcon extends StatelessWidget {
         borderRadius: BorderRadius.circular(13),
       ),
       alignment: Alignment.center,
-      child: Icon(
-        isExpense == null
-            ? Icons.receipt_long_outlined
-            : (isExpense!
-                ? Icons.arrow_upward_rounded
-                : Icons.arrow_downward_rounded),
-        color: color,
-        size: 22,
-      ),
+      child: Icon(icon, color: color, size: 22),
     );
   }
 }

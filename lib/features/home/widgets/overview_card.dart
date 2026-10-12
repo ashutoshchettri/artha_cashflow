@@ -4,8 +4,6 @@ import 'package:intl/intl.dart';
 
 import '../../../providers/home_provider.dart';
 
-/// Accent colors chosen to stay readable on the dark card surface used in
-/// both light and dark themes.
 const Color _incomeColor = Color(0xFF6EE7B7);
 const Color _expenseColor = Color(0xFFFCA5A5);
 
@@ -21,12 +19,11 @@ class OverviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final colorScheme = Theme.of(context).colorScheme;
 
     final gradientStart = colorScheme.primary;
     final gradientEnd =
-        Color.lerp(colorScheme.primary, Colors.black, 0.42)!;
+    Color.lerp(colorScheme.primary, Colors.black, 0.42)!;
 
     return Container(
       decoration: BoxDecoration(
@@ -71,12 +68,12 @@ class OverviewCard extends StatelessWidget {
   }
 
   Widget _buildContent(
-    BuildContext context, {
-    required int? expense,
-    required int? income,
-    required int? net,
-    bool hasError = false,
-  }) {
+      BuildContext context, {
+        required int? expense,
+        required int? income,
+        required int? net,
+        bool hasError = false,
+      }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -178,14 +175,7 @@ class OverviewCard extends StatelessWidget {
 
         _SplitBar(income: income, expense: expense),
 
-        const SizedBox(height: 16),
-
-        Divider(
-          color: Colors.white.withValues(alpha: 0.18),
-          height: 1,
-        ),
-
-        const SizedBox(height: 14),
+        const SizedBox(height: 18),
 
         Row(
           children: [
@@ -223,7 +213,6 @@ class OverviewCard extends StatelessWidget {
   }
 }
 
-/// A headline metric shown as a large amount with a labeled, colored icon.
 class _HeadlineMetric extends StatelessWidget {
   final String label;
   final IconData icon;
@@ -278,7 +267,6 @@ class _HeadlineMetric extends StatelessWidget {
   }
 }
 
-/// A thin bar showing how income and expense compare within the period.
 class _SplitBar extends StatelessWidget {
   final int? income;
   final int? expense;
@@ -296,88 +284,35 @@ class _SplitBar extends StatelessWidget {
 
     const radius = BorderRadius.all(Radius.circular(6));
 
-    Widget track;
-
     if (income == null || expense == null || total <= 0) {
-      track = Container(
+      return Container(
         height: 8,
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.18),
           borderRadius: radius,
         ),
       );
-    } else {
-      track = ClipRRect(
-        borderRadius: radius,
-        child: SizedBox(
-          height: 8,
-          child: Row(
-            children: [
-              if (incomeValue > 0)
-                Expanded(
-                  flex: incomeValue,
-                  child: const ColoredBox(color: _incomeColor),
-                ),
-              if (expenseValue > 0)
-                Expanded(
-                  flex: expenseValue,
-                  child: const ColoredBox(color: _expenseColor),
-                ),
-            ],
-          ),
-        ),
-      );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        track,
-        const SizedBox(height: 8),
-        Row(
+    return ClipRRect(
+      borderRadius: radius,
+      child: SizedBox(
+        height: 8,
+        child: Row(
           children: [
-            _LegendDot(color: _incomeColor, label: 'Income'),
-            const SizedBox(width: 14),
-            _LegendDot(color: _expenseColor, label: 'Expense'),
+            if (incomeValue > 0)
+              Expanded(
+                flex: incomeValue,
+                child: const ColoredBox(color: _incomeColor),
+              ),
+            if (expenseValue > 0)
+              Expanded(
+                flex: expenseValue,
+                child: const ColoredBox(color: _expenseColor),
+              ),
           ],
         ),
-      ],
-    );
-  }
-}
-
-class _LegendDot extends StatelessWidget {
-  final Color color;
-  final String label;
-
-  const _LegendDot({
-    required this.color,
-    required this.label,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-          ),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 11.5,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
