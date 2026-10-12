@@ -1498,9 +1498,9 @@ class $FinancialSourcesTable extends FinancialSources
   late final GeneratedColumn<String> senderId = GeneratedColumn<String>(
     'sender_id',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
   );
   static const VerificationMeta _typeMeta = const VerificationMeta('type');
@@ -1611,8 +1611,6 @@ class $FinancialSourcesTable extends FinancialSources
         _senderIdMeta,
         senderId.isAcceptableOrUnknown(data['sender_id']!, _senderIdMeta),
       );
-    } else if (isInserting) {
-      context.missing(_senderIdMeta);
     }
     if (data.containsKey('type')) {
       context.handle(
@@ -1676,7 +1674,7 @@ class $FinancialSourcesTable extends FinancialSources
       senderId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}sender_id'],
-      )!,
+      ),
       type: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}type'],
@@ -1713,7 +1711,7 @@ class $FinancialSourcesTable extends FinancialSources
 class FinancialSource extends DataClass implements Insertable<FinancialSource> {
   final int id;
   final String name;
-  final String senderId;
+  final String? senderId;
   final String type;
   final String? logoPath;
   final String? parserId;
@@ -1723,7 +1721,7 @@ class FinancialSource extends DataClass implements Insertable<FinancialSource> {
   const FinancialSource({
     required this.id,
     required this.name,
-    required this.senderId,
+    this.senderId,
     required this.type,
     this.logoPath,
     this.parserId,
@@ -1736,7 +1734,9 @@ class FinancialSource extends DataClass implements Insertable<FinancialSource> {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['name'] = Variable<String>(name);
-    map['sender_id'] = Variable<String>(senderId);
+    if (!nullToAbsent || senderId != null) {
+      map['sender_id'] = Variable<String>(senderId);
+    }
     map['type'] = Variable<String>(type);
     if (!nullToAbsent || logoPath != null) {
       map['logo_path'] = Variable<String>(logoPath);
@@ -1754,7 +1754,9 @@ class FinancialSource extends DataClass implements Insertable<FinancialSource> {
     return FinancialSourcesCompanion(
       id: Value(id),
       name: Value(name),
-      senderId: Value(senderId),
+      senderId: senderId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(senderId),
       type: Value(type),
       logoPath: logoPath == null && nullToAbsent
           ? const Value.absent()
@@ -1776,7 +1778,7 @@ class FinancialSource extends DataClass implements Insertable<FinancialSource> {
     return FinancialSource(
       id: serializer.fromJson<int>(json['id']),
       name: serializer.fromJson<String>(json['name']),
-      senderId: serializer.fromJson<String>(json['senderId']),
+      senderId: serializer.fromJson<String?>(json['senderId']),
       type: serializer.fromJson<String>(json['type']),
       logoPath: serializer.fromJson<String?>(json['logoPath']),
       parserId: serializer.fromJson<String?>(json['parserId']),
@@ -1791,7 +1793,7 @@ class FinancialSource extends DataClass implements Insertable<FinancialSource> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'name': serializer.toJson<String>(name),
-      'senderId': serializer.toJson<String>(senderId),
+      'senderId': serializer.toJson<String?>(senderId),
       'type': serializer.toJson<String>(type),
       'logoPath': serializer.toJson<String?>(logoPath),
       'parserId': serializer.toJson<String?>(parserId),
@@ -1804,7 +1806,7 @@ class FinancialSource extends DataClass implements Insertable<FinancialSource> {
   FinancialSource copyWith({
     int? id,
     String? name,
-    String? senderId,
+    Value<String?> senderId = const Value.absent(),
     String? type,
     Value<String?> logoPath = const Value.absent(),
     Value<String?> parserId = const Value.absent(),
@@ -1814,7 +1816,7 @@ class FinancialSource extends DataClass implements Insertable<FinancialSource> {
   }) => FinancialSource(
     id: id ?? this.id,
     name: name ?? this.name,
-    senderId: senderId ?? this.senderId,
+    senderId: senderId.present ? senderId.value : this.senderId,
     type: type ?? this.type,
     logoPath: logoPath.present ? logoPath.value : this.logoPath,
     parserId: parserId.present ? parserId.value : this.parserId,
@@ -1882,7 +1884,7 @@ class FinancialSource extends DataClass implements Insertable<FinancialSource> {
 class FinancialSourcesCompanion extends UpdateCompanion<FinancialSource> {
   final Value<int> id;
   final Value<String> name;
-  final Value<String> senderId;
+  final Value<String?> senderId;
   final Value<String> type;
   final Value<String?> logoPath;
   final Value<String?> parserId;
@@ -1903,7 +1905,7 @@ class FinancialSourcesCompanion extends UpdateCompanion<FinancialSource> {
   FinancialSourcesCompanion.insert({
     this.id = const Value.absent(),
     required String name,
-    required String senderId,
+    this.senderId = const Value.absent(),
     required String type,
     this.logoPath = const Value.absent(),
     this.parserId = const Value.absent(),
@@ -1911,7 +1913,6 @@ class FinancialSourcesCompanion extends UpdateCompanion<FinancialSource> {
     required DateTime createdAt,
     required DateTime updatedAt,
   }) : name = Value(name),
-       senderId = Value(senderId),
        type = Value(type),
        createdAt = Value(createdAt),
        updatedAt = Value(updatedAt);
@@ -1942,7 +1943,7 @@ class FinancialSourcesCompanion extends UpdateCompanion<FinancialSource> {
   FinancialSourcesCompanion copyWith({
     Value<int>? id,
     Value<String>? name,
-    Value<String>? senderId,
+    Value<String?>? senderId,
     Value<String>? type,
     Value<String?>? logoPath,
     Value<String?>? parserId,
@@ -3881,6 +3882,429 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   }
 }
 
+class $SmsProvidersTable extends SmsProviders
+    with TableInfo<$SmsProvidersTable, SmsProvider> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SmsProvidersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _senderIdMeta = const VerificationMeta(
+    'senderId',
+  );
+  @override
+  late final GeneratedColumn<String> senderId = GeneratedColumn<String>(
+    'sender_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _displayNameMeta = const VerificationMeta(
+    'displayName',
+  );
+  @override
+  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
+    'display_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _financialSourceIdMeta = const VerificationMeta(
+    'financialSourceId',
+  );
+  @override
+  late final GeneratedColumn<int> financialSourceId = GeneratedColumn<int>(
+    'financial_source_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES financial_sources (id)',
+    ),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    senderId,
+    displayName,
+    financialSourceId,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sms_providers';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SmsProvider> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('sender_id')) {
+      context.handle(
+        _senderIdMeta,
+        senderId.isAcceptableOrUnknown(data['sender_id']!, _senderIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_senderIdMeta);
+    }
+    if (data.containsKey('display_name')) {
+      context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
+          _displayNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_displayNameMeta);
+    }
+    if (data.containsKey('financial_source_id')) {
+      context.handle(
+        _financialSourceIdMeta,
+        financialSourceId.isAcceptableOrUnknown(
+          data['financial_source_id']!,
+          _financialSourceIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SmsProvider map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SmsProvider(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      senderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sender_id'],
+      )!,
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      )!,
+      financialSourceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}financial_source_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SmsProvidersTable createAlias(String alias) {
+    return $SmsProvidersTable(attachedDatabase, alias);
+  }
+}
+
+class SmsProvider extends DataClass implements Insertable<SmsProvider> {
+  final int id;
+  final String senderId;
+  final String displayName;
+  final int? financialSourceId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const SmsProvider({
+    required this.id,
+    required this.senderId,
+    required this.displayName,
+    this.financialSourceId,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['sender_id'] = Variable<String>(senderId);
+    map['display_name'] = Variable<String>(displayName);
+    if (!nullToAbsent || financialSourceId != null) {
+      map['financial_source_id'] = Variable<int>(financialSourceId);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  SmsProvidersCompanion toCompanion(bool nullToAbsent) {
+    return SmsProvidersCompanion(
+      id: Value(id),
+      senderId: Value(senderId),
+      displayName: Value(displayName),
+      financialSourceId: financialSourceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(financialSourceId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory SmsProvider.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SmsProvider(
+      id: serializer.fromJson<int>(json['id']),
+      senderId: serializer.fromJson<String>(json['senderId']),
+      displayName: serializer.fromJson<String>(json['displayName']),
+      financialSourceId: serializer.fromJson<int?>(json['financialSourceId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'senderId': serializer.toJson<String>(senderId),
+      'displayName': serializer.toJson<String>(displayName),
+      'financialSourceId': serializer.toJson<int?>(financialSourceId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  SmsProvider copyWith({
+    int? id,
+    String? senderId,
+    String? displayName,
+    Value<int?> financialSourceId = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => SmsProvider(
+    id: id ?? this.id,
+    senderId: senderId ?? this.senderId,
+    displayName: displayName ?? this.displayName,
+    financialSourceId: financialSourceId.present
+        ? financialSourceId.value
+        : this.financialSourceId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  SmsProvider copyWithCompanion(SmsProvidersCompanion data) {
+    return SmsProvider(
+      id: data.id.present ? data.id.value : this.id,
+      senderId: data.senderId.present ? data.senderId.value : this.senderId,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
+      financialSourceId: data.financialSourceId.present
+          ? data.financialSourceId.value
+          : this.financialSourceId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SmsProvider(')
+          ..write('id: $id, ')
+          ..write('senderId: $senderId, ')
+          ..write('displayName: $displayName, ')
+          ..write('financialSourceId: $financialSourceId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    senderId,
+    displayName,
+    financialSourceId,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SmsProvider &&
+          other.id == this.id &&
+          other.senderId == this.senderId &&
+          other.displayName == this.displayName &&
+          other.financialSourceId == this.financialSourceId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class SmsProvidersCompanion extends UpdateCompanion<SmsProvider> {
+  final Value<int> id;
+  final Value<String> senderId;
+  final Value<String> displayName;
+  final Value<int?> financialSourceId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  const SmsProvidersCompanion({
+    this.id = const Value.absent(),
+    this.senderId = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.financialSourceId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  SmsProvidersCompanion.insert({
+    this.id = const Value.absent(),
+    required String senderId,
+    required String displayName,
+    this.financialSourceId = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+  }) : senderId = Value(senderId),
+       displayName = Value(displayName),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<SmsProvider> custom({
+    Expression<int>? id,
+    Expression<String>? senderId,
+    Expression<String>? displayName,
+    Expression<int>? financialSourceId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (senderId != null) 'sender_id': senderId,
+      if (displayName != null) 'display_name': displayName,
+      if (financialSourceId != null) 'financial_source_id': financialSourceId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  SmsProvidersCompanion copyWith({
+    Value<int>? id,
+    Value<String>? senderId,
+    Value<String>? displayName,
+    Value<int?>? financialSourceId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+  }) {
+    return SmsProvidersCompanion(
+      id: id ?? this.id,
+      senderId: senderId ?? this.senderId,
+      displayName: displayName ?? this.displayName,
+      financialSourceId: financialSourceId ?? this.financialSourceId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (senderId.present) {
+      map['sender_id'] = Variable<String>(senderId.value);
+    }
+    if (displayName.present) {
+      map['display_name'] = Variable<String>(displayName.value);
+    }
+    if (financialSourceId.present) {
+      map['financial_source_id'] = Variable<int>(financialSourceId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SmsProvidersCompanion(')
+          ..write('id: $id, ')
+          ..write('senderId: $senderId, ')
+          ..write('displayName: $displayName, ')
+          ..write('financialSourceId: $financialSourceId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3893,6 +4317,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $LoansTable loans = $LoansTable(this);
   late final $LoanPaymentsTable loanPayments = $LoanPaymentsTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
+  late final $SmsProvidersTable smsProviders = $SmsProvidersTable(this);
   late final CategoryDao categoryDao = CategoryDao(this as AppDatabase);
   late final TransactionDao transactionDao = TransactionDao(
     this as AppDatabase,
@@ -3908,6 +4333,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final AppSettingsDao appSettingsDao = AppSettingsDao(
     this as AppDatabase,
   );
+  late final SmsProviderDao smsProviderDao = SmsProviderDao(
+    this as AppDatabase,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3920,6 +4348,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     loans,
     loanPayments,
     appSettings,
+    smsProviders,
   ];
 }
 
@@ -4624,7 +5053,7 @@ typedef $$FinancialSourcesTableCreateCompanionBuilder =
     FinancialSourcesCompanion Function({
       Value<int> id,
       required String name,
-      required String senderId,
+      Value<String?> senderId,
       required String type,
       Value<String?> logoPath,
       Value<String?> parserId,
@@ -4636,7 +5065,7 @@ typedef $$FinancialSourcesTableUpdateCompanionBuilder =
     FinancialSourcesCompanion Function({
       Value<int> id,
       Value<String> name,
-      Value<String> senderId,
+      Value<String?> senderId,
       Value<String> type,
       Value<String?> logoPath,
       Value<String?> parserId,
@@ -4644,6 +5073,34 @@ typedef $$FinancialSourcesTableUpdateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
     });
+
+final class $$FinancialSourcesTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $FinancialSourcesTable, FinancialSource> {
+  $$FinancialSourcesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<$SmsProvidersTable, List<SmsProvider>>
+  _smsProvidersRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.smsProviders,
+    aliasName: 'financial_sources__id__sms_providers__financial_source_id',
+  );
+
+  $$SmsProvidersTableProcessedTableManager get smsProvidersRefs {
+    final manager = $$SmsProvidersTableTableManager(
+      $_db,
+      $_db.smsProviders,
+    ).filter((f) => f.financialSourceId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_smsProvidersRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
 
 class $$FinancialSourcesTableFilterComposer
     extends Composer<_$AppDatabase, $FinancialSourcesTable> {
@@ -4698,6 +5155,31 @@ class $$FinancialSourcesTableFilterComposer
     column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> smsProvidersRefs(
+    Expression<bool> Function($$SmsProvidersTableFilterComposer f) f,
+  ) {
+    final $$SmsProvidersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.smsProviders,
+      getReferencedColumn: (t) => t.financialSourceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SmsProvidersTableFilterComposer(
+            $db: $db,
+            $table: $db.smsProviders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$FinancialSourcesTableOrderingComposer
@@ -4790,6 +5272,31 @@ class $$FinancialSourcesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  Expression<T> smsProvidersRefs<T extends Object>(
+    Expression<T> Function($$SmsProvidersTableAnnotationComposer a) f,
+  ) {
+    final $$SmsProvidersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.smsProviders,
+      getReferencedColumn: (t) => t.financialSourceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SmsProvidersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.smsProviders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$FinancialSourcesTableTableManager
@@ -4803,16 +5310,9 @@ class $$FinancialSourcesTableTableManager
           $$FinancialSourcesTableAnnotationComposer,
           $$FinancialSourcesTableCreateCompanionBuilder,
           $$FinancialSourcesTableUpdateCompanionBuilder,
-          (
-            FinancialSource,
-            BaseReferences<
-              _$AppDatabase,
-              $FinancialSourcesTable,
-              FinancialSource
-            >,
-          ),
+          (FinancialSource, $$FinancialSourcesTableReferences),
           FinancialSource,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool smsProvidersRefs})
         > {
   $$FinancialSourcesTableTableManager(
     _$AppDatabase db,
@@ -4831,7 +5331,7 @@ class $$FinancialSourcesTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
-                Value<String> senderId = const Value.absent(),
+                Value<String?> senderId = const Value.absent(),
                 Value<String> type = const Value.absent(),
                 Value<String?> logoPath = const Value.absent(),
                 Value<String?> parserId = const Value.absent(),
@@ -4853,7 +5353,7 @@ class $$FinancialSourcesTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 required String name,
-                required String senderId,
+                Value<String?> senderId = const Value.absent(),
                 required String type,
                 Value<String?> logoPath = const Value.absent(),
                 Value<String?> parserId = const Value.absent(),
@@ -4875,15 +5375,42 @@ class $$FinancialSourcesTableTableManager
               .map(
                 (e) => (
                   e.readTable<$FinancialSourcesTable, FinancialSource>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $FinancialSourcesTable,
-                    FinancialSource
-                  >(db, table, e),
+                  $$FinancialSourcesTableReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({smsProvidersRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (smsProvidersRefs) db.smsProviders],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (smsProvidersRefs)
+                    await $_getPrefetchedData<
+                      FinancialSource,
+                      $FinancialSourcesTable,
+                      SmsProvider
+                    >(
+                      currentTable: table,
+                      referencedTable: $$FinancialSourcesTableReferences
+                          ._smsProvidersRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$FinancialSourcesTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).smsProvidersRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where(
+                            (e) => e.financialSourceId == item.id,
+                          ),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
         ),
       );
 }
@@ -4898,12 +5425,9 @@ typedef $$FinancialSourcesTableProcessedTableManager =
       $$FinancialSourcesTableAnnotationComposer,
       $$FinancialSourcesTableCreateCompanionBuilder,
       $$FinancialSourcesTableUpdateCompanionBuilder,
-      (
-        FinancialSource,
-        BaseReferences<_$AppDatabase, $FinancialSourcesTable, FinancialSource>,
-      ),
+      (FinancialSource, $$FinancialSourcesTableReferences),
       FinancialSource,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool smsProvidersRefs})
     >;
 typedef $$BudgetsTableCreateCompanionBuilder = BudgetsCompanion Function({
   Value<int> id,
@@ -5891,6 +6415,337 @@ typedef $$AppSettingsTableProcessedTableManager =
       AppSetting,
       PrefetchHooks Function()
     >;
+typedef $$SmsProvidersTableCreateCompanionBuilder =
+    SmsProvidersCompanion Function({
+      Value<int> id,
+      required String senderId,
+      required String displayName,
+      Value<int?> financialSourceId,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+    });
+typedef $$SmsProvidersTableUpdateCompanionBuilder =
+    SmsProvidersCompanion Function({
+      Value<int> id,
+      Value<String> senderId,
+      Value<String> displayName,
+      Value<int?> financialSourceId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+    });
+
+final class $$SmsProvidersTableReferences
+    extends BaseReferences<_$AppDatabase, $SmsProvidersTable, SmsProvider> {
+  $$SmsProvidersTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $FinancialSourcesTable _financialSourceIdTable(_$AppDatabase db) => db
+      .financialSources
+      .createAlias('sms_providers__financial_source_id__financial_sources__id');
+
+  $$FinancialSourcesTableProcessedTableManager? get financialSourceId {
+    final $_column = $_itemColumn<int>('financial_source_id');
+    if ($_column == null) return null;
+    final manager = $$FinancialSourcesTableTableManager(
+      $_db,
+      $_db.financialSources,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_financialSourceIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SmsProvidersTableFilterComposer
+    extends Composer<_$AppDatabase, $SmsProvidersTable> {
+  $$SmsProvidersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get senderId => $composableBuilder(
+    column: $table.senderId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$FinancialSourcesTableFilterComposer get financialSourceId {
+    final $$FinancialSourcesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.financialSourceId,
+      referencedTable: $db.financialSources,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialSourcesTableFilterComposer(
+            $db: $db,
+            $table: $db.financialSources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SmsProvidersTableOrderingComposer
+    extends Composer<_$AppDatabase, $SmsProvidersTable> {
+  $$SmsProvidersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get senderId => $composableBuilder(
+    column: $table.senderId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FinancialSourcesTableOrderingComposer get financialSourceId {
+    final $$FinancialSourcesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.financialSourceId,
+      referencedTable: $db.financialSources,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialSourcesTableOrderingComposer(
+            $db: $db,
+            $table: $db.financialSources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SmsProvidersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SmsProvidersTable> {
+  $$SmsProvidersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get senderId =>
+      $composableBuilder(column: $table.senderId, builder: (column) => column);
+
+  GeneratedColumn<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$FinancialSourcesTableAnnotationComposer get financialSourceId {
+    final $$FinancialSourcesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.financialSourceId,
+      referencedTable: $db.financialSources,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialSourcesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.financialSources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SmsProvidersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SmsProvidersTable,
+          SmsProvider,
+          $$SmsProvidersTableFilterComposer,
+          $$SmsProvidersTableOrderingComposer,
+          $$SmsProvidersTableAnnotationComposer,
+          $$SmsProvidersTableCreateCompanionBuilder,
+          $$SmsProvidersTableUpdateCompanionBuilder,
+          (SmsProvider, $$SmsProvidersTableReferences),
+          SmsProvider,
+          PrefetchHooks Function({bool financialSourceId})
+        > {
+  $$SmsProvidersTableTableManager(_$AppDatabase db, $SmsProvidersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SmsProvidersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SmsProvidersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SmsProvidersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> senderId = const Value.absent(),
+                Value<String> displayName = const Value.absent(),
+                Value<int?> financialSourceId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => SmsProvidersCompanion(
+                id: id,
+                senderId: senderId,
+                displayName: displayName,
+                financialSourceId: financialSourceId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String senderId,
+                required String displayName,
+                Value<int?> financialSourceId = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+              }) => SmsProvidersCompanion.insert(
+                id: id,
+                senderId: senderId,
+                displayName: displayName,
+                financialSourceId: financialSourceId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SmsProvidersTable, SmsProvider>(table),
+                  $$SmsProvidersTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({financialSourceId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (financialSourceId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.financialSourceId,
+                        referencedTable: $$SmsProvidersTableReferences
+                            ._financialSourceIdTable(db),
+                        referencedColumn: $$SmsProvidersTableReferences
+                            ._financialSourceIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SmsProvidersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SmsProvidersTable,
+      SmsProvider,
+      $$SmsProvidersTableFilterComposer,
+      $$SmsProvidersTableOrderingComposer,
+      $$SmsProvidersTableAnnotationComposer,
+      $$SmsProvidersTableCreateCompanionBuilder,
+      $$SmsProvidersTableUpdateCompanionBuilder,
+      (SmsProvider, $$SmsProvidersTableReferences),
+      SmsProvider,
+      PrefetchHooks Function({bool financialSourceId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5909,4 +6764,6 @@ class $AppDatabaseManager {
       $$LoanPaymentsTableTableManager(_db, _db.loanPayments);
   $$AppSettingsTableTableManager get appSettings =>
       $$AppSettingsTableTableManager(_db, _db.appSettings);
+  $$SmsProvidersTableTableManager get smsProviders =>
+      $$SmsProvidersTableTableManager(_db, _db.smsProviders);
 }

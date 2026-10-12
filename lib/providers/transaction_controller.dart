@@ -1,3 +1,4 @@
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/database/app_database.dart';
@@ -16,13 +17,8 @@ class TransactionController {
 
   TransactionController(this.ref);
 
-  Future<int> addTransaction(
-      TransactionsCompanion transaction,
-      ) async {
-    final dao = ref.read(transactionDaoProvider);
-
-    final id = await dao.insertTransaction(transaction);
-
+  /// Refreshes all providers that depend on transaction data.
+  void refreshTransactionProviders() {
     ref.invalidate(allTransactionsProvider);
     ref.invalidate(recentTransactionsProvider);
     ref.invalidate(budgetSpentProvider);
@@ -34,6 +30,15 @@ class TransactionController {
     ref.invalidate(expensesByCategoryProvider);
     ref.invalidate(incomeByCategoryProvider);
     ref.invalidate(monthlyNetProvider);
+  }
+
+  Future<int> addTransaction(
+      TransactionsCompanion transaction,
+      ) async {
+    final dao = ref.read(transactionDaoProvider);
+    final id = await dao.insertTransaction(transaction);
+
+    refreshTransactionProviders();
 
     return id;
   }
@@ -42,37 +47,15 @@ class TransactionController {
       TransactionsCompanion transaction,
       ) async {
     final dao = ref.read(transactionDaoProvider);
-
     await dao.updateTransaction(transaction);
 
-    ref.invalidate(allTransactionsProvider);
-    ref.invalidate(recentTransactionsProvider);
-    ref.invalidate(budgetSpentProvider);
-    ref.invalidate(insightsTransactionsProvider);
-    ref.invalidate(expenseTransactionsForRangeProvider);
-    ref.invalidate(incomeTransactionsForRangeProvider);
-    ref.invalidate(monthlyExpenseProvider);
-    ref.invalidate(monthlyIncomeProvider);
-    ref.invalidate(expensesByCategoryProvider);
-    ref.invalidate(incomeByCategoryProvider);
-    ref.invalidate(monthlyNetProvider);
+    refreshTransactionProviders();
   }
 
   Future<void> deleteTransaction(int id) async {
     final dao = ref.read(transactionDaoProvider);
-
     await dao.deleteTransaction(id);
 
-    ref.invalidate(allTransactionsProvider);
-    ref.invalidate(recentTransactionsProvider);
-    ref.invalidate(budgetSpentProvider);
-    ref.invalidate(insightsTransactionsProvider);
-    ref.invalidate(expenseTransactionsForRangeProvider);
-    ref.invalidate(incomeTransactionsForRangeProvider);
-    ref.invalidate(monthlyExpenseProvider);
-    ref.invalidate(monthlyIncomeProvider);
-    ref.invalidate(expensesByCategoryProvider);
-    ref.invalidate(incomeByCategoryProvider);
-    ref.invalidate(monthlyNetProvider);
+    refreshTransactionProviders();
   }
 }

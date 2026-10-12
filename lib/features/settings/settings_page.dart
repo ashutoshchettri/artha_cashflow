@@ -1,3 +1,5 @@
+import 'package:artha_cashflow/features/settings/accounts_page.dart';
+import 'package:artha_cashflow/features/settings/sms_sync_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -59,6 +61,64 @@ class SettingsPage extends ConsumerWidget {
                     Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => const CategoryPage(),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            _SettingsSection(
+              title: 'Messages and Accounts',
+              card: card,
+              border: border,
+              primary: primary,
+              isDark: isDark,
+              children: [
+                _SettingsTile(
+                  icon: Icons.sync_alt_rounded,
+                  title: 'Bank SMS Sync',
+                  subtitle: 'Import bank transactions from messages',
+                  ink: ink,
+                  muted: muted,
+                  primary: primary,
+                  isDark: isDark,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const SmsSyncPage(),
+                      ),
+                    );
+                  },
+                ),
+                _SettingsTile(
+                  icon: Icons.account_balance_rounded,
+                  title: 'Accounts',
+                  subtitle: 'Manage bank accounts',
+                  ink: ink,
+                  muted: muted,
+                  primary: primary,
+                  isDark: isDark,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const AccountsPage(),
+                      ),
+                    );
+                  },
+                ),
+                _SettingsTile(
+                  icon: Icons.shield_outlined,
+                  title: 'Permission',
+                  subtitle: 'SMS and notification permissions',
+                  ink: ink,
+                  muted: muted,
+                  primary: primary,
+                  isDark: isDark,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const SmsSyncPage(),
                       ),
                     );
                   },

@@ -1,0 +1,1665 @@
+import 'dart:typed_data';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:installed_apps/installed_apps.dart';
+
+import '../../../core/database/app_database.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../providers/dao_providers.dart';
+
+class AccountsPage extends ConsumerStatefulWidget {
+  const AccountsPage({super.key});
+
+  @override
+  ConsumerState<AccountsPage> createState() => _AccountsPageState();
+}
+
+class _AccountsPageState extends ConsumerState<AccountsPage> {
+  static const int _unassigned = -1;
+
+  bool _isLoading = true;
+  bool _isLoadingApps = false;
+  String? _error;
+
+  List<dynamic> _providers = [];
+  List<dynamic> _financialSources = [];
+  List<AppInfo> _installedApps = [];
+
+  final Map<int, int> _assignments = {};
+  final Set<int> _savingProviderIds = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+    _loadInstalledApps();
+  }
+
+  Future<void> _loadData() async {
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+    }
+
+    try {
+      final providerDao = ref.read(smsProviderDaoProvider);
+      final sourceDao = ref.read(financialSourceDaoProvider);
+
+      final providers = await providerDao.getAllProviders();
+      final sources = await sourceDao.getActiveSources();
+
+      if (!mounted) return;
+
+      setState(() {
+        _providers = providers;
+        _financialSources = sources;
+        _assignments.clear();
+
+        for (final provider in providers) {
+          _assignments[provider.id] =
+              provider.financialSourceId ?? _unassigned;
+        }
+
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _error = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _loadInstalledApps() async {
+    if (mounted) {
+      setState(() => _isLoadingApps = true);
+    }
+
+    try {
+      final apps = await InstalledApps.getInstalledApps(
+        excludeSystemApps: true,
+        excludeNonLaunchableApps: true,
+        withIcon: true,
+        detectPlatformType: false,
+      );
+
+      apps.sort(
+            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _installedApps = apps;
+        _isLoadingApps = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isLoadingApps = false);
+    }
+  }
+
+  Future<void> _assignBank({
+    required int providerId,
+    required int selectedSourceId,
+  }) async {
+    if (_savingProviderIds.contains(providerId)) return;
+
+    final previousValue = _assignments[providerId] ?? _unassigned;
+
+    setState(() {
+      _assignments[providerId] = selectedSourceId;
+      _savingProviderIds.add(providerId);
+    });
+
+    try {
+      await ref.read(smsProviderDaoProvider).assignFinancialSource(
+        providerId: providerId,
+        financialSourceId:
+        selectedSourceId == _unassigned ? null : selectedSourceId,
+      );
+
+      if (!mounted) return;
+      _snack(context, 'Account assignment saved.');
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() => _assignments[providerId] = previousValue);
+      _snack(context, 'Could not save assignment: $e', isError: true);
+    } finally {
+      if (mounted) {
+        setState(() => _savingProviderIds.remove(providerId));
+      }
+    }
+  }
+
+  Future<void> _showLinkSheet(dynamic provider) async {
+    final providerId = provider.id as int;
+    final selectedSourceId = _assignments[providerId] ?? _unassigned;
+
+    final availableSources =
+    _financialSources.where((s) => s.isActive == true).toList();
+
+    final selected = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: _sheetColor(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => _LinkAccountSheet(
+        providerName: provider.displayName as String,
+        senderId: provider.senderId as String,
+        sources: availableSources,
+        selectedSourceId: selectedSourceId,
+        unassignedValue: _unassigned,
+        onSelect: (value) => Navigator.of(context).pop(value),
+      ),
+    );
+
+    if (selected == null || !mounted) return;
+    if (selected == selectedSourceId) return;
+
+    await _assignBank(providerId: providerId, selectedSourceId: selected);
+  }
+
+  Future<void> _showAddAccountSheet() async {
+    final result = await showModalBottomSheet<_NewAccountData>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: _sheetColor(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => _AddAccountSheet(
+        installedApps: _installedApps,
+        isLoadingApps: _isLoadingApps,
+        onPickApp: _showAppPicker,
+        buildAppIcon: _buildAppIcon,
+      ),
+    );
+
+    if (result == null || !mounted) return;
+
+    try {
+      final now = DateTime.now();
+
+      final logoPath = result.app == null
+          ? null
+          : 'app://${result.app!.packageName}';
+
+      await ref.read(financialSourceDaoProvider).insertSource(
+        FinancialSourcesCompanion.insert(
+          name: result.name,
+          type: result.type,
+          logoPath: Value(logoPath),
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+
+      if (!mounted) return;
+
+      await _loadData();
+
+      if (!mounted) return;
+
+      _snack(context, '${result.name} account created.');
+    } catch (e) {
+      if (!mounted) return;
+      _snack(context, 'Could not create account: $e', isError: true);
+    }
+  }
+
+  Future<AppInfo?> _showAppPicker() async {
+    if (_installedApps.isEmpty) {
+      if (_isLoadingApps) {
+        _snack(context, 'Installed apps are still loading.');
+      } else {
+        _snack(context, 'Could not load installed apps. Try refreshing.',
+            isError: true);
+      }
+      return null;
+    }
+
+    final selected = await showModalBottomSheet<AppInfo>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: _sheetColor(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => _AppPickerSheet(
+        installedApps: _installedApps,
+        buildAppIcon: _buildAppIcon,
+      ),
+    );
+
+    return selected;
+  }
+
+  Widget _buildAppIcon(Uint8List? bytes, {double size = 42}) {
+    if (bytes == null || bytes.isEmpty) {
+      final scheme = Theme.of(context).colorScheme;
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(
+          Icons.account_balance_outlined,
+          size: size * 0.55,
+          color: scheme.onSurfaceVariant,
+        ),
+      );
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Image.memory(
+        bytes,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => Icon(
+          Icons.account_balance_outlined,
+          size: size,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAccountIcon(dynamic source, {double size = 48}) {
+    final logoPath = source.logoPath as String?;
+    final prefix = 'app://';
+
+    if (logoPath != null && logoPath.startsWith(prefix)) {
+      final packageName = logoPath.substring(prefix.length);
+
+      for (final app in _installedApps) {
+        if (app.packageName == packageName && app.icon != null) {
+          return _buildAppIcon(app.icon, size: size);
+        }
+      }
+    }
+
+    final type = source.type as String;
+    final scheme = Theme.of(context).colorScheme;
+
+    final icon = switch (type) {
+      'bank' => Icons.account_balance_rounded,
+      'wallet' => Icons.account_balance_wallet_rounded,
+      'cash' => Icons.payments_rounded,
+      _ => Icons.account_balance_outlined,
+    };
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: scheme.primary.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Icon(icon, color: scheme.primary),
+    );
+  }
+
+  String _accountTypeLabel(String type) {
+    return switch (type) {
+      'bank' => 'Bank account',
+      'wallet' => 'Digital wallet',
+      'cash' => 'Cash',
+      _ => type,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surface = isDark ? scheme.surface : AppColors.neutral;
+
+    return Scaffold(
+      backgroundColor: surface,
+      appBar: AppBar(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: true,
+        iconTheme: IconThemeData(color: scheme.onSurface),
+        title: Text(
+          'Accounts',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.3,
+            color: scheme.onSurface,
+          ),
+        ),
+        actions: [
+          IconButton(
+            onPressed: _isLoading ? null : _loadData,
+            tooltip: 'Refresh accounts',
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _showAddAccountSheet,
+        backgroundColor: scheme.primary,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text(
+          'Add account',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      body: _buildBody(context),
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    if (_isLoading) {
+      return Center(
+        child: CircularProgressIndicator(color: scheme.primary),
+      );
+    }
+
+    if (_error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.error_outline_rounded,
+                  size: 44, color: scheme.error),
+              const SizedBox(height: 12),
+              Text(
+                'Could not load accounts',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _error!,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: _loadData,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Try again'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+
+    return RefreshIndicator(
+      color: scheme.primary,
+      onRefresh: _loadData,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(20, 8, 20, 100 + bottomInset),
+        children: [
+          if (_financialSources.isEmpty)
+            _buildNoAccountsState(context)
+          else ...[
+            _SectionLabel(
+              label: 'Your accounts',
+              count: _financialSources.length,
+              scheme: scheme,
+            ),
+            const SizedBox(height: 10),
+            ..._financialSources.map(
+                  (source) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _buildAccountCard(context, source, isDark),
+              ),
+            ),
+          ],
+          const SizedBox(height: 28),
+          _SectionLabel(
+            label: 'SMS sender mapping',
+            count: _providers.length,
+            scheme: scheme,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Link each SMS sender to the account where its transactions belong.',
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.45,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 14),
+          if (_providers.isEmpty)
+            _buildEmptyProvidersState(context)
+          else
+            ..._providers.map(
+                  (provider) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _buildProviderCard(
+                  context,
+                  provider: provider,
+                  isDark: isDark,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAccountCard(
+      BuildContext context,
+      dynamic source,
+      bool isDark,
+      ) {
+    final scheme = Theme.of(context).colorScheme;
+    final border = isDark
+        ? scheme.outlineVariant.withValues(alpha: 0.4)
+        : const Color(0xFFE2E8F0);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? scheme.surfaceContainerHigh : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: border.withValues(alpha: isDark ? 0.8 : 0.65),
+        ),
+        boxShadow: isDark
+            ? null
+            : [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          _buildAccountIcon(source),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  source.name as String,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  _accountTypeLabel(source.type as String),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            width: 24,
+            height: 24,
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.check_rounded,
+              size: 14,
+              color: scheme.primary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProviderCard(
+      BuildContext context, {
+        required dynamic provider,
+        required bool isDark,
+      }) {
+    final scheme = Theme.of(context).colorScheme;
+    final border = isDark
+        ? scheme.outlineVariant.withValues(alpha: 0.4)
+        : const Color(0xFFE2E8F0);
+
+    final providerId = provider.id as int;
+    final selectedSourceId = _assignments[providerId] ?? _unassigned;
+    final isSaving = _savingProviderIds.contains(providerId);
+
+    dynamic linkedSource;
+    if (selectedSourceId != _unassigned) {
+      for (final s in _financialSources) {
+        if (s.id == selectedSourceId) {
+          linkedSource = s;
+          break;
+        }
+      }
+    }
+
+    return Material(
+      color: isDark ? scheme.surfaceContainerHigh : Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: isSaving ? null : () => _showLinkSheet(provider),
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: border.withValues(alpha: isDark ? 0.8 : 0.65),
+            ),
+            boxShadow: isDark
+                ? null
+                : [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(
+                        alpha: isDark ? 0.20 : 0.10,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      Icons.sms_outlined,
+                      color: scheme.primary,
+                      size: 21,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          provider.displayName as String,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          provider.senderId as String,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (isSaving)
+                    SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: scheme.primary,
+                      ),
+                    )
+                  else
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: scheme.onSurfaceVariant,
+                      size: 20,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: linkedSource != null
+                      ? scheme.primary.withValues(
+                    alpha: isDark ? 0.15 : 0.08,
+                  )
+                      : (isDark
+                      ? Colors.white.withValues(alpha: 0.05)
+                      : const Color(0xFFF1F5F9)),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      linkedSource != null
+                          ? Icons.check_circle_rounded
+                          : Icons.link_off_rounded,
+                      size: 16,
+                      color: linkedSource != null
+                          ? scheme.primary
+                          : scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        linkedSource != null
+                            ? 'Linked to ${linkedSource.name}'
+                            : 'Not linked to any account',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: linkedSource != null
+                              ? scheme.primary
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      'Change',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNoAccountsState(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final border = isDark
+        ? scheme.outlineVariant.withValues(alpha: 0.4)
+        : const Color(0xFFE2E8F0);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
+      decoration: BoxDecoration(
+        color: isDark ? scheme.surfaceContainerHigh : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: border.withValues(alpha: isDark ? 0.8 : 0.65),
+        ),
+        boxShadow: isDark
+            ? null
+            : [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.account_balance_wallet_outlined,
+              color: scheme.primary,
+              size: 26,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'No accounts yet',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: scheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Create your first bank, wallet, or cash account.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 18),
+          FilledButton.icon(
+            onPressed: _showAddAccountSheet,
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Create account'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyProvidersState(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final border = isDark
+        ? scheme.outlineVariant.withValues(alpha: 0.4)
+        : const Color(0xFFE2E8F0);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? scheme.surfaceContainerHigh : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: border.withValues(alpha: isDark ? 0.8 : 0.65),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.mark_email_unread_outlined,
+            color: scheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'No SMS senders discovered yet. Run SMS inbox sync, then refresh this page.',
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.4,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Color _sheetColor(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return isDark ? scheme.surfaceContainerHigh : Colors.white;
+  }
+
+  void _snack(BuildContext context, String message, {bool isError = false}) {
+    final scheme = Theme.of(context).colorScheme;
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              Icon(
+                isError
+                    ? Icons.error_outline_rounded
+                    : Icons.check_circle_outline_rounded,
+                color: isError
+                    ? scheme.onErrorContainer
+                    : scheme.onPrimaryContainer,
+                size: 20,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  message,
+                  style: TextStyle(
+                    color: isError
+                        ? scheme.onErrorContainer
+                        : scheme.onPrimaryContainer,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor:
+          isError ? scheme.errorContainer : scheme.primaryContainer,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+      );
+  }
+}
+
+class _NewAccountData {
+  final String name;
+  final String type;
+  final AppInfo? app;
+
+  const _NewAccountData({
+    required this.name,
+    required this.type,
+    required this.app,
+  });
+}
+
+class _SectionLabel extends StatelessWidget {
+  final String label;
+  final int count;
+  final ColorScheme scheme;
+
+  const _SectionLabel({
+    required this.label,
+    required this.count,
+    required this.scheme,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.3,
+            color: scheme.onSurface,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(
+            color: scheme.primary.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(100),
+          ),
+          child: Text(
+            '$count',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: scheme.primary,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SheetHandle extends StatelessWidget {
+  final ColorScheme scheme;
+  final bool isDark;
+
+  const _SheetHandle({required this.scheme, required this.isDark});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        width: 40,
+        height: 4,
+        decoration: BoxDecoration(
+          color: isDark
+              ? scheme.outlineVariant.withValues(alpha: 0.6)
+              : const Color(0xFFE2E8F0),
+          borderRadius: BorderRadius.circular(2),
+        ),
+      ),
+    );
+  }
+}
+
+class _LinkAccountSheet extends StatelessWidget {
+  final String providerName;
+  final String senderId;
+  final List<dynamic> sources;
+  final int selectedSourceId;
+  final int unassignedValue;
+  final ValueChanged<int> onSelect;
+
+  const _LinkAccountSheet({
+    required this.providerName,
+    required this.senderId,
+    required this.sources,
+    required this.selectedSourceId,
+    required this.unassignedValue,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _SheetHandle(scheme: scheme, isDark: isDark),
+            const SizedBox(height: 20),
+            Text(
+              'Link SMS sender',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.4,
+                color: scheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '$providerName · $senderId',
+              style: TextStyle(
+                fontSize: 12,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 20),
+            _LinkOption(
+              title: 'Not assigned',
+              subtitle: 'Leave this sender unlinked',
+              icon: Icons.link_off_rounded,
+              isSelected: selectedSourceId == unassignedValue,
+              onTap: () => onSelect(unassignedValue),
+              scheme: scheme,
+              isDark: isDark,
+            ),
+            const SizedBox(height: 8),
+            ...sources.map(
+                  (source) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _LinkOption(
+                  title: source.name as String,
+                  subtitle: _typeLabel(source.type as String),
+                  icon: _typeIcon(source.type as String),
+                  isSelected: selectedSourceId == source.id,
+                  onTap: () => onSelect(source.id as int),
+                  scheme: scheme,
+                  isDark: isDark,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _typeLabel(String type) => switch (type) {
+    'bank' => 'Bank account',
+    'wallet' => 'Digital wallet',
+    'cash' => 'Cash',
+    _ => type,
+  };
+
+  static IconData _typeIcon(String type) => switch (type) {
+    'bank' => Icons.account_balance_rounded,
+    'wallet' => Icons.account_balance_wallet_rounded,
+    'cash' => Icons.payments_rounded,
+    _ => Icons.account_balance_outlined,
+  };
+}
+
+class _LinkOption extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final bool isSelected;
+  final VoidCallback onTap;
+  final ColorScheme scheme;
+  final bool isDark;
+
+  const _LinkOption({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.isSelected,
+    required this.onTap,
+    required this.scheme,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final border = isDark
+        ? scheme.outlineVariant.withValues(alpha: 0.4)
+        : const Color(0xFFE2E8F0);
+
+    return Material(
+      color: isSelected
+          ? scheme.primary.withValues(alpha: isDark ? 0.15 : 0.08)
+          : Colors.transparent,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isSelected
+                  ? scheme.primary.withValues(alpha: 0.5)
+                  : border,
+              width: 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? scheme.primary.withValues(
+                    alpha: isDark ? 0.20 : 0.12,
+                  )
+                      : (isDark
+                      ? Colors.white.withValues(alpha: 0.05)
+                      : const Color(0xFFF1F5F9)),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(
+                  icon,
+                  size: 20,
+                  color:
+                  isSelected ? scheme.primary : scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (isSelected)
+                Icon(
+                  Icons.check_circle_rounded,
+                  color: scheme.primary,
+                  size: 22,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AddAccountSheet extends StatefulWidget {
+  final List<AppInfo> installedApps;
+  final bool isLoadingApps;
+  final Future<AppInfo?> Function() onPickApp;
+  final Widget Function(Uint8List?, {double size}) buildAppIcon;
+
+  const _AddAccountSheet({
+    required this.installedApps,
+    required this.isLoadingApps,
+    required this.onPickApp,
+    required this.buildAppIcon,
+  });
+
+  @override
+  State<_AddAccountSheet> createState() => _AddAccountSheetState();
+}
+
+class _AddAccountSheetState extends State<_AddAccountSheet> {
+  final _nameController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+
+  String _type = 'bank';
+  AppInfo? _selectedApp;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final maxHeight = MediaQuery.of(context).size.height * 0.9;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _SheetHandle(scheme: scheme, isDark: isDark),
+                const SizedBox(height: 20),
+                Text(
+                  'Add account',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Set up a bank, wallet, or cash account',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                _FieldLabel(label: 'Account name', scheme: scheme),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _nameController,
+                  autofocus: true,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(
+                    hintText: 'e.g. Nabil Bank',
+                    prefixIcon: const Icon(Icons.account_balance_outlined),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Enter an account name';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 20),
+                _FieldLabel(label: 'Account type', scheme: scheme),
+                const SizedBox(height: 8),
+                _TypeSelector(
+                  value: _type,
+                  onChanged: (value) => setState(() => _type = value),
+                  scheme: scheme,
+                  isDark: isDark,
+                ),
+                const SizedBox(height: 20),
+                _FieldLabel(
+                  label: 'App icon',
+                  subtitle: 'Optional',
+                  scheme: scheme,
+                ),
+                const SizedBox(height: 8),
+                _AppPickerTile(
+                  app: _selectedApp,
+                  buildAppIcon: widget.buildAppIcon,
+                  scheme: scheme,
+                  isDark: isDark,
+                  onTap: () async {
+                    final app = await widget.onPickApp();
+                    if (app != null && mounted) {
+                      setState(() => _selectedApp = app);
+                    }
+                  },
+                ),
+                if (widget.isLoadingApps) ...[
+                  const SizedBox(height: 14),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: LinearProgressIndicator(
+                      minHeight: 4,
+                      color: scheme.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Loading installed apps…',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 28),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _submit,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: scheme.primary,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: const Text(
+                      'Create account',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  height: MediaQuery.of(context).padding.bottom + 8,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) return;
+
+    Navigator.of(context).pop(
+      _NewAccountData(
+        name: _nameController.text.trim(),
+        type: _type,
+        app: _selectedApp,
+      ),
+    );
+  }
+}
+
+class _AppPickerSheet extends StatefulWidget {
+  final List<AppInfo> installedApps;
+  final Widget Function(Uint8List?, {double size}) buildAppIcon;
+
+  const _AppPickerSheet({
+    required this.installedApps,
+    required this.buildAppIcon,
+  });
+
+  @override
+  State<_AppPickerSheet> createState() => _AppPickerSheetState();
+}
+
+class _AppPickerSheetState extends State<_AppPickerSheet> {
+  final _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final query = _searchController.text.trim().toLowerCase();
+    final filteredApps = widget.installedApps.where((app) {
+      return app.name.toLowerCase().contains(query) ||
+          app.packageName.toLowerCase().contains(query);
+    }).toList();
+
+    final maxHeight = MediaQuery.of(context).size.height * 0.75;
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 12),
+          _SheetHandle(scheme: scheme, isDark: isDark),
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Choose app icon',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.4,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: TextField(
+              controller: _searchController,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: 'Search installed apps',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _searchController.text.isEmpty
+                    ? null
+                    : IconButton(
+                  onPressed: () {
+                    _searchController.clear();
+                    setState(() {});
+                  },
+                  icon: const Icon(Icons.close_rounded),
+                ),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Flexible(
+            child: filteredApps.isEmpty
+                ? Center(
+              child: Text(
+                'No matching apps.',
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
+            )
+                : ListView.builder(
+              shrinkWrap: true,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              itemCount: filteredApps.length,
+              itemBuilder: (context, index) {
+                final app = filteredApps[index];
+                return ListTile(
+                  leading: widget.buildAppIcon(app.icon, size: 40),
+                  title: Text(
+                    app.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    app.packageName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  onTap: () => Navigator.of(context).pop(app),
+                );
+              },
+            ),
+          ),
+          SizedBox(height: MediaQuery.of(context).padding.bottom + 8),
+        ],
+      ),
+    );
+  }
+}
+
+class _FieldLabel extends StatelessWidget {
+  final String label;
+  final String? subtitle;
+  final ColorScheme scheme;
+
+  const _FieldLabel({
+    required this.label,
+    this.subtitle,
+    required this.scheme,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: scheme.onSurface,
+          ),
+        ),
+        if (subtitle != null) ...[
+          const SizedBox(width: 6),
+          Text(
+            subtitle!,
+            style: TextStyle(
+              fontSize: 12,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _TypeSelector extends StatelessWidget {
+  final String value;
+  final ValueChanged<String> onChanged;
+  final ColorScheme scheme;
+  final bool isDark;
+
+  const _TypeSelector({
+    required this.value,
+    required this.onChanged,
+    required this.scheme,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const options = [
+      ('bank', 'Bank', Icons.account_balance_rounded),
+      ('wallet', 'Wallet', Icons.account_balance_wallet_rounded),
+      ('cash', 'Cash', Icons.payments_rounded),
+    ];
+
+    return Row(
+      children: options.map((option) {
+        final isSelected = value == option.$1;
+        final border = isDark
+            ? scheme.outlineVariant.withValues(alpha: 0.4)
+            : const Color(0xFFE2E8F0);
+
+        return Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(
+              right: option.$1 == 'cash' ? 0 : 8,
+            ),
+            child: Material(
+              color: isSelected
+                  ? scheme.primary.withValues(alpha: isDark ? 0.15 : 0.08)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                onTap: () => onChanged(option.$1),
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: isSelected
+                          ? scheme.primary.withValues(alpha: 0.5)
+                          : border,
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        option.$3,
+                        size: 22,
+                        color: isSelected
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        option.$2,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: isSelected
+                              ? scheme.primary
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+}
+
+class _AppPickerTile extends StatelessWidget {
+  final AppInfo? app;
+  final Widget Function(Uint8List?, {double size}) buildAppIcon;
+  final ColorScheme scheme;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  const _AppPickerTile({
+    required this.app,
+    required this.buildAppIcon,
+    required this.scheme,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final border = isDark
+        ? scheme.outlineVariant.withValues(alpha: 0.4)
+        : const Color(0xFFE2E8F0);
+
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: border),
+          ),
+          child: Row(
+            children: [
+              buildAppIcon(app?.icon, size: 42),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      app?.name ?? 'Choose an installed app',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      app?.packageName ?? 'Select a bank or wallet app',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

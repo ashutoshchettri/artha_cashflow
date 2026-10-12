@@ -1,11 +1,12 @@
+
 import 'package:drift/drift.dart';
 
 class FinancialSources extends Table {
   IntColumn get id => integer().autoIncrement()();
 
   TextColumn get name => text()();
-
-  TextColumn get senderId => text().unique()();
+  
+  TextColumn get senderId => text().nullable().unique()();
 
   TextColumn get type => text()();
 

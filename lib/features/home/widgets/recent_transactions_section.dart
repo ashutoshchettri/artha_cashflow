@@ -1,6 +1,10 @@
+
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:installed_apps/installed_apps.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../providers/dao_providers.dart';
@@ -34,6 +38,12 @@ class RecentTransactionsSection extends ConsumerWidget {
     required this.transactions,
   });
 
+  bool _shouldShowTransaction(Transaction transaction) {
+    if (transaction.source == 'manual') return true;
+
+    return transaction.financialSourceId != null;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
@@ -64,16 +74,19 @@ class RecentTransactionsSection extends ConsumerWidget {
               loading: () => const TransactionsLoading(),
               error: (_, __) => const TransactionsError(),
               data: (overview) {
-                if (overview.transactions.isEmpty) {
+                final items = overview.transactions
+                    .where(_shouldShowTransaction)
+                    .toList();
+
+                if (items.isEmpty) {
                   return const TransactionEmptyState();
                 }
-
-                final items = overview.transactions.take(5).toList();
 
                 return Column(
                   children: [
                     for (int i = 0; i < items.length; i++)
-                      TransactionWithCategory(
+                      TransactionWithAccountIcon(
+                        key: ValueKey(items[i].id),
                         transaction: items[i],
                         showDivider: i != items.length - 1,
                       ),
@@ -88,11 +101,11 @@ class RecentTransactionsSection extends ConsumerWidget {
   }
 }
 
-class TransactionWithCategory extends ConsumerWidget {
+class TransactionWithAccountIcon extends ConsumerWidget {
   final Transaction transaction;
   final bool showDivider;
 
-  const TransactionWithCategory({
+  const TransactionWithAccountIcon({
     super.key,
     required this.transaction,
     required this.showDivider,
@@ -102,21 +115,24 @@ class TransactionWithCategory extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return FutureBuilder<Category?>(
-      future: transaction.categoryId == null
+    return FutureBuilder<FinancialSource?>(
+      future: transaction.financialSourceId == null
           ? Future.value(null)
           : ref
-          .read(categoryDaoProvider)
-          .getCategoryById(transaction.categoryId!),
+          .read(financialSourceDaoProvider)
+          .getSourceById(transaction.financialSourceId!),
       builder: (context, snapshot) {
-        final category = snapshot.data;
+        final source = snapshot.data;
+        final logoPath = source?.logoPath;
 
         return Column(
           children: [
             TransactionTile(
               transaction: transaction,
-              categoryName: category?.name,
-              categoryIcon: category?.icon,
+              appIcon: logoPath != null &&
+                  logoPath.startsWith('app://')
+                  ? _AccountAppIcon(packageName: logoPath.substring(6))
+                  : null,
             ),
             if (showDivider)
               Divider(
@@ -132,16 +148,67 @@ class TransactionWithCategory extends ConsumerWidget {
   }
 }
 
+class _AccountAppIcon extends StatelessWidget {
+  final String packageName;
+
+  const _AccountAppIcon({
+    required this.packageName,
+  });
+
+  static Future<List<dynamic>>? _installedAppsFuture;
+
+  static Future<List<dynamic>> _getInstalledApps() {
+    return _installedAppsFuture ??= InstalledApps.getInstalledApps(
+      excludeSystemApps: true,
+      excludeNonLaunchableApps: true,
+      withIcon: true,
+      detectPlatformType: false,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<dynamic>>(
+      future: _getInstalledApps(),
+      builder: (context, snapshot) {
+        if (snapshot.hasData) {
+          for (final app in snapshot.data!) {
+            if (app.packageName == packageName) {
+              final icon = app.icon;
+
+              if (icon is Uint8List && icon.isNotEmpty) {
+                return ClipRRect(
+                  borderRadius: BorderRadius.circular(13),
+                  child: Image.memory(
+                    icon,
+                    width: 46,
+                    height: 46,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) =>
+                    const _FallbackTransactionIcon(),
+                  ),
+                );
+              }
+
+              break;
+            }
+          }
+        }
+
+        return const _FallbackTransactionIcon();
+      },
+    );
+  }
+}
+
 class TransactionTile extends StatelessWidget {
   final Transaction transaction;
-  final String? categoryName;
-  final String? categoryIcon;
+  final Widget? appIcon;
 
   const TransactionTile({
     super.key,
     required this.transaction,
-    this.categoryName,
-    this.categoryIcon,
+    this.appIcon,
   });
 
   @override
@@ -151,10 +218,6 @@ class TransactionTile extends StatelessWidget {
     final isExpense = transaction.type == 'expense';
     final color = isExpense ? colorScheme.error : colorScheme.primary;
 
-    final fallbackIcon = isExpense
-        ? Icons.shopping_bag_outlined
-        : Icons.account_balance_wallet_outlined;
-
     final amount = transaction.amountMinor / 100;
     final timeLabel =
     DateFormat('h:mm a').format(transaction.transactionDate);
@@ -163,15 +226,10 @@ class TransactionTile extends StatelessWidget {
     final merchantName =
     merchant != null && merchant.isNotEmpty ? merchant : 'Unnamed';
 
-    final category = categoryName?.trim();
-    final hasCategory = category != null && category.isNotEmpty;
-
-    final iconValue = categoryIcon?.trim();
-    final hasCategoryIcon = iconValue != null && iconValue.isNotEmpty;
-
-    final secondaryParts = <String>[];
-    if (hasCategory) secondaryParts.add(category);
-    secondaryParts.add(timeLabel);
+    final secondaryParts = <String>[
+      if (transaction.categoryId != null) 'Transaction',
+      timeLabel,
+    ];
 
     return InkWell(
       onTap: () {},
@@ -180,25 +238,11 @@ class TransactionTile extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Container(
+            SizedBox(
               width: 46,
               height: 46,
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.10),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              alignment: Alignment.center,
-              child: hasCategoryIcon
-                  ? Text(
-                iconValue,
-                style: const TextStyle(fontSize: 23),
-                maxLines: 1,
-              )
-                  : Icon(
-                fallbackIcon,
-                color: color,
-                size: 21,
-              ),
+              child: appIcon ??
+                  const _FallbackTransactionIcon(),
             ),
             const SizedBox(width: 13),
             Expanded(
@@ -216,7 +260,9 @@ class TransactionTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 5),
                   Text(
-                    secondaryParts.join(' • '),
+                    secondaryParts.last == timeLabel
+                        ? timeLabel
+                        : secondaryParts.join(' • '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -270,6 +316,30 @@ class TransactionTile extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _FallbackTransactionIcon extends StatelessWidget {
+  const _FallbackTransactionIcon();
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Container(
+      width: 46,
+      height: 46,
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(13),
+      ),
+      alignment: Alignment.center,
+      child: Icon(
+        Icons.receipt_long_outlined,
+        color: colorScheme.onSurfaceVariant,
+        size: 22,
       ),
     );
   }

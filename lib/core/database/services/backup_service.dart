@@ -367,7 +367,7 @@ class BackupService {
           FinancialSourcesCompanion.insert(
             id: Value(_int(e, 'id')),
             name: _string(e, 'name'),
-            senderId: _string(e, 'senderId'),
+            senderId: Value(_nullableString(e, 'senderId')),
             type: _string(e, 'type'),
             logoPath: Value(_nullableString(e, 'logoPath')),
             parserId: Value(_nullableString(e, 'parserId')),

@@ -1,17 +1,53 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/theme_provider.dart';
+import '../providers/transaction_controller.dart';
 import '../core/theme/app_theme.dart';
+import '../features/sms_sync/sms_sync_service.dart';
 import 'app_lock_gate.dart';
 import 'home_shell.dart';
 
-class ArthaApp extends ConsumerWidget {
+class ArthaApp extends ConsumerStatefulWidget {
   const ArthaApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ArthaApp> createState() => _ArthaAppState();
+}
+
+class _ArthaAppState extends ConsumerState<ArthaApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addObserver(this);
+
+    SmsSyncService.onTransactionImported = () {
+      if (!mounted) return;
+
+      ref.read(transactionControllerProvider)
+          .refreshTransactionProviders();
+    };
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.read(transactionControllerProvider)
+          .refreshTransactionProviders();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    SmsSyncService.onTransactionImported = null;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp(

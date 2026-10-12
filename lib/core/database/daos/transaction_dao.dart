@@ -196,4 +196,45 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
           row.read(transactions.amountMinor.sum()) ?? 0,
     };
   }
+
+  Future<int?> insertSmsTransactionIfNew(
+      TransactionsCompanion companion,
+      ) async {
+    final reference = companion.sourceReference.value;
+
+    if (reference == null || reference.isEmpty) {
+      throw ArgumentError(
+        'SMS transactions must have a source reference.',
+      );
+    }
+
+    return transaction(() async {
+      final existing = await (select(transactions)
+        ..where(
+              (tbl) => tbl.sourceReference.equals(reference),
+        ))
+          .getSingleOrNull();
+
+      if (existing != null) {
+        final linkedSourceId = companion.financialSourceId.value;
+
+        if (existing.financialSourceId == null &&
+            companion.financialSourceId.present &&
+            linkedSourceId != null) {
+          await (update(transactions)
+            ..where((tbl) => tbl.id.equals(existing.id)))
+              .write(
+            TransactionsCompanion(
+              financialSourceId: Value(linkedSourceId),
+              updatedAt: Value(DateTime.now()),
+            ),
+          );
+        }
+
+        return null;
+      }
+
+      return into(transactions).insert(companion);
+    });
+  }
 }
