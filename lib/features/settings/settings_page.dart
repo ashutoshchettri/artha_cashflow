@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import '../../core/theme/app_theme.dart';
 import '../../providers/theme_provider.dart';
 import 'backup_actions.dart';
 import 'category_page.dart';
+import 'app_lock_page.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -88,6 +88,22 @@ class SettingsPage extends ConsumerWidget {
                   primary: primary,
                   isDark: isDark,
                   onTap: () => _showThemeDialog(context),
+                ),
+                _SettingsTile(
+                  icon: Icons.fingerprint_rounded,
+                  title: 'App Lock',
+                  subtitle: 'Protect Artha with device authentication',
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const AppLockPage(),
+                      ),
+                    );
+                  },
+                  ink: ink,
+                  muted: muted,
+                  primary: primary,
+                  isDark: isDark,
                 ),
               ],
             ),
