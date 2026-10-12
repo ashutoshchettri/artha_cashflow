@@ -142,7 +142,7 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
                     const Text(
                       'OUTSTANDING BALANCE',
                       style: TextStyle(
-                        color: Colors.white70,
+                        color: Colors.white,
                         fontSize: 12,
                         letterSpacing: 1,
                         fontWeight: FontWeight.w600,
@@ -190,7 +190,7 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
                     Text(
                       '${(progress * 100).round()}% repaid',
                       style: const TextStyle(
-                        color: Colors.white70,
+                        color: Colors.white,
                         fontSize: 12,
                       ),
                     ),
@@ -370,7 +370,7 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
     children: [
       Text(
         title,
-        style: const TextStyle(color: Colors.white70, fontSize: 12),
+        style: const TextStyle(color: Colors.white, fontSize: 12),
       ),
       const SizedBox(height: 5),
       Text(

@@ -5,6 +5,7 @@ import '../core/database/app_database.dart';
 import 'dao_providers.dart';
 import 'transaction_provider.dart';
 import 'budget_provider.dart';
+import 'home_provider.dart';
 import 'insights_provider.dart';
 
 final transactionControllerProvider =
@@ -21,6 +22,8 @@ class TransactionController {
   void refreshTransactionProviders() {
     ref.invalidate(allTransactionsProvider);
     ref.invalidate(recentTransactionsProvider);
+    ref.invalidate(homeOverviewProvider);
+    ref.invalidate(todayTransactionsProvider);
     ref.invalidate(budgetSpentProvider);
     ref.invalidate(insightsTransactionsProvider);
     ref.invalidate(expenseTransactionsForRangeProvider);

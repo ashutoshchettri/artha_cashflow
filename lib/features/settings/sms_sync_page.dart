@@ -157,8 +157,9 @@ class _SmsSyncPageState extends ConsumerState<SmsSyncPage> {
                 const SizedBox(height: 8),
                 Text(
                   'Artha scans SMS messages stored on this device. '
-                      'Supported withdrawals and deposits are added to '
-                      'your transactions and included in your totals.',
+                      'Supported withdrawals and deposits are imported as '
+                      'transactions. They appear in your transactions and '
+                      'totals once their sender is linked to an account.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: scheme.onSurfaceVariant,
                     height: 1.45,
@@ -279,7 +280,9 @@ class _SmsSyncPageState extends ConsumerState<SmsSyncPage> {
           Text(
             'Only messages with a recognizable transaction amount and '
                 'clear debit or credit wording are imported. Repeated messages '
-                'are skipped. Imported transactions count toward your totals.',
+                'are skipped. Imported transactions stay hidden from your '
+                'transactions and totals until their sender is linked to '
+                'an account on the Accounts page.',
             style: theme.textTheme.bodySmall?.copyWith(
               color: scheme.onSurfaceVariant,
               height: 1.5,

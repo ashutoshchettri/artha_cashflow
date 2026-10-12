@@ -27,6 +27,10 @@ class AppTheme {
     secondary: AppColors.secondary,
     tertiary: AppColors.tertiary,
     surface: AppColors.neutral,
+
+    // Text is always pure black on light surfaces.
+    onSurface: Colors.black,
+    onSurfaceVariant: Colors.black,
   );
 
   static final ColorScheme darkColorScheme =
@@ -51,10 +55,9 @@ class AppTheme {
     outline: AppColors.amoledOutline,
     outlineVariant: AppColors.amoledOutline,
 
-    // Content on pure black
-    onSurface: Color(0xFFECECEC),
-    onSurfaceVariant: Color(0xFF9A9A9A),
-    onBackground: Color(0xFFECECEC),
+    // Text is always pure white on dark surfaces.
+    onSurface: Colors.white,
+    onSurfaceVariant: Colors.white,
     background: AppColors.amoledBlack,
   );
 
@@ -63,7 +66,10 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: lightColorScheme,
       scaffoldBackgroundColor: AppColors.neutral,
-      textTheme: GoogleFonts.workSansTextTheme(),
+      textTheme: GoogleFonts.workSansTextTheme().apply(
+        bodyColor: Colors.black,
+        displayColor: Colors.black,
+      ),
     );
   }
 
@@ -91,6 +97,9 @@ class AppTheme {
       ),
       textTheme: GoogleFonts.workSansTextTheme(
         ThemeData.dark().textTheme,
+      ).apply(
+        bodyColor: Colors.white,
+        displayColor: Colors.white,
       ),
     );
   }

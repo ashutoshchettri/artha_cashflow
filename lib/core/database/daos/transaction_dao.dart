@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../utils/sms_fingerprint.dart';
 import '../app_database.dart';
 import '../tables/transactions_table.dart';
 
@@ -10,8 +11,17 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
     with _$TransactionDaoMixin {
   TransactionDao(super.db);
 
+  /// Manual entries and SMS transactions linked to an account are the only
+  /// transactions surfaced in lists and totals. Unlinked SMS transactions
+  /// remain stored (so a later re-sync can link them) but are hidden until
+  /// their sender is linked to an account.
+  Expression<bool> _visibleFor(Transactions tbl) {
+    return tbl.source.equals('manual') | tbl.financialSourceId.isNotNull();
+  }
+
   Future<List<Transaction>> getAllTransactions() {
     return (select(transactions)
+      ..where((tbl) => _visibleFor(tbl))
       ..orderBy([
             (tbl) => OrderingTerm.desc(tbl.transactionDate),
       ]))
@@ -22,6 +32,7 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
     int limit = 10,
   }) {
     return (select(transactions)
+      ..where((tbl) => _visibleFor(tbl))
       ..orderBy([
             (tbl) => OrderingTerm.desc(tbl.transactionDate),
       ])
@@ -42,6 +53,7 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
     return (select(transactions)
       ..where(
             (tbl) =>
+        _visibleFor(tbl) &
         tbl.transactionDate.isBiggerOrEqualValue(start) &
         tbl.transactionDate.isSmallerThanValue(end),
       )
@@ -58,6 +70,7 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
     return (select(transactions)
       ..where(
             (tbl) =>
+        _visibleFor(tbl) &
         tbl.type.equals('expense') &
         tbl.transactionDate.isBiggerOrEqualValue(start) &
         tbl.transactionDate.isSmallerThanValue(end),
@@ -75,6 +88,7 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
     return (select(transactions)
       ..where(
             (tbl) =>
+        _visibleFor(tbl) &
         tbl.type.equals('income') &
         tbl.transactionDate.isBiggerOrEqualValue(start) &
         tbl.transactionDate.isSmallerThanValue(end),
@@ -112,6 +126,7 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
         transactions.amountMinor.sum(),
       ])
       ..where(
+        _visibleFor(transactions) &
         transactions.type.equals('expense') &
         transactions.transactionDate.isBiggerOrEqualValue(start) &
         transactions.transactionDate.isSmallerThanValue(end),
@@ -131,6 +146,7 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
         transactions.amountMinor.sum(),
       ])
       ..where(
+        _visibleFor(transactions) &
         transactions.type.equals('income') &
         transactions.transactionDate.isBiggerOrEqualValue(start) &
         transactions.transactionDate.isSmallerThanValue(end),
@@ -151,6 +167,7 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
         transactions.amountMinor.sum(),
       ])
       ..where(
+        _visibleFor(transactions) &
         transactions.type.equals('expense') &
         transactions.transactionDate.isBiggerOrEqualValue(start) &
         transactions.transactionDate.isSmallerThanValue(end),
@@ -179,6 +196,7 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
         transactions.amountMinor.sum(),
       ])
       ..where(
+        _visibleFor(transactions) &
         transactions.type.equals('income') &
         transactions.transactionDate.isBiggerOrEqualValue(start) &
         transactions.transactionDate.isSmallerThanValue(end),
@@ -195,6 +213,52 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
           row.read(transactions.categoryId)!:
           row.read(transactions.amountMinor.sum()) ?? 0,
     };
+  }
+
+  /// Links already-imported SMS transactions from [senderId] to
+  /// [financialSourceId]. This makes newly-linked senders take effect
+  /// immediately instead of only after the next inbox sync.
+  ///
+  /// The sender is recomputed from each row's stored raw message so no extra
+  /// column is needed. Passing `null` unlinks the sender's transactions.
+  Future<int> linkSmsTransactionsForSender({
+    required String senderId,
+    required int? financialSourceId,
+  }) async {
+    final candidates = await (select(transactions)
+      ..where((tbl) => tbl.source.equals('sms')))
+        .get();
+
+    var updated = 0;
+
+    await transaction(() async {
+      for (final candidate in candidates) {
+        final rawMessage = candidate.rawMessage;
+        if (rawMessage == null || rawMessage.isEmpty) continue;
+
+        final reference = smsSourceReference(
+          sender: senderId,
+          body: rawMessage,
+          transactionDate: candidate.transactionDate,
+        );
+
+        if (candidate.sourceReference != reference) continue;
+        if (candidate.financialSourceId == financialSourceId) continue;
+
+        await (update(transactions)
+          ..where((tbl) => tbl.id.equals(candidate.id)))
+            .write(
+          TransactionsCompanion(
+            financialSourceId: Value<int?>(financialSourceId),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+
+        updated++;
+      }
+    });
+
+    return updated;
   }
 
   Future<int?> insertSmsTransactionIfNew(

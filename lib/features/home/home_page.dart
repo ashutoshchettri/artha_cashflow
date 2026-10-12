@@ -15,9 +15,13 @@ class HomePage extends ConsumerStatefulWidget {
   ConsumerState<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends ConsumerState<HomePage> {
+class _HomePageState extends ConsumerState<HomePage>
+    with AutomaticKeepAliveClientMixin {
   DateFilterOption _selectedFilter = DateFilterOption.today;
   DateTimeRange? _customDateRange;
+
+  @override
+  bool get wantKeepAlive => true;
 
   HomeDateRange _getDateRange() {
     final now = DateTime.now();
@@ -190,6 +194,8 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
+
     final range = _getDateRange();
     final overview = ref.watch(homeOverviewProvider(range));
 

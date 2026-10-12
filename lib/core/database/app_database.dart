@@ -47,6 +47,10 @@ part 'app_database.g.dart';
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
+  /// Creates a database backed by [executor]. Used by tests to run against
+  /// an in-memory SQLite database.
+  AppDatabase.forTesting(super.executor);
+
   @override
   int get schemaVersion => 2;
 

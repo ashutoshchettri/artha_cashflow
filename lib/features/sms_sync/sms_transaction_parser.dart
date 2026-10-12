@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+import '../../core/utils/sms_fingerprint.dart';
+
 class ParsedSmsTransaction {
   final String type;
   final int amountMinor;
@@ -96,41 +98,18 @@ class SmsTransactionParser {
     }
 
     final type = isExpense ? 'expense' : 'income';
-    final fingerprint = _fingerprint(
-      sender: sender,
-      body: normalized,
-      transactionDate: transactionDate,
-    );
 
     return ParsedSmsTransaction(
       type: type,
       amountMinor: amountMinor,
       transactionDate: transactionDate,
       merchant: merchant,
-      sourceReference: 'sms:$fingerprint',
+      sourceReference: smsSourceReference(
+        sender: sender,
+        body: normalized,
+        transactionDate: transactionDate,
+      ),
       rawMessage: normalized,
     );
-  }
-
-  // Stable FNV-1a fingerprint. It does not rely on Dart's hashCode.
-  static String _fingerprint({
-    required String sender,
-    required String body,
-    required DateTime transactionDate,
-  }) {
-    final input = [
-      sender.trim().toLowerCase(),
-      transactionDate.millisecondsSinceEpoch.toString(),
-      body.trim(),
-    ].join('|');
-
-    var hash = 0x811c9dc5;
-
-    for (final byte in input.codeUnits) {
-      hash ^= byte;
-      hash = (hash * 0x01000193) & 0xffffffff;
-    }
-
-    return hash.toRadixString(16).padLeft(8, '0');
   }
 }

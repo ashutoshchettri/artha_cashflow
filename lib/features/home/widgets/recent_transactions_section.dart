@@ -1,4 +1,3 @@
-
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -51,52 +50,150 @@ class RecentTransactionsSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const SectionTitle(title: 'Recent transactions'),
-            TextButton(
-              onPressed: () {},
-              child: const Text('View all'),
-            ),
-          ],
-        ),
+        const SectionTitle(title: 'Transactions'),
         const SizedBox(height: 10),
-        SizedBox(
-          width: double.infinity,
-          child: Material(
-            color: colorScheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(20),
-            clipBehavior: Clip.antiAlias,
-            child: transactions.when(
-              skipLoadingOnReload: false,
-              skipLoadingOnRefresh: false,
-              loading: () => const TransactionsLoading(),
-              error: (_, __) => const TransactionsError(),
-              data: (overview) {
-                final items = overview.transactions
-                    .where(_shouldShowTransaction)
-                    .toList();
-
-                if (items.isEmpty) {
-                  return const TransactionEmptyState();
-                }
-
-                return Column(
-                  children: [
-                    for (int i = 0; i < items.length; i++)
-                      TransactionWithAccountIcon(
-                        key: ValueKey(items[i].id),
-                        transaction: items[i],
-                        showDivider: i != items.length - 1,
-                      ),
-                  ],
-                );
-              },
-            ),
+        transactions.when(
+          skipLoadingOnReload: false,
+          skipLoadingOnRefresh: false,
+          loading: () => _card(
+            colorScheme,
+            const TransactionsLoading(),
           ),
+          error: (_, __) => _card(
+            colorScheme,
+            const TransactionsError(),
+          ),
+          data: (overview) {
+            final items = overview.transactions
+                .where(_shouldShowTransaction)
+                .toList();
+
+            if (items.isEmpty) {
+              return _card(
+                colorScheme,
+                const TransactionEmptyState(),
+              );
+            }
+
+            final days = _groupByDay(items);
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (int d = 0; d < days.length; d++) ...[
+                  _DateHeader(date: days[d].date),
+                  const SizedBox(height: 8),
+                  _card(
+                    colorScheme,
+                    Column(
+                      children: [
+                        for (int i = 0; i < days[d].transactions.length; i++)
+                          TransactionWithAccountIcon(
+                            key: ValueKey(days[d].transactions[i].id),
+                            transaction: days[d].transactions[i],
+                            showDivider:
+                                i != days[d].transactions.length - 1,
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (d != days.length - 1) const SizedBox(height: 20),
+                ],
+              ],
+            );
+          },
         ),
       ],
+    );
+  }
+
+  Widget _card(ColorScheme colorScheme, Widget child) {
+    return SizedBox(
+      width: double.infinity,
+      child: Material(
+        color: colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      ),
+    );
+  }
+
+  List<_TransactionDay> _groupByDay(List<Transaction> items) {
+    final groups = <DateTime, List<Transaction>>{};
+
+    for (final transaction in items) {
+      final date = transaction.transactionDate;
+      final day = DateTime(date.year, date.month, date.day);
+      groups.putIfAbsent(day, () => []).add(transaction);
+    }
+
+    final days = groups.keys.toList()..sort((a, b) => b.compareTo(a));
+
+    return [
+      for (final day in days)
+        _TransactionDay(date: day, transactions: groups[day]!),
+    ];
+  }
+}
+
+class _TransactionDay {
+  final DateTime date;
+  final List<Transaction> transactions;
+
+  const _TransactionDay({
+    required this.date,
+    required this.transactions,
+  });
+}
+
+class _DateHeader extends StatelessWidget {
+  final DateTime date;
+
+  const _DateHeader({
+    required this.date,
+  });
+
+  String _label() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(date.year, date.month, date.day);
+    final difference = today.difference(day).inDays;
+
+    if (difference == 0) return 'Today';
+    if (difference == 1) return 'Yesterday';
+
+    if (day.year == today.year) {
+      return DateFormat('EEEE, MMM d').format(day);
+    }
+
+    return DateFormat('EEEE, MMM d, yyyy').format(day);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Row(
+        children: [
+          Icon(
+            Icons.calendar_today_rounded,
+            size: 13,
+            color: colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            _label(),
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -226,11 +323,6 @@ class TransactionTile extends StatelessWidget {
     final merchantName =
     merchant != null && merchant.isNotEmpty ? merchant : 'Unnamed';
 
-    final secondaryParts = <String>[
-      if (transaction.categoryId != null) 'Transaction',
-      timeLabel,
-    ];
-
     return InkWell(
       onTap: () {},
       child: Padding(
@@ -242,7 +334,7 @@ class TransactionTile extends StatelessWidget {
               width: 46,
               height: 46,
               child: appIcon ??
-                  const _FallbackTransactionIcon(),
+                  _FallbackTransactionIcon(isExpense: isExpense),
             ),
             const SizedBox(width: 13),
             Expanded(
@@ -259,16 +351,22 @@ class TransactionTile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 5),
-                  Text(
-                    secondaryParts.last == timeLabel
-                        ? timeLabel
-                        : secondaryParts.join(' • '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
+                  Row(
+                    children: [
+                      _TypeBadge(isExpense: isExpense),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          timeLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   if (transaction.note != null &&
                       transaction.note!.trim().isNotEmpty) ...[
@@ -321,24 +419,77 @@ class TransactionTile extends StatelessWidget {
   }
 }
 
+class _TypeBadge extends StatelessWidget {
+  final bool isExpense;
+
+  const _TypeBadge({
+    required this.isExpense,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final color = isExpense ? colorScheme.error : colorScheme.primary;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            isExpense
+                ? Icons.arrow_upward_rounded
+                : Icons.arrow_downward_rounded,
+            size: 10,
+            color: color,
+          ),
+          const SizedBox(width: 3),
+          Text(
+            isExpense ? 'Expense' : 'Income',
+            style: TextStyle(
+              color: color,
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _FallbackTransactionIcon extends StatelessWidget {
-  const _FallbackTransactionIcon();
+  final bool? isExpense;
+
+  const _FallbackTransactionIcon({this.isExpense});
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
+    final color = isExpense == null
+        ? colorScheme.onSurfaceVariant
+        : (isExpense! ? colorScheme.error : colorScheme.primary);
+
     return Container(
       width: 46,
       height: 46,
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest,
+        color: color.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(13),
       ),
       alignment: Alignment.center,
       child: Icon(
-        Icons.receipt_long_outlined,
-        color: colorScheme.onSurfaceVariant,
+        isExpense == null
+            ? Icons.receipt_long_outlined
+            : (isExpense!
+                ? Icons.arrow_upward_rounded
+                : Icons.arrow_downward_rounded),
+        color: color,
         size: 22,
       ),
     );

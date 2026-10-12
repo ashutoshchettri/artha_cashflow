@@ -8,6 +8,7 @@ import 'package:installed_apps/installed_apps.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../providers/dao_providers.dart';
+import '../../../providers/transaction_controller.dart';
 
 class AccountsPage extends ConsumerStatefulWidget {
   const AccountsPage({super.key});
@@ -107,6 +108,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
 
   Future<void> _assignBank({
     required int providerId,
+    required String senderId,
     required int selectedSourceId,
   }) async {
     if (_savingProviderIds.contains(providerId)) return;
@@ -118,15 +120,33 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
       _savingProviderIds.add(providerId);
     });
 
+    final financialSourceId =
+    selectedSourceId == _unassigned ? null : selectedSourceId;
+
     try {
       await ref.read(smsProviderDaoProvider).assignFinancialSource(
         providerId: providerId,
-        financialSourceId:
-        selectedSourceId == _unassigned ? null : selectedSourceId,
+        financialSourceId: financialSourceId,
       );
 
+      // Link transactions that were imported before this sender was mapped so
+      // the change shows up immediately instead of after the next sync.
+      final relinked =
+      await ref.read(transactionDaoProvider).linkSmsTransactionsForSender(
+        senderId: senderId,
+        financialSourceId: financialSourceId,
+      );
+
+      ref.read(transactionControllerProvider).refreshTransactionProviders();
+
       if (!mounted) return;
-      _snack(context, 'Account assignment saved.');
+
+      _snack(
+        context,
+        relinked > 0
+            ? 'Account assignment saved. $relinked transaction(s) linked.'
+            : 'Account assignment saved.',
+      );
     } catch (e) {
       if (!mounted) return;
 
@@ -167,7 +187,11 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     if (selected == null || !mounted) return;
     if (selected == selectedSourceId) return;
 
-    await _assignBank(providerId: providerId, selectedSourceId: selected);
+    await _assignBank(
+      providerId: providerId,
+      senderId: provider.senderId as String,
+      selectedSourceId: selected,
+    );
   }
 
   Future<void> _showAddAccountSheet() async {
