@@ -30,6 +30,25 @@ class _HomePageState extends ConsumerState<HomePage> {
           end: today.add(const Duration(days: 1)),
         );
 
+      case DateFilterOption.yesterday:
+        final yesterday = today.subtract(const Duration(days: 1));
+        return HomeDateRange(
+          start: yesterday,
+          end: today,
+        );
+
+      case DateFilterOption.last7Days:
+        return HomeDateRange(
+          start: today.subtract(const Duration(days: 6)),
+          end: today.add(const Duration(days: 1)),
+        );
+
+      case DateFilterOption.last15Days:
+        return HomeDateRange(
+          start: today.subtract(const Duration(days: 14)),
+          end: today.add(const Duration(days: 1)),
+        );
+
       case DateFilterOption.last30Days:
         return HomeDateRange(
           start: today.subtract(const Duration(days: 29)),
@@ -49,13 +68,16 @@ class _HomePageState extends ConsumerState<HomePage> {
             _customDateRange!.start.month,
             _customDateRange!.start.day,
           );
+
           final end = DateTime(
             _customDateRange!.end.year,
             _customDateRange!.end.month,
             _customDateRange!.end.day,
           ).add(const Duration(days: 1));
+
           return HomeDateRange(start: start, end: end);
         }
+
         return HomeDateRange(
           start: DateTime(now.year, now.month, 1),
           end: DateTime(now.year, now.month + 1, 1),
@@ -67,6 +89,15 @@ class _HomePageState extends ConsumerState<HomePage> {
     switch (_selectedFilter) {
       case DateFilterOption.today:
         return 'Today';
+
+      case DateFilterOption.yesterday:
+        return 'Yesterday';
+
+      case DateFilterOption.last7Days:
+        return '7 Days';
+
+      case DateFilterOption.last15Days:
+        return '15 Days';
 
       case DateFilterOption.last30Days:
         return '30 Days';

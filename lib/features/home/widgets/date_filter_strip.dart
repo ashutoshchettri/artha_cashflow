@@ -1,7 +1,11 @@
+
 import 'package:flutter/material.dart';
 
 enum DateFilterOption {
   today,
+  yesterday,
+  last7Days,
+  last15Days,
   last30Days,
   currentMonth,
   custom,
@@ -19,45 +23,37 @@ class DateFilterStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: HomeFilterChip(
-            label: 'Today',
-            option: DateFilterOption.today,
-            selectedFilter: selectedFilter,
-            onSelected: onFilterChanged,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: HomeFilterChip(
-            label: '30 Days',
-            option: DateFilterOption.last30Days,
-            selectedFilter: selectedFilter,
-            onSelected: onFilterChanged,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: HomeFilterChip(
-            label: 'Month',
-            option: DateFilterOption.currentMonth,
-            selectedFilter: selectedFilter,
-            onSelected: onFilterChanged,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: HomeFilterChip(
+    const filters = [
+      (label: 'Today', option: DateFilterOption.today),
+      (label: 'Yesterday', option: DateFilterOption.yesterday),
+      (label: '7 Days', option: DateFilterOption.last7Days),
+      (label: '15 Days', option: DateFilterOption.last15Days),
+      (label: '30 Days', option: DateFilterOption.last30Days),
+      (label: 'Month', option: DateFilterOption.currentMonth),
+    ];
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final filter in filters) ...[
+            HomeFilterChip(
+              label: filter.label,
+              option: filter.option,
+              selectedFilter: selectedFilter,
+              onSelected: onFilterChanged,
+            ),
+            const SizedBox(width: 8),
+          ],
+          HomeFilterChip(
             label: 'Custom',
             option: DateFilterOption.custom,
             selectedFilter: selectedFilter,
             onSelected: onFilterChanged,
             icon: Icons.calendar_month_rounded,
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -93,7 +89,7 @@ class HomeFilterChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: Container(
           height: 40,
-          padding: const EdgeInsets.symmetric(horizontal: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
@@ -104,6 +100,7 @@ class HomeFilterChip extends StatelessWidget {
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
                 Icon(
@@ -115,19 +112,15 @@ class HomeFilterChip extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
               ],
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: isSelected
-                        ? colorScheme.primary
-                        : colorScheme.onSurfaceVariant,
-                  ),
+              Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: isSelected
+                      ? colorScheme.primary
+                      : colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
