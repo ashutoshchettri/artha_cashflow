@@ -25,7 +25,7 @@ class TransactionDateField extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
           ),
           filled: true,
-          fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+          fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
         ),
         child: Text(
           DateFormat('MMMM d, yyyy').format(selectedDate),

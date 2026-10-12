@@ -20,7 +20,7 @@ class CategoryEmptyState extends StatelessWidget {
           color: colorScheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: colorScheme.outline.withOpacity(0.15),
+            color: colorScheme.outline.withValues(alpha: 0.15),
           ),
         ),
         child: Column(
@@ -28,7 +28,7 @@ class CategoryEmptyState extends StatelessWidget {
             Icon(
               Icons.category_outlined,
               size: 32,
-              color: colorScheme.onSurfaceVariant.withOpacity(0.5),
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
             ),
             const SizedBox(height: 8),
             Text(

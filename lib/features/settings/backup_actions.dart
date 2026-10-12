@@ -209,6 +209,9 @@ class BackupActions {
       ),
     );
 
+    // Abort if the user cancelled or dismissed the confirmation dialog.
+    if (confirmed != true || !context.mounted) return;
+
     _showMessage(context, 'Restoring backup...');
 
     await service.restoreJson(jsonString);
@@ -519,7 +522,7 @@ class _FilePickerDialog extends StatelessWidget {
                 shrinkWrap: true,
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 itemCount: files.length,
-                separatorBuilder: (_, __) => Divider(
+                separatorBuilder: (_, _) => Divider(
                   height: 1,
                   indent: 72,
                   color: isDark

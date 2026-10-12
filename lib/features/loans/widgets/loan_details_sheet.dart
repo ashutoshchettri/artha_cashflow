@@ -154,7 +154,7 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
                         'Calculating...',
                         style: TextStyle(color: Colors.white),
                       ),
-                      error: (_, __) => const Text(
+                      error: (_, _) => const Text(
                         'Unable to calculate',
                         style: TextStyle(color: Colors.white),
                       ),
@@ -268,7 +268,7 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
                     child: CircularProgressIndicator(),
                   ),
                 ),
-                error: (_, __) => Text(
+                error: (_, _) => Text(
                   'Could not load payment history.',
                   style: TextStyle(color: muted),
                 ),

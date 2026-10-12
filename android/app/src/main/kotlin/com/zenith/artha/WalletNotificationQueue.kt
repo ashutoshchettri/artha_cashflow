@@ -27,6 +27,16 @@ object WalletNotificationQueue {
     /** Keeps the on-disk queue bounded if the app is never opened. */
     private const val MAX_PENDING = 200
 
+    /**
+     * In-memory copy of the enabled packages.
+     *
+     * [WalletNotificationListenerService] consults this for every notification
+     * posted by the system, so the filter must not hit SharedPreferences each
+     * time. It is refreshed whenever [setEnabledPackages] runs.
+     */
+    @Volatile
+    private var enabledCache: Set<String>? = null
+
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -48,7 +58,11 @@ object WalletNotificationQueue {
             pending.remove(0)
         }
 
-        store.edit().putString(KEY_PENDING, pending.toString()).commit()
+        // `apply()` commits to memory immediately and writes to disk off the
+        // calling thread. `commit()` would block — and fsync — the notification
+        // callback for every message, which burns CPU and battery under a burst
+        // of notifications.
+        store.edit().putString(KEY_PENDING, pending.toString()).apply()
     }
 
     /** Returns every queued notification and clears the queue atomically. */
@@ -57,8 +71,10 @@ object WalletNotificationQueue {
         val store = prefs(context)
         val raw = store.getString(KEY_PENDING, "[]") ?: "[]"
 
-        // Clear first so an enqueue racing with this call is not lost.
-        store.edit().putString(KEY_PENDING, "[]").commit()
+        // Clear first so an enqueue racing with this call is not lost. `apply()`
+        // updates the in-memory value synchronously, so the racing enqueue still
+        // observes an empty queue.
+        store.edit().putString(KEY_PENDING, "[]").apply()
 
         val result = mutableListOf<Map<String, Any?>>()
 
@@ -87,24 +103,35 @@ object WalletNotificationQueue {
     /**
      * The packages the user currently wants Artha to read. Falls back to the
      * built-in catalog before the Flutter layer has saved any preference.
+     *
+     * The resolved set is cached in memory because this runs on every posted
+     * notification.
      */
     @Synchronized
     fun enabledPackages(context: Context): Set<String> {
-        val store = prefs(context)
-        val saved = store.getStringSet(KEY_ENABLED, null)
+        enabledCache?.let { return it }
 
-        return if (saved.isNullOrEmpty()) {
+        val saved = prefs(context).getStringSet(KEY_ENABLED, null)
+
+        val resolved = if (saved.isNullOrEmpty()) {
             WalletCatalog.SUPPORTED.keys.toSet()
         } else {
-            saved
+            saved.toSet()
         }
+
+        enabledCache = resolved
+
+        return resolved
     }
 
     @Synchronized
     fun setEnabledPackages(context: Context, packages: Collection<String>) {
+        val resolved = packages.toSet()
+        enabledCache = resolved
+
         prefs(context)
             .edit()
-            .putStringSet(KEY_ENABLED, packages.toSet())
-            .commit()
+            .putStringSet(KEY_ENABLED, resolved)
+            .apply()
     }
 }

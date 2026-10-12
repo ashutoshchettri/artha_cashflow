@@ -81,7 +81,7 @@ class HomeFilterChip extends StatelessWidget {
 
     return Material(
       color: isSelected
-          ? colorScheme.primary.withOpacity(0.12)
+          ? colorScheme.primary.withValues(alpha: 0.12)
           : colorScheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
@@ -95,7 +95,7 @@ class HomeFilterChip extends StatelessWidget {
             border: Border.all(
               color: isSelected
                   ? colorScheme.primary
-                  : colorScheme.outline.withOpacity(0.2),
+                  : colorScheme.outline.withValues(alpha: 0.2),
             ),
           ),
           child: Row(

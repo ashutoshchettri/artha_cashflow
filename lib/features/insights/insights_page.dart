@@ -41,11 +41,6 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
 
     final surface = isDark ? scheme.surface : AppColors.neutral;
     final card = isDark ? scheme.surfaceContainerHigh : Colors.white;
-    final sheetBg = isDark ? scheme.surfaceContainerHigh : Colors.white;
-    final tile = isDark ? scheme.surfaceContainerHighest : Colors.white;
-    final softTile = isDark
-        ? scheme.surfaceContainerHighest
-        : const Color(0xFFF1F5F9);
     final border = isDark
         ? scheme.outlineVariant.withValues(alpha: 0.4)
         : const Color(0xFFE2E8F0);
@@ -1121,7 +1116,6 @@ String _formatAmount(int amountMinor) {
     buffer.write(digits[i]);
   }
 
-  final sign = amountMinor < 0 ? '-' : '';
   final decimalPart =
   decimals == 0 ? '' : '.${decimals.toString().padLeft(2, '0')}';
 

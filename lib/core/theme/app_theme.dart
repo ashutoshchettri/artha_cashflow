@@ -58,7 +58,6 @@ class AppTheme {
     // Text is always pure white on dark surfaces.
     onSurface: Colors.white,
     onSurfaceVariant: Colors.white,
-    background: AppColors.amoledBlack,
   );
 
   static ThemeData get lightTheme {

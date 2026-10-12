@@ -6,7 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:installed_apps/installed_apps.dart';
 
 import '../../../core/database/app_database.dart';
-import '../../../providers/dao_providers.dart';
+import '../../../providers/financial_source_provider.dart';
 import '../../../providers/home_provider.dart';
 import 'transaction_empty_state.dart';
 
@@ -59,7 +59,7 @@ class RecentTransactionsSection extends ConsumerWidget {
             colorScheme,
             const TransactionsLoading(),
           ),
-          error: (_, __) => _card(
+          error: (_, _) => _card(
             colorScheme,
             const TransactionsError(),
           ),
@@ -212,35 +212,35 @@ class TransactionWithAccountIcon extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return FutureBuilder<FinancialSource?>(
-      future: transaction.financialSourceId == null
-          ? Future.value(null)
-          : ref
-          .read(financialSourceDaoProvider)
-          .getSourceById(transaction.financialSourceId!),
-      builder: (context, snapshot) {
-        final source = snapshot.data;
-        final logoPath = source?.logoPath;
+    final sourceId = transaction.financialSourceId;
 
-        return Column(
-          children: [
-            TransactionTile(
-              transaction: transaction,
-              appIcon: logoPath != null &&
-                  logoPath.startsWith('app://')
-                  ? _AccountAppIcon(packageName: logoPath.substring(6))
-                  : null,
-            ),
-            if (showDivider)
-              Divider(
-                height: 1,
-                indent: 72,
-                endIndent: 16,
-                color: colorScheme.outline.withOpacity(0.12),
-              ),
-          ],
-        );
-      },
+    // Resolved through a cached provider. Reading the DAO directly here would
+    // re-issue one database query per row on every rebuild.
+    final logoPath = sourceId == null
+        ? null
+        : ref
+        .watch(financialSourceByIdProvider(sourceId))
+        .asData
+        ?.value
+        ?.logoPath;
+
+    return Column(
+      children: [
+        TransactionTile(
+          transaction: transaction,
+          appIcon: logoPath != null &&
+              logoPath.startsWith('app://')
+              ? _AccountAppIcon(packageName: logoPath.substring(6))
+              : null,
+        ),
+        if (showDivider)
+          Divider(
+            height: 1,
+            indent: 72,
+            endIndent: 16,
+            color: colorScheme.outline.withValues(alpha: 0.12),
+          ),
+      ],
     );
   }
 }
@@ -281,7 +281,7 @@ class _AccountAppIcon extends StatelessWidget {
                     width: 46,
                     height: 46,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) =>
+                    errorBuilder: (_, _, _) =>
                     const _FallbackTransactionIcon(),
                   ),
                 );

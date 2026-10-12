@@ -18,10 +18,10 @@ class AmountField extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.06),
+        color: color.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: color.withOpacity(0.25),
+          color: color.withValues(alpha: 0.25),
           width: 1.5,
         ),
       ),
@@ -78,7 +78,7 @@ class AmountField extends StatelessWidget {
                     hintStyle: TextStyle(
                       fontSize: 38,
                       fontWeight: FontWeight.w800,
-                      color: colorScheme.onSurface.withOpacity(0.2),
+                      color: colorScheme.onSurface.withValues(alpha: 0.2),
                     ),
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,

@@ -37,10 +37,6 @@ class _LoansPageState extends ConsumerState<LoansPage> {
     final surface = isDark ? scheme.surface : AppColors.neutral;
     final card = isDark ? scheme.surfaceContainerHigh : Colors.white;
     final sheetBg = isDark ? scheme.surfaceContainerHigh : Colors.white;
-    final tile = isDark ? scheme.surfaceContainerHighest : Colors.white;
-    final softTile = isDark
-        ? scheme.surfaceContainerHighest
-        : const Color(0xFFF1F5F9);
     final border = isDark
         ? scheme.outlineVariant.withValues(alpha: 0.4)
         : const Color(0xFFE2E8F0);
@@ -73,7 +69,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
               const SizedBox(height: 24),
               overviewAsync.when(
                 loading: () => _SummarySkeleton(card: card, border: border),
-                error: (_, __) => const SizedBox.shrink(),
+                error: (_, _) => const SizedBox.shrink(),
                 data: (summary) => Row(
                   children: [
                     Expanded(

@@ -36,7 +36,7 @@ class CategorySection extends ConsumerWidget {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: color.withOpacity(0.12),
+                color: color.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(icon, size: 20, color: color),
@@ -62,11 +62,11 @@ class CategorySection extends ConsumerWidget {
             ),
             child: const CircularProgressIndicator(strokeWidth: 2),
           ),
-          error: (_, __) => Container(
+          error: (_, _) => Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: colorScheme.errorContainer.withOpacity(0.4),
+              color: colorScheme.errorContainer.withValues(alpha: 0.4),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Text(
@@ -85,7 +85,7 @@ class CategorySection extends ConsumerWidget {
                 color: colorScheme.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: colorScheme.outline.withOpacity(0.15),
+                  color: colorScheme.outline.withValues(alpha: 0.15),
                 ),
               ),
               clipBehavior: Clip.antiAlias,
@@ -111,7 +111,7 @@ class CategorySection extends ConsumerWidget {
                       Divider(
                         height: 1,
                         indent: 64,
-                        color: colorScheme.outline.withOpacity(0.15),
+                        color: colorScheme.outline.withValues(alpha: 0.15),
                       ),
                   ],
                 ],

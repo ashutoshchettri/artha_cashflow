@@ -296,7 +296,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
         width: size,
         height: size,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => Icon(
+        errorBuilder: (_, _, _) => Icon(
           Icons.account_balance_outlined,
           size: size,
         ),

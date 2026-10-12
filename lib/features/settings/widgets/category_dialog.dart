@@ -176,7 +176,7 @@ class _CategoryDialogState extends ConsumerState<CategoryDialog> {
                     ),
                     filled: true,
                     fillColor: colorScheme.surfaceContainerHighest
-                        .withOpacity(0.3),
+                        .withValues(alpha: 0.3),
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
@@ -199,7 +199,7 @@ class _CategoryDialogState extends ConsumerState<CategoryDialog> {
                     ),
                     filled: true,
                     fillColor: colorScheme.surfaceContainerHighest
-                        .withOpacity(0.3),
+                        .withValues(alpha: 0.3),
                   ),
                 ),
                 const SizedBox(height: 24),

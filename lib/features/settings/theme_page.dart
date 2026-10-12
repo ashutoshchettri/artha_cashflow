@@ -25,7 +25,7 @@ class ThemePage extends ConsumerWidget {
     final selectedTheme = ref.watch(themeModeProvider).when(
       data: (mode) => mode,
       loading: () => ThemeMode.system,
-      error: (_, __) => ThemeMode.system,
+      error: (_, _) => ThemeMode.system,
     );
 
     Future<void> select(ThemeMode mode) async {

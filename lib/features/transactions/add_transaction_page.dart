@@ -180,7 +180,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
                     color: colorScheme.surfaceContainerHighest
-                        .withOpacity(0.4),
+                        .withValues(alpha: 0.4),
                   ),
                   child: const SizedBox(
                     width: 22,
@@ -188,11 +188,11 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
                 ),
-                error: (_, __) => Container(
+                error: (_, _) => Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
-                    color: colorScheme.errorContainer.withOpacity(0.4),
+                    color: colorScheme.errorContainer.withValues(alpha: 0.4),
                   ),
                   child: Text(
                     'Unable to load categories.',
@@ -231,7 +231,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
                   ),
                   filled: true,
                   fillColor:
-                      colorScheme.surfaceContainerHighest.withOpacity(0.3),
+                      colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
                 ),
               ),
 
@@ -278,7 +278,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
                   ),
                   filled: true,
                   fillColor:
-                      colorScheme.surfaceContainerHighest.withOpacity(0.3),
+                      colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
                 ),
               ),
 

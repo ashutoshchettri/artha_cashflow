@@ -57,7 +57,7 @@ class CategorySelectorField extends StatelessWidget {
           color: colorScheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: colorScheme.outline.withOpacity(0.3),
+            color: colorScheme.outline.withValues(alpha: 0.3),
             width: 1,
           ),
         ),
@@ -68,7 +68,7 @@ class CategorySelectorField extends StatelessWidget {
               height: 36,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: colorScheme.primary.withOpacity(0.08),
+                color: colorScheme.primary.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -99,7 +99,7 @@ class CategorySelectorField extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                       color: selectedCategory != null
                           ? colorScheme.onSurface
-                          : colorScheme.onSurfaceVariant.withOpacity(0.7),
+                          : colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                     ),
                   ),
                 ],
@@ -142,7 +142,7 @@ class CategoryPickerSheet extends StatelessWidget {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: colorScheme.onSurfaceVariant.withOpacity(0.3),
+                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.3),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -170,14 +170,14 @@ class CategoryPickerSheet extends StatelessWidget {
                 child: ListView.separated(
                   shrinkWrap: true,
                   itemCount: categories.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
                     final category = categories[index];
                     final isSelected = category.id == selectedCategoryId;
 
                     return Material(
                       color: isSelected
-                          ? colorScheme.primary.withOpacity(0.12)
+                          ? colorScheme.primary.withValues(alpha: 0.12)
                           : colorScheme.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(16),
                       child: InkWell(
@@ -197,7 +197,7 @@ class CategoryPickerSheet extends StatelessWidget {
                                 height: 40,
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
-                                  color: colorScheme.primary.withOpacity(0.08),
+                                  color: colorScheme.primary.withValues(alpha: 0.08),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Text(

@@ -161,7 +161,7 @@ class SettingsPage extends ConsumerWidget {
                       ThemeMode.system => 'System default',
                     },
                     loading: () => 'Loading...',
-                    error: (_, __) => 'System default',
+                    error: (_, _) => 'System default',
                   ),
                   ink: ink,
                   muted: muted,

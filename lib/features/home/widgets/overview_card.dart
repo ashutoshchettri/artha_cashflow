@@ -50,7 +50,7 @@ class OverviewCard extends StatelessWidget {
           income: null,
           net: null,
         ),
-        error: (_, __) => _buildContent(
+        error: (_, _) => _buildContent(
           context,
           expense: null,
           income: null,
