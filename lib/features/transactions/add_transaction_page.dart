@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import '../../providers/home_provider.dart';
 import '../../core/database/app_database.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/transaction_controller.dart';
@@ -83,6 +83,10 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
       await ref
           .read(transactionControllerProvider)
           .addTransaction(transaction);
+
+      // Refresh the home screen data.
+      ref.invalidate(homeOverviewProvider);
+      ref.invalidate(todayTransactionsProvider);
 
       if (!mounted) return;
 
