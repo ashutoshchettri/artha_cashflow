@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../providers/theme_provider.dart';
 import 'backup_actions.dart';
 import 'category_page.dart';
@@ -14,11 +15,11 @@ class SettingsPage extends ConsumerWidget {
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
+    final surface = isDark ? scheme.surface : AppColors.neutral;
     final card = isDark ? scheme.surfaceContainerHigh : Colors.white;
     final border = isDark
         ? scheme.outlineVariant.withValues(alpha: 0.4)
         : const Color(0xFFE2E8F0);
-
     final ink = scheme.onSurface;
     final muted = scheme.onSurfaceVariant;
     final primary = scheme.primary;
@@ -29,7 +30,7 @@ class SettingsPage extends ConsumerWidget {
     final navBarSpace = bottomInset + 58 + 20 + 24;
 
     return Scaffold(
-      backgroundColor: scheme.surface,
+      backgroundColor: surface,
       body: SafeArea(
         bottom: false,
         child: ListView(
@@ -42,6 +43,7 @@ class SettingsPage extends ConsumerWidget {
               card: card,
               border: border,
               primary: primary,
+              isDark: isDark,
               children: [
                 _SettingsTile(
                   icon: Icons.category_outlined,
@@ -67,6 +69,7 @@ class SettingsPage extends ConsumerWidget {
               card: card,
               border: border,
               primary: primary,
+              isDark: isDark,
               children: [
                 _SettingsTile(
                   icon: Icons.palette_outlined,
@@ -94,6 +97,7 @@ class SettingsPage extends ConsumerWidget {
               card: card,
               border: border,
               primary: primary,
+              isDark: isDark,
               children: [
                 _SettingsTile(
                   icon: Icons.file_upload_outlined,
@@ -123,6 +127,7 @@ class SettingsPage extends ConsumerWidget {
               card: card,
               border: border,
               primary: primary,
+              isDark: isDark,
               children: [
                 _SettingsTile(
                   icon: Icons.info_outline_rounded,
@@ -334,6 +339,7 @@ class _SettingsSection extends StatelessWidget {
   final Color card;
   final Color border;
   final Color primary;
+  final bool isDark;
 
   const _SettingsSection({
     required this.title,
@@ -341,12 +347,11 @@ class _SettingsSection extends StatelessWidget {
     required this.card,
     required this.border,
     required this.primary,
+    required this.isDark,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -364,7 +369,9 @@ class _SettingsSection extends StatelessWidget {
           decoration: BoxDecoration(
             color: card,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: border),
+            border: Border.all(
+              color: border.withValues(alpha: isDark ? 0.8 : 0.65),
+            ),
             boxShadow: isDark
                 ? null
                 : [

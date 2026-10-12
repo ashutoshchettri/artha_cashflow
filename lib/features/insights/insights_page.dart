@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../providers/category_provider.dart';
 import '../../../providers/insights_provider.dart';
 
@@ -36,15 +37,23 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
 
-    final surface = scheme.surface;
-    final card = scheme.surfaceContainerHigh;
-    final border = scheme.outlineVariant;
+    final surface = isDark ? scheme.surface : AppColors.neutral;
+    final card = isDark ? scheme.surfaceContainerHigh : Colors.white;
+    final sheetBg = isDark ? scheme.surfaceContainerHigh : Colors.white;
+    final tile = isDark ? scheme.surfaceContainerHighest : Colors.white;
+    final softTile = isDark
+        ? scheme.surfaceContainerHighest
+        : const Color(0xFFF1F5F9);
+    final border = isDark
+        ? scheme.outlineVariant.withValues(alpha: 0.4)
+        : const Color(0xFFE2E8F0);
     final ink = scheme.onSurface;
     final muted = scheme.onSurfaceVariant;
     final primary = scheme.primary;
     final error = scheme.error;
-    final track = scheme.surfaceContainerHighest;
+    final track = isDark ? Colors.white10 : const Color(0xFFF1F5F9);
 
     final month = _selectedMonth;
     final currentRange = _currentRange;
@@ -175,7 +184,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                       border: border,
                       ink: ink,
                       muted: muted,
-                      track: track,
+                      isDark: isDark,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -189,7 +198,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                       border: border,
                       ink: ink,
                       muted: muted,
-                      track: track,
+                      isDark: isDark,
                     ),
                   ),
                 ],
@@ -207,6 +216,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
               _ChartCard(
                 card: card,
                 border: border,
+                isDark: isDark,
                 child: Column(
                   children: [
                     SizedBox(
@@ -260,6 +270,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
               _ChartCard(
                 card: card,
                 border: border,
+                isDark: isDark,
                 child: chartEntries.isEmpty
                     ? _EmptyChart(
                   message: 'No categorized expenses this month.',
@@ -325,6 +336,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
               _ChartCard(
                 card: card,
                 border: border,
+                isDark: isDark,
                 child: Column(
                   children: [
                     _ComparisonRow(
@@ -443,7 +455,7 @@ class _SummaryCard extends StatelessWidget {
   final Color border;
   final Color ink;
   final Color muted;
-  final Color track;
+  final bool isDark;
 
   const _SummaryCard({
     required this.title,
@@ -454,26 +466,28 @@ class _SummaryCard extends StatelessWidget {
     required this.border,
     required this.ink,
     required this.muted,
-    required this.track,
+    required this.isDark,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: border),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: border.withValues(alpha: isDark ? 0.8 : 0.65),
+        ),
         boxShadow: isDark
             ? null
             : [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
+            color: color.withValues(alpha: 0.045),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -481,31 +495,42 @@ class _SummaryCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 38,
-            height: 38,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
-              color: color.withValues(alpha: isDark ? 0.20 : 0.12),
+              color: color.withValues(alpha: isDark ? 0.16 : 0.10),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: color, size: 20),
+            alignment: Alignment.center,
+            child: Icon(icon, size: 19, color: color),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 18),
           Text(
             title,
-            style: TextStyle(fontSize: 12, color: muted),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: muted,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 0.1,
+            ),
           ),
-          const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              _formatAmount(amount),
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.3,
-                color: ink,
-              ),
+          const SizedBox(height: 7),
+          Text(
+            _formatAmount(amount),
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: ink,
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.7,
+              height: 1.15,
+              fontFeatures: const [
+                FontFeature.tabularFigures(),
+              ],
             ),
           ),
         ],
@@ -555,23 +580,25 @@ class _ChartCard extends StatelessWidget {
   final Widget child;
   final Color card;
   final Color border;
+  final bool isDark;
 
   const _ChartCard({
     required this.child,
     required this.card,
     required this.border,
+    required this.isDark,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: border),
+        border: Border.all(
+          color: border.withValues(alpha: isDark ? 0.8 : 0.65),
+        ),
         boxShadow: isDark
             ? null
             : [
