@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../providers/theme_provider.dart';
+import 'app_lock_page.dart';
 import 'backup_actions.dart';
 import 'category_page.dart';
-import 'app_lock_page.dart';
+import 'theme_page.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -87,12 +89,22 @@ class SettingsPage extends ConsumerWidget {
                   muted: muted,
                   primary: primary,
                   isDark: isDark,
-                  onTap: () => _showThemeDialog(context),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const ThemePage(),
+                      ),
+                    );
+                  },
                 ),
                 _SettingsTile(
                   icon: Icons.fingerprint_rounded,
                   title: 'App Lock',
                   subtitle: 'Protect Artha with device authentication',
+                  ink: ink,
+                  muted: muted,
+                  primary: primary,
+                  isDark: isDark,
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
@@ -100,10 +112,6 @@ class SettingsPage extends ConsumerWidget {
                       ),
                     );
                   },
-                  ink: ink,
-                  muted: muted,
-                  primary: primary,
-                  isDark: isDark,
                 ),
               ],
             ),
@@ -179,172 +187,7 @@ class SettingsPage extends ConsumerWidget {
             color: ink,
           ),
         ),
-        const SizedBox(height: 5),
-        Text(
-          'Customize your Artha experience',
-          style: TextStyle(
-            fontSize: 13,
-            color: muted,
-          ),
-        ),
       ],
-    );
-  }
-
-  void _showThemeDialog(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (_) => const _ThemeDialog(),
-    );
-  }
-}
-
-class _ThemeDialog extends ConsumerWidget {
-  const _ThemeDialog();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final themeState = ref.watch(themeModeProvider);
-
-    final selectedTheme = themeState.when(
-      data: (mode) => mode,
-      loading: () => ThemeMode.system,
-      error: (_, __) => ThemeMode.system,
-    );
-
-    Future<void> select(ThemeMode mode) async {
-      await ref.read(themeModeProvider.notifier).setThemeMode(mode);
-
-      if (context.mounted) {
-        Navigator.of(context).pop();
-      }
-    }
-
-    return AlertDialog(
-      title: const Text(
-        'Theme',
-        style: TextStyle(fontWeight: FontWeight.w700),
-      ),
-      contentPadding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _ThemeOption(
-            icon: Icons.brightness_auto_rounded,
-            title: 'System',
-            subtitle: 'Follow your device settings',
-            value: ThemeMode.system,
-            groupValue: selectedTheme,
-            onChanged: select,
-          ),
-          _ThemeOption(
-            icon: Icons.light_mode_outlined,
-            title: 'Light',
-            subtitle: 'Always use light theme',
-            value: ThemeMode.light,
-            groupValue: selectedTheme,
-            onChanged: select,
-          ),
-          _ThemeOption(
-            icon: Icons.dark_mode_outlined,
-            title: 'Dark',
-            subtitle: 'Always use dark theme',
-            value: ThemeMode.dark,
-            groupValue: selectedTheme,
-            onChanged: select,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ThemeOption extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final ThemeMode value;
-  final ThemeMode groupValue;
-  final ValueChanged<ThemeMode> onChanged;
-
-  const _ThemeOption({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.value,
-    required this.groupValue,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isSelected = value == groupValue;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Material(
-      color: isSelected
-          ? scheme.primary.withValues(alpha: isDark ? 0.18 : 0.08)
-          : Colors.transparent,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: () => onChanged(value),
-        borderRadius: BorderRadius.circular(14),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 10,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: scheme.primary.withValues(
-                    alpha: isDark ? 0.20 : 0.12,
-                  ),
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Icon(
-                  icon,
-                  color: scheme.primary,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Radio<ThemeMode>(
-                value: value,
-                groupValue: groupValue,
-                activeColor: scheme.primary,
-                onChanged: (newValue) {
-                  if (newValue != null) onChanged(newValue);
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
