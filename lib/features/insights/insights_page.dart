@@ -182,7 +182,6 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                       icon: Icons.south_west_rounded,
                       color: primary,
                       card: card,
-                      border: border,
                       ink: ink,
                       muted: muted,
                       isDark: isDark,
@@ -196,7 +195,6 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                       icon: Icons.north_east_rounded,
                       color: error,
                       card: card,
-                      border: border,
                       ink: ink,
                       muted: muted,
                       isDark: isDark,
@@ -216,7 +214,6 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
               const SizedBox(height: 12),
               _ChartCard(
                 card: card,
-                border: border,
                 isDark: isDark,
                 child: Column(
                   children: [
@@ -270,7 +267,6 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
               const SizedBox(height: 12),
               _ChartCard(
                 card: card,
-                border: border,
                 isDark: isDark,
                 child: chartEntries.isEmpty
                     ? _EmptyChart(
@@ -336,7 +332,6 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
               const SizedBox(height: 12),
               _ChartCard(
                 card: card,
-                border: border,
                 isDark: isDark,
                 child: Column(
                   children: [
@@ -384,7 +379,6 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
       decoration: BoxDecoration(
         color: card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: border),
       ),
       child: Row(
         children: [
@@ -436,7 +430,6 @@ class _SummaryCard extends StatelessWidget {
   final IconData icon;
   final Color color;
   final Color card;
-  final Color border;
   final Color ink;
   final Color muted;
   final bool isDark;
@@ -447,7 +440,6 @@ class _SummaryCard extends StatelessWidget {
     required this.icon,
     required this.color,
     required this.card,
-    required this.border,
     required this.ink,
     required this.muted,
     required this.isDark,
@@ -462,9 +454,6 @@ class _SummaryCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: card,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: border.withValues(alpha: isDark ? 0.8 : 0.65),
-        ),
         boxShadow: isDark
             ? null
             : [
@@ -563,13 +552,11 @@ class _SectionHeading extends StatelessWidget {
 class _ChartCard extends StatelessWidget {
   final Widget child;
   final Color card;
-  final Color border;
   final bool isDark;
 
   const _ChartCard({
     required this.child,
     required this.card,
-    required this.border,
     required this.isDark,
   });
 
@@ -580,9 +567,6 @@ class _ChartCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: border.withValues(alpha: isDark ? 0.8 : 0.65),
-        ),
         boxShadow: isDark
             ? null
             : [

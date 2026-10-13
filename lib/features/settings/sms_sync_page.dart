@@ -124,7 +124,6 @@ class _SmsSyncPageState extends ConsumerState<SmsSyncPage> {
     final isDark = theme.brightness == Brightness.dark;
 
     final cardColor = scheme.surfaceContainerHigh;
-    final borderColor = scheme.outlineVariant.withValues(alpha: 0.45);
 
     return Scaffold(
       appBar: const AppAppBar(title: 'Bank SMS Sync'),
@@ -136,7 +135,6 @@ class _SmsSyncPageState extends ConsumerState<SmsSyncPage> {
             decoration: BoxDecoration(
               color: cardColor,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: borderColor),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -202,7 +200,6 @@ class _SmsSyncPageState extends ConsumerState<SmsSyncPage> {
             decoration: BoxDecoration(
               color: cardColor,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: borderColor),
             ),
             child: Material(
               // The card's DecoratedBox would paint over the tile's ink
@@ -237,7 +234,6 @@ class _SmsSyncPageState extends ConsumerState<SmsSyncPage> {
             decoration: BoxDecoration(
               color: cardColor,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: borderColor),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

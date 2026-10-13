@@ -101,9 +101,6 @@ class _AppLockPageState extends State<AppLockPage> {
 
     final surface = isDark ? scheme.surface : AppColors.neutral;
     final card = isDark ? scheme.surfaceContainerHigh : Colors.white;
-    final border = isDark
-        ? scheme.outlineVariant.withValues(alpha: 0.4)
-        : const Color(0xFFE2E8F0);
     final ink = scheme.onSurface;
     final muted = scheme.onSurfaceVariant;
     final primary = scheme.primary;
@@ -118,7 +115,6 @@ class _AppLockPageState extends State<AppLockPage> {
           children: [
             _HeroCard(
               card: card,
-              border: border,
               primary: primary,
               ink: ink,
               muted: muted,
@@ -133,7 +129,6 @@ class _AppLockPageState extends State<AppLockPage> {
                 loading: _loading,
                 saving: _saving,
                 card: card,
-                border: border,
                 primary: primary,
                 ink: ink,
                 muted: muted,
@@ -219,7 +214,6 @@ class _AppLockPageState extends State<AppLockPage> {
 
 class _HeroCard extends StatelessWidget {
   final Color card;
-  final Color border;
   final Color primary;
   final Color ink;
   final Color muted;
@@ -227,7 +221,6 @@ class _HeroCard extends StatelessWidget {
 
   const _HeroCard({
     required this.card,
-    required this.border,
     required this.primary,
     required this.ink,
     required this.muted,
@@ -241,9 +234,6 @@ class _HeroCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: card,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: border.withValues(alpha: isDark ? 0.8 : 0.65),
-        ),
         boxShadow: isDark
             ? null
             : [
@@ -302,7 +292,6 @@ class _ToggleCard extends StatelessWidget {
   final bool loading;
   final bool saving;
   final Color card;
-  final Color border;
   final Color primary;
   final Color ink;
   final Color muted;
@@ -314,7 +303,6 @@ class _ToggleCard extends StatelessWidget {
     required this.loading,
     required this.saving,
     required this.card,
-    required this.border,
     required this.primary,
     required this.ink,
     required this.muted,
@@ -336,9 +324,6 @@ class _ToggleCard extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(18, 14, 14, 14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: border.withValues(alpha: isDark ? 0.8 : 0.65),
-            ),
             boxShadow: isDark
                 ? null
                 : [

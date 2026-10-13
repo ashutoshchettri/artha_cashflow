@@ -233,9 +233,6 @@ class _PermissionPageState extends State<PermissionPage>
 
     final surface = isDark ? scheme.surface : AppColors.neutral;
     final card = isDark ? scheme.surfaceContainerHigh : Colors.white;
-    final border = isDark
-        ? scheme.outlineVariant.withValues(alpha: 0.4)
-        : const Color(0xFFE2E8F0);
     final ink = scheme.onSurface;
     final muted = scheme.onSurfaceVariant;
     final primary = scheme.primary;
@@ -254,7 +251,6 @@ class _PermissionPageState extends State<PermissionPage>
             children: [
               _HeroCard(
                 card: card,
-                border: border,
                 primary: primary,
                 ink: ink,
                 muted: muted,
@@ -265,9 +261,6 @@ class _PermissionPageState extends State<PermissionPage>
                 decoration: BoxDecoration(
                   color: card,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: border.withValues(alpha: isDark ? 0.8 : 0.65),
-                  ),
                   boxShadow: isDark
                       ? null
                       : [
@@ -293,11 +286,10 @@ class _PermissionPageState extends State<PermissionPage>
                         onTap: () => _handleTap(_entries[i]),
                       ),
                       if (i != _entries.length - 1)
-                        Divider(
+                        const Divider(
                           height: 1,
                           thickness: 1,
                           indent: 74,
-                          color: border,
                         ),
                     ],
                   ],
@@ -339,9 +331,6 @@ class _PermissionPageState extends State<PermissionPage>
                 label: const Text('Open system settings'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: primary,
-                  side: BorderSide(
-                    color: border.withValues(alpha: isDark ? 0.8 : 1),
-                  ),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -401,7 +390,6 @@ class _PermissionPageState extends State<PermissionPage>
 
 class _HeroCard extends StatelessWidget {
   final Color card;
-  final Color border;
   final Color primary;
   final Color ink;
   final Color muted;
@@ -409,7 +397,6 @@ class _HeroCard extends StatelessWidget {
 
   const _HeroCard({
     required this.card,
-    required this.border,
     required this.primary,
     required this.ink,
     required this.muted,
@@ -423,9 +410,6 @@ class _HeroCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: card,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: border.withValues(alpha: isDark ? 0.8 : 0.65),
-        ),
         boxShadow: isDark
             ? null
             : [

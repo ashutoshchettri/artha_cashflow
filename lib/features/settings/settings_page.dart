@@ -27,9 +27,6 @@ class SettingsPage extends ConsumerWidget {
 
     final surface = isDark ? scheme.surface : AppColors.neutral;
     final card = isDark ? scheme.surfaceContainerHigh : Colors.white;
-    final border = isDark
-        ? scheme.outlineVariant.withValues(alpha: 0.4)
-        : const Color(0xFFE2E8F0);
     final ink = scheme.onSurface;
     final muted = scheme.onSurfaceVariant;
     final primary = scheme.primary;
@@ -52,7 +49,6 @@ class SettingsPage extends ConsumerWidget {
             _SettingsSection(
               title: 'Manage',
               card: card,
-              border: border,
               primary: primary,
               isDark: isDark,
               children: [
@@ -78,7 +74,6 @@ class SettingsPage extends ConsumerWidget {
             _SettingsSection(
               title: 'Messages and Accounts',
               card: card,
-              border: border,
               primary: primary,
               isDark: isDark,
               children: [
@@ -152,7 +147,6 @@ class SettingsPage extends ConsumerWidget {
             _SettingsSection(
               title: 'Preferences',
               card: card,
-              border: border,
               primary: primary,
               isDark: isDark,
               children: [
@@ -222,7 +216,6 @@ class SettingsPage extends ConsumerWidget {
             _SettingsSection(
               title: 'Data & Backup',
               card: card,
-              border: border,
               primary: primary,
               isDark: isDark,
               children: [
@@ -252,7 +245,6 @@ class SettingsPage extends ConsumerWidget {
             _SettingsSection(
               title: 'App',
               card: card,
-              border: border,
               primary: primary,
               isDark: isDark,
               children: [
@@ -286,7 +278,6 @@ class _SettingsSection extends StatelessWidget {
   final String title;
   final List<Widget> children;
   final Color card;
-  final Color border;
   final Color primary;
   final bool isDark;
 
@@ -294,7 +285,6 @@ class _SettingsSection extends StatelessWidget {
     required this.title,
     required this.children,
     required this.card,
-    required this.border,
     required this.primary,
     required this.isDark,
   });
@@ -318,9 +308,6 @@ class _SettingsSection extends StatelessWidget {
           decoration: BoxDecoration(
             color: card,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: border.withValues(alpha: isDark ? 0.8 : 0.65),
-            ),
             boxShadow: isDark
                 ? null
                 : [
@@ -337,12 +324,7 @@ class _SettingsSection extends StatelessWidget {
               for (int i = 0; i < children.length; i++) ...[
                 children[i],
                 if (i != children.length - 1)
-                  Divider(
-                    height: 1,
-                    thickness: 1,
-                    indent: 74,
-                    color: border,
-                  ),
+                  const Divider(height: 1, indent: 74),
               ],
             ],
           ),

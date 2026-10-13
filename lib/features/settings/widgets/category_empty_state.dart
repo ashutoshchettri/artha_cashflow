@@ -19,9 +19,6 @@ class CategoryEmptyState extends StatelessWidget {
         decoration: BoxDecoration(
           color: colorScheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: colorScheme.outline.withValues(alpha: 0.15),
-          ),
         ),
         child: Column(
           children: [

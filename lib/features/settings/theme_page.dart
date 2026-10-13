@@ -16,9 +16,6 @@ class ThemePage extends ConsumerWidget {
 
     final surface = isDark ? scheme.surface : AppColors.neutral;
     final card = isDark ? scheme.surfaceContainerHigh : Colors.white;
-    final border = isDark
-        ? scheme.outlineVariant.withValues(alpha: 0.4)
-        : const Color(0xFFE2E8F0);
     final ink = scheme.onSurface;
     final muted = scheme.onSurfaceVariant;
     final primary = scheme.primary;
@@ -79,7 +76,6 @@ class ThemePage extends ConsumerWidget {
             ),
             _Card(
               card: card,
-              border: border,
               isDark: isDark,
               child: Column(
                 children: [
@@ -127,7 +123,6 @@ class ThemePage extends ConsumerWidget {
             _SectionLabel(title: 'Background palette', color: primary),
             _Card(
               card: card,
-              border: border,
               isDark: isDark,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
@@ -168,7 +163,6 @@ class ThemePage extends ConsumerWidget {
             _SectionLabel(title: 'Accent colour', color: primary),
             _Card(
               card: card,
-              border: border,
               isDark: isDark,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
@@ -199,7 +193,7 @@ class ThemePage extends ConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: 18),
-                    Divider(height: 1, color: border),
+                    const Divider(height: 1),
                     const SizedBox(height: 6),
                     Material(
                       color: Colors.transparent,
@@ -295,13 +289,11 @@ class _SectionLabel extends StatelessWidget {
 class _Card extends StatelessWidget {
   final Widget child;
   final Color card;
-  final Color border;
   final bool isDark;
 
   const _Card({
     required this.child,
     required this.card,
-    required this.border,
     required this.isDark,
   });
 
@@ -311,9 +303,6 @@ class _Card extends StatelessWidget {
       decoration: BoxDecoration(
         color: card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: border.withValues(alpha: isDark ? 0.8 : 0.65),
-        ),
         boxShadow: isDark
             ? null
             : [
@@ -613,11 +602,10 @@ class _TileDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Divider(
+    return const Divider(
       height: 1,
       thickness: 1,
       indent: 74,
-      color: color,
     );
   }
 }

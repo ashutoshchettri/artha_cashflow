@@ -305,7 +305,6 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
                           color: scheme.surfaceContainerHigh,
-                          border: Border.all(color: border),
                           borderRadius: BorderRadius.circular(15),
                         ),
                         child: Row(

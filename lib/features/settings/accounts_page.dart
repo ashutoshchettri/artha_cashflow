@@ -507,18 +507,12 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
       bool isDark,
       ) {
     final scheme = Theme.of(context).colorScheme;
-    final border = isDark
-        ? scheme.outlineVariant.withValues(alpha: 0.4)
-        : const Color(0xFFE2E8F0);
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: isDark ? scheme.surfaceContainerHigh : Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: border.withValues(alpha: isDark ? 0.8 : 0.65),
-        ),
         boxShadow: isDark
             ? null
             : [
@@ -580,9 +574,6 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
         required bool isDark,
       }) {
     final scheme = Theme.of(context).colorScheme;
-    final border = isDark
-        ? scheme.outlineVariant.withValues(alpha: 0.4)
-        : const Color(0xFFE2E8F0);
 
     final providerId = provider.id as int;
     final selectedSourceId = _assignments[providerId] ?? _unassigned;
@@ -608,9 +599,6 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: border.withValues(alpha: isDark ? 0.8 : 0.65),
-            ),
             boxShadow: isDark
                 ? null
                 : [
@@ -747,18 +735,12 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
   Widget _buildNoAccountsState(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final border = isDark
-        ? scheme.outlineVariant.withValues(alpha: 0.4)
-        : const Color(0xFFE2E8F0);
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
       decoration: BoxDecoration(
         color: isDark ? scheme.surfaceContainerHigh : Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: border.withValues(alpha: isDark ? 0.8 : 0.65),
-        ),
         boxShadow: isDark
             ? null
             : [
@@ -816,18 +798,12 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
   Widget _buildEmptyProvidersState(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final border = isDark
-        ? scheme.outlineVariant.withValues(alpha: 0.4)
-        : const Color(0xFFE2E8F0);
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: isDark ? scheme.surfaceContainerHigh : Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: border.withValues(alpha: isDark ? 0.8 : 0.65),
-        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1097,10 +1073,6 @@ class _LinkOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final border = isDark
-        ? scheme.outlineVariant.withValues(alpha: 0.4)
-        : const Color(0xFFE2E8F0);
-
     return Material(
       color: isSelected
           ? scheme.primary.withValues(alpha: isDark ? 0.15 : 0.08)
@@ -1116,7 +1088,7 @@ class _LinkOption extends StatelessWidget {
             border: Border.all(
               color: isSelected
                   ? scheme.primary.withValues(alpha: 0.5)
-                  : border,
+                  : scheme.outlineVariant.withValues(alpha: 0.3),
               width: 1,
             ),
           ),
@@ -1552,9 +1524,6 @@ class _TypeSelector extends StatelessWidget {
     return Row(
       children: options.map((option) {
         final isSelected = value == option.$1;
-        final border = isDark
-            ? scheme.outlineVariant.withValues(alpha: 0.4)
-            : const Color(0xFFE2E8F0);
 
         return Expanded(
           child: Padding(
@@ -1576,7 +1545,7 @@ class _TypeSelector extends StatelessWidget {
                     border: Border.all(
                       color: isSelected
                           ? scheme.primary.withValues(alpha: 0.5)
-                          : border,
+                          : scheme.outlineVariant.withValues(alpha: 0.3),
                     ),
                   ),
                   child: Column(
@@ -1628,10 +1597,6 @@ class _AppPickerTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final border = isDark
-        ? scheme.outlineVariant.withValues(alpha: 0.4)
-        : const Color(0xFFE2E8F0);
-
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(14),
@@ -1642,7 +1607,11 @@ class _AppPickerTile extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: border),
+            border: Border.all(
+              color: isDark
+                  ? scheme.outlineVariant.withValues(alpha: 0.4)
+                  : const Color(0xFFE2E8F0),
+            ),
           ),
           child: Row(
             children: [
@@ -1653,31 +1622,27 @@ class _AppPickerTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      app?.name ?? 'Choose an installed app',
+                      app?.name ?? 'Choose app',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
                         color: scheme.onSurface,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     Text(
-                      app?.packageName ?? 'Select a bank or wallet app',
+                      app?.packageName ?? 'No app selected',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ),
-              ),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: scheme.onSurfaceVariant,
               ),
             ],
           ),

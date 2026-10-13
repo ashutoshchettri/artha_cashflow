@@ -16,9 +16,6 @@ class FontPage extends ConsumerWidget {
 
     final surface = isDark ? scheme.surface : AppColors.neutral;
     final card = isDark ? scheme.surfaceContainerHigh : Colors.white;
-    final border = isDark
-        ? scheme.outlineVariant.withValues(alpha: 0.4)
-        : const Color(0xFFE2E8F0);
     final ink = scheme.onSurface;
     final muted = scheme.onSurfaceVariant;
     final primary = scheme.primary;
@@ -45,7 +42,6 @@ class FontPage extends ConsumerWidget {
             _SectionLabel(title: 'Font family', color: primary),
             _Card(
               card: card,
-              border: border,
               isDark: isDark,
               child: Column(
                 children: [
@@ -54,7 +50,7 @@ class FontPage extends ConsumerWidget {
                       icon: _fontIcon(font),
                       title: font.label,
                       subtitle: font == AppFont.systemDefault
-                          ? 'Use the device’s default system font'
+                          ? 'Use the device\'s default system font'
                           : 'Bundled font applied across the whole app',
                       selected: selectedFont == font,
                       ink: ink,
@@ -98,13 +94,11 @@ class _SectionLabel extends StatelessWidget {
 class _Card extends StatelessWidget {
   final Widget child;
   final Color card;
-  final Color border;
   final bool isDark;
 
   const _Card({
     required this.child,
     required this.card,
-    required this.border,
     required this.isDark,
   });
 
@@ -114,9 +108,6 @@ class _Card extends StatelessWidget {
       decoration: BoxDecoration(
         color: card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: border.withValues(alpha: isDark ? 0.8 : 0.65),
-        ),
         boxShadow: isDark
             ? null
             : [

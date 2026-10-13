@@ -162,7 +162,6 @@ class _WalletNotificationsPageState
     final scheme = theme.colorScheme;
 
     final cardColor = scheme.surfaceContainerHigh;
-    final borderColor = scheme.outlineVariant.withValues(alpha: 0.45);
 
     return Scaffold(
       appBar: const AppAppBar(title: 'Wallet notifications'),
@@ -171,7 +170,6 @@ class _WalletNotificationsPageState
         children: [
           _card(
             cardColor: cardColor,
-            borderColor: borderColor,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -237,7 +235,6 @@ class _WalletNotificationsPageState
           if (defaultTargetPlatform == TargetPlatform.android)
             _card(
               cardColor: cardColor,
-              borderColor: borderColor,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -296,7 +293,6 @@ class _WalletNotificationsPageState
           const SizedBox(height: 20),
           _card(
             cardColor: cardColor,
-            borderColor: borderColor,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -369,7 +365,6 @@ class _WalletNotificationsPageState
 
   Widget _card({
     required Color cardColor,
-    required Color borderColor,
     required Widget child,
   }) {
     return Container(
@@ -377,7 +372,6 @@ class _WalletNotificationsPageState
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor),
       ),
       child: child,
     );

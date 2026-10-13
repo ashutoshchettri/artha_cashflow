@@ -84,9 +84,6 @@ class CategorySection extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: colorScheme.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: colorScheme.outline.withValues(alpha: 0.15),
-                ),
               ),
               clipBehavior: Clip.antiAlias,
               child: Column(
@@ -111,7 +108,6 @@ class CategorySection extends ConsumerWidget {
                       Divider(
                         height: 1,
                         indent: 64,
-                        color: colorScheme.outline.withValues(alpha: 0.15),
                       ),
                   ],
                 ],

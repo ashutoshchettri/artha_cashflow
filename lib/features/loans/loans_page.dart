@@ -38,9 +38,6 @@ class _LoansPageState extends ConsumerState<LoansPage> {
     final surface = isDark ? scheme.surface : AppColors.neutral;
     final card = isDark ? scheme.surfaceContainerHigh : Colors.white;
     final sheetBg = isDark ? scheme.surfaceContainerHigh : Colors.white;
-    final border = isDark
-        ? scheme.outlineVariant.withValues(alpha: 0.4)
-        : const Color(0xFFE2E8F0);
     final ink = scheme.onSurface;
     final muted = scheme.onSurfaceVariant;
     final primary = scheme.primary;
@@ -73,7 +70,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
             children: [
               const SizedBox(height: 8),
               overviewAsync.when(
-                loading: () => _SummarySkeleton(card: card, border: border),
+                loading: () => _SummarySkeleton(card: card),
                 error: (_, _) => const SizedBox.shrink(),
                 data: (summary) => Row(
                   children: [
@@ -84,7 +81,6 @@ class _LoansPageState extends ConsumerState<LoansPage> {
                         icon: Icons.savings_outlined,
                         color: primary,
                         card: card,
-                        border: border,
                         ink: ink,
                         muted: muted,
                       ),
@@ -97,7 +93,6 @@ class _LoansPageState extends ConsumerState<LoansPage> {
                         icon: Icons.account_balance_wallet_outlined,
                         color: secondary,
                         card: card,
-                        border: border,
                         ink: ink,
                         muted: muted,
                       ),
@@ -108,7 +103,6 @@ class _LoansPageState extends ConsumerState<LoansPage> {
               const SizedBox(height: 24),
               _filterRow(
                 card: card,
-                border: border,
                 muted: muted,
                 primary: primary,
               ),
@@ -123,7 +117,6 @@ class _LoansPageState extends ConsumerState<LoansPage> {
                 error: (e, _) => _errorState(
                   'Could not load loans: $e',
                   card: card,
-                  border: border,
                   muted: muted,
                 ),
                 data: (loans) {
@@ -135,7 +128,6 @@ class _LoansPageState extends ConsumerState<LoansPage> {
                   if (filtered.isEmpty) {
                     return _emptyState(
                       card: card,
-                      border: border,
                       ink: ink,
                       muted: muted,
                       primary: primary,
@@ -149,7 +141,6 @@ class _LoansPageState extends ConsumerState<LoansPage> {
                       child: _loanCard(
                         loan,
                         card: card,
-                        border: border,
                         ink: ink,
                         muted: muted,
                         primary: primary,
@@ -189,20 +180,16 @@ class _LoansPageState extends ConsumerState<LoansPage> {
 
   Widget _filterRow({
     required Color card,
-    required Color border,
     required Color muted,
     required Color primary,
   }) {
     return Row(
       children: [
-        _filterChip('All', 'all',
-            card: card, border: border, muted: muted, primary: primary),
+        _filterChip('All', 'all', card: card, muted: muted, primary: primary),
         const SizedBox(width: 8),
-        _filterChip('Lent', 'lent',
-            card: card, border: border, muted: muted, primary: primary),
+        _filterChip('Lent', 'lent', card: card, muted: muted, primary: primary),
         const SizedBox(width: 8),
-        _filterChip('Borrowed', 'borrowed',
-            card: card, border: border, muted: muted, primary: primary),
+        _filterChip('Borrowed', 'borrowed', card: card, muted: muted, primary: primary),
       ],
     );
   }
@@ -211,7 +198,6 @@ class _LoansPageState extends ConsumerState<LoansPage> {
       String label,
       String value, {
         required Color card,
-        required Color border,
         required Color muted,
         required Color primary,
       }) {
@@ -225,9 +211,6 @@ class _LoansPageState extends ConsumerState<LoansPage> {
         decoration: BoxDecoration(
           color: selected ? primary : card,
           borderRadius: BorderRadius.circular(100),
-          border: Border.all(
-            color: selected ? primary : border,
-          ),
         ),
         child: Text(
           label,
@@ -243,7 +226,6 @@ class _LoansPageState extends ConsumerState<LoansPage> {
 
   Widget _emptyState({
     required Color card,
-    required Color border,
     required Color ink,
     required Color muted,
     required Color primary,
@@ -253,7 +235,6 @@ class _LoansPageState extends ConsumerState<LoansPage> {
       decoration: BoxDecoration(
         color: card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: border),
       ),
       child: Column(
         children: [
@@ -294,7 +275,6 @@ class _LoansPageState extends ConsumerState<LoansPage> {
   Widget _errorState(
       String message, {
         required Color card,
-        required Color border,
         required Color muted,
       }) {
     return Container(
@@ -302,7 +282,6 @@ class _LoansPageState extends ConsumerState<LoansPage> {
       decoration: BoxDecoration(
         color: card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: border),
       ),
       child: Row(
         children: [
@@ -322,7 +301,6 @@ class _LoansPageState extends ConsumerState<LoansPage> {
   Widget _loanCard(
       Loan loan, {
         required Color card,
-        required Color border,
         required Color ink,
         required Color muted,
         required Color primary,
@@ -366,7 +344,6 @@ class _LoansPageState extends ConsumerState<LoansPage> {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: border),
             boxShadow: isDark
                 ? null
                 : [
@@ -511,7 +488,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
               ),
               if (loan.note?.isNotEmpty == true) ...[
                 const SizedBox(height: 14),
-                Divider(height: 1, color: border),
+                const Divider(height: 1),
                 const SizedBox(height: 12),
                 Text(
                   loan.note!,
@@ -579,9 +556,6 @@ class _LoansPageState extends ConsumerState<LoansPage> {
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
     final sheetBg = isDark ? scheme.surfaceContainerHigh : Colors.white;
-    final border = isDark
-        ? scheme.outlineVariant.withValues(alpha: 0.4)
-        : const Color(0xFFE2E8F0);
     final ink = scheme.onSurface;
     final primary = scheme.primary;
 
@@ -607,17 +581,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: border,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 8),
                   Text(
                     'Add loan',
                     style: TextStyle(
@@ -790,7 +754,6 @@ class _SummaryCard extends StatelessWidget {
   final IconData icon;
   final Color color;
   final Color card;
-  final Color border;
   final Color ink;
   final Color muted;
 
@@ -800,7 +763,6 @@ class _SummaryCard extends StatelessWidget {
     required this.icon,
     required this.color,
     required this.card,
-    required this.border,
     required this.ink,
     required this.muted,
   });
@@ -815,9 +777,6 @@ class _SummaryCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: card,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: border.withValues(alpha: isDark ? 0.8 : 0.65),
-        ),
         boxShadow: isDark
             ? null
             : [
@@ -886,9 +845,8 @@ class _SummaryCard extends StatelessWidget {
 
 class _SummarySkeleton extends StatelessWidget {
   final Color card;
-  final Color border;
 
-  const _SummarySkeleton({required this.card, required this.border});
+  const _SummarySkeleton({required this.card});
 
   @override
   Widget build(BuildContext context) {
@@ -900,7 +858,6 @@ class _SummarySkeleton extends StatelessWidget {
             decoration: BoxDecoration(
               color: card,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: border),
             ),
           ),
         ),
@@ -911,7 +868,6 @@ class _SummarySkeleton extends StatelessWidget {
             decoration: BoxDecoration(
               color: card,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: border),
             ),
           ),
         ),

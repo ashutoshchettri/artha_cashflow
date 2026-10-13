@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -72,9 +71,6 @@ class _AboutPageState extends State<AboutPage> {
 
     final background = isDark ? scheme.surface : AppColors.neutral;
     final cardColor = isDark ? scheme.surfaceContainerLow : Colors.white;
-    final borderColor = scheme.outlineVariant.withValues(
-      alpha: isDark ? 0.45 : 0.55,
-    );
     final muted = scheme.onSurfaceVariant;
 
     return Scaffold(
@@ -124,9 +120,6 @@ class _AboutPageState extends State<AboutPage> {
                     decoration: BoxDecoration(
                       color: scheme.primary.withValues(alpha: 0.09),
                       borderRadius: BorderRadius.circular(30),
-                      border: Border.all(
-                        color: scheme.primary.withValues(alpha: 0.15),
-                      ),
                     ),
                     child: Text(
                       'VERSION $_version',
@@ -151,7 +144,15 @@ class _AboutPageState extends State<AboutPage> {
               decoration: BoxDecoration(
                 color: cardColor,
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: borderColor),
+                boxShadow: isDark
+                    ? null
+                    : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,7 +190,15 @@ class _AboutPageState extends State<AboutPage> {
               decoration: BoxDecoration(
                 color: cardColor,
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: borderColor),
+                boxShadow: isDark
+                    ? null
+                    : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -245,7 +254,15 @@ class _AboutPageState extends State<AboutPage> {
               decoration: BoxDecoration(
                 color: cardColor,
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: borderColor),
+                boxShadow: isDark
+                    ? null
+                    : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
               child: Column(
                 children: [
@@ -289,10 +306,7 @@ class _AboutPageState extends State<AboutPage> {
                     ],
                   ),
                   const SizedBox(height: 18),
-                  Divider(
-                    height: 1,
-                    color: borderColor,
-                  ),
+                  const Divider(height: 1),
                   const SizedBox(height: 4),
                   _DeveloperLink(
                     icon: Icons.code_rounded,
