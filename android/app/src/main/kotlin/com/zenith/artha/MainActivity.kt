@@ -41,6 +41,9 @@ class MainActivity : FlutterFragmentActivity() {
                             WalletNotificationQueue.enabledPackages(this).toList(),
                         )
 
+                    "getWalletNotificationStatus" ->
+                        result.success(WalletNotificationQueue.status(this))
+
                     "setEnabledWalletPackages" ->
                         result.success(setEnabledWalletPackages(call.arguments))
 

@@ -29,9 +29,27 @@ class ThemePage extends ConsumerWidget {
       error: (_, _) => ThemeMode.system,
     );
 
-    Future<void> select(ThemeMode mode) async {
+    final accentColor =
+        ref.watch(accentColorProvider).value ?? AppColors.primary;
+    final isPreset = AppColors.accentPresets.contains(accentColor);
+
+    Future<void> selectThemeMode(ThemeMode mode) async {
       if (mode == selectedTheme) return;
       await ref.read(themeModeProvider.notifier).setThemeMode(mode);
+    }
+
+    Future<void> selectAccent(Color color) =>
+        ref.read(accentColorProvider.notifier).setAccentColor(color);
+
+    Future<void> openCustomPicker() async {
+      final picked = await showDialog<Color>(
+        context: context,
+        builder: (_) => _CustomColorDialog(initial: accentColor),
+      );
+
+      if (picked != null) {
+        await selectAccent(picked);
+      }
     }
 
     return Scaffold(
@@ -42,24 +60,14 @@ class ThemePage extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
-            Container(
-              decoration: BoxDecoration(
-                color: card,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: border.withValues(alpha: isDark ? 0.8 : 0.65),
-                ),
-                boxShadow: isDark
-                    ? null
-                    : [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
-                    blurRadius: 14,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              clipBehavior: Clip.antiAlias,
+            _SectionLabel(
+              title: 'Appearance',
+              color: primary,
+            ),
+            _Card(
+              card: card,
+              border: border,
+              isDark: isDark,
               child: Column(
                 children: [
                   _ThemeOptionTile(
@@ -71,14 +79,9 @@ class ThemePage extends ConsumerWidget {
                     muted: muted,
                     primary: primary,
                     isDark: isDark,
-                    onTap: () => select(ThemeMode.system),
+                    onTap: () => selectThemeMode(ThemeMode.system),
                   ),
-                  Divider(
-                    height: 1,
-                    thickness: 1,
-                    indent: 74,
-                    color: border,
-                  ),
+                  Divider(height: 1, thickness: 1, indent: 74, color: border),
                   _ThemeOptionTile(
                     icon: Icons.light_mode_outlined,
                     title: 'Light',
@@ -88,14 +91,9 @@ class ThemePage extends ConsumerWidget {
                     muted: muted,
                     primary: primary,
                     isDark: isDark,
-                    onTap: () => select(ThemeMode.light),
+                    onTap: () => selectThemeMode(ThemeMode.light),
                   ),
-                  Divider(
-                    height: 1,
-                    thickness: 1,
-                    indent: 74,
-                    color: border,
-                  ),
+                  Divider(height: 1, thickness: 1, indent: 74, color: border),
                   _ThemeOptionTile(
                     icon: Icons.dark_mode_outlined,
                     title: 'Dark',
@@ -105,12 +103,234 @@ class ThemePage extends ConsumerWidget {
                     muted: muted,
                     primary: primary,
                     isDark: isDark,
-                    onTap: () => select(ThemeMode.dark),
+                    onTap: () => selectThemeMode(ThemeMode.dark),
                   ),
                 ],
               ),
             ),
+
+            const SizedBox(height: 24),
+            _SectionLabel(title: 'Accent colour', color: primary),
+            _Card(
+              card: card,
+              border: border,
+              isDark: isDark,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Pick a colour for buttons, highlights and charts. '
+                      'The whole app updates instantly.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.4,
+                        color: muted,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 14,
+                      runSpacing: 14,
+                      children: [
+                        for (final color in AppColors.accentPresets)
+                          _ColorSwatch(
+                            key: ValueKey('accent-${color.toARGB32()}'),
+                            color: color,
+                            selected: accentColor == color,
+                            onTap: () => selectAccent(color),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    Divider(height: 1, color: border),
+                    const SizedBox(height: 6),
+                    Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: openCustomPicker,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 30,
+                                height: 30,
+                                decoration: BoxDecoration(
+                                  color: accentColor,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.black
+                                        .withValues(alpha: 0.08),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Custom colour',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: ink,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      isPreset
+                                          ? 'Choose your own colour'
+                                          : 'Using #${_toHex(accentColor)}',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: muted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Icon(
+                                Icons.tune_rounded,
+                                color: primary,
+                                size: 20,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  final String title;
+  final Color color;
+
+  const _SectionLabel({required this.title, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 10),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
+
+class _Card extends StatelessWidget {
+  final Widget child;
+  final Color card;
+  final Color border;
+  final bool isDark;
+
+  const _Card({
+    required this.child,
+    required this.card,
+    required this.border,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: border.withValues(alpha: isDark ? 0.8 : 0.65),
+        ),
+        boxShadow: isDark
+            ? null
+            : [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    );
+  }
+}
+
+/// A circular colour chip with a check mark when selected.
+class _ColorSwatch extends StatelessWidget {
+  final Color color;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  const _ColorSwatch({
+    super.key,
+    required this.color,
+    required this.selected,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final checkColor = color.computeLuminance() > 0.5
+        ? Colors.black
+        : Colors.white;
+    const size = 40.0;
+
+    return Semantics(
+      button: onTap != null,
+      selected: selected,
+      label: 'Accent colour',
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          width: size + (selected ? 8 : 0),
+          height: size + (selected ? 8 : 0),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: selected ? scheme.onSurface : Colors.transparent,
+              width: 2,
+            ),
+          ),
+          child: Center(
+            child: Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                color: color,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.black.withValues(alpha: 0.08),
+                ),
+              ),
+              child: selected
+                  ? Icon(Icons.check_rounded, size: size * 0.5, color: checkColor)
+                  : null,
+            ),
+          ),
         ),
       ),
     );
@@ -243,4 +463,212 @@ class _SelectionIndicator extends StatelessWidget {
           : null,
     );
   }
+}
+
+/// A simple HSV picker with a hex field, so the user can dial in any colour.
+class _CustomColorDialog extends StatefulWidget {
+  final Color initial;
+
+  const _CustomColorDialog({required this.initial});
+
+  @override
+  State<_CustomColorDialog> createState() => _CustomColorDialogState();
+}
+
+class _CustomColorDialogState extends State<_CustomColorDialog> {
+  late HSVColor _hsv;
+  late final TextEditingController _hexController;
+  String? _hexError;
+
+  @override
+  void initState() {
+    super.initState();
+    _hsv = HSVColor.fromColor(widget.initial);
+    _hexController = TextEditingController(text: _toHex(_hsv.toColor()));
+  }
+
+  @override
+  void dispose() {
+    _hexController.dispose();
+    super.dispose();
+  }
+
+  Color get _color => _hsv.toColor();
+
+  void _updateHsv(HSVColor value) {
+    setState(() {
+      _hsv = value;
+      _hexError = null;
+      _hexController.text = _toHex(value.toColor());
+    });
+  }
+
+  void _applyHex(String input) {
+    final parsed = _parseHex(input);
+
+    if (parsed == null) {
+      setState(() => _hexError = 'Use a hex value like 1A73E8.');
+      return;
+    }
+
+    _updateHsv(HSVColor.fromColor(parsed));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return AlertDialog(
+      title: const Text('Custom colour'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 84,
+                height: 84,
+                decoration: BoxDecoration(
+                  color: _color,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: scheme.outlineVariant,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  '#${_toHex(_color)}',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: _color.computeLuminance() > 0.5
+                        ? Colors.black
+                        : Colors.white,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            _Slider(
+              label: 'Hue',
+              value: _hsv.hue,
+              max: 360,
+              color: _color,
+              onChanged: (v) => _updateHsv(_hsv.withHue(v)),
+            ),
+            _Slider(
+              label: 'Saturation',
+              value: _hsv.saturation,
+              max: 1,
+              color: _color,
+              onChanged: (v) => _updateHsv(_hsv.withSaturation(v)),
+            ),
+            _Slider(
+              label: 'Brightness',
+              value: _hsv.value,
+              max: 1,
+              color: _color,
+              onChanged: (v) => _updateHsv(_hsv.withValue(v)),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _hexController,
+              textCapitalization: TextCapitalization.characters,
+              decoration: InputDecoration(
+                labelText: 'Hex',
+                prefixText: '# ',
+                border: const OutlineInputBorder(),
+                errorText: _hexError,
+              ),
+              onSubmitted: _applyHex,
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_color),
+          child: const Text('Apply'),
+        ),
+      ],
+    );
+  }
+}
+
+class _Slider extends StatelessWidget {
+  final String label;
+  final double value;
+  final double max;
+  final Color color;
+  final ValueChanged<double> onChanged;
+
+  const _Slider({
+    required this.label,
+    required this.value,
+    required this.max,
+    required this.color,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 82,
+          child: Text(
+            label,
+            style: const TextStyle(fontSize: 12),
+          ),
+        ),
+        Expanded(
+          child: Slider(
+            value: value.clamp(0, max).toDouble(),
+            max: max,
+            activeColor: color,
+            onChanged: onChanged,
+          ),
+        ),
+        SizedBox(
+          width: 40,
+          child: Text(
+            max > 1 ? value.round().toString() : value.toStringAsFixed(2),
+            textAlign: TextAlign.end,
+            style: const TextStyle(fontSize: 12),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+String _toHex(Color color) {
+  final argb = color.toARGB32();
+  return argb.toRadixString(16).padLeft(8, '0').substring(2).toUpperCase();
+}
+
+Color? _parseHex(String input) {
+  var value = input.trim().replaceFirst('#', '').replaceAll(' ', '');
+
+  if (value.isEmpty) return null;
+
+  if (value.length == 3) {
+    value = value.split('').map((c) => '$c$c').join();
+  }
+
+  if (value.length == 6) {
+    value = 'FF$value';
+  }
+
+  if (value.length != 8) return null;
+
+  final parsed = int.tryParse(value, radix: 16);
+
+  return parsed == null ? null : Color(parsed);
 }

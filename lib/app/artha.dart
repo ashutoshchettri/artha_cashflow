@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,6 +22,14 @@ class ArthaApp extends ConsumerStatefulWidget {
 
 class _ArthaAppState extends ConsumerState<ArthaApp>
     with WidgetsBindingObserver {
+  /// How often the pending wallet-notification queue is drained while the app
+  /// is in the foreground. The Android listener queues notifications with no
+  /// way to call into Dart, so a notification that arrives while the user is
+  /// inside the app would otherwise sit unimported until the next resume.
+  static const _foregroundSyncInterval = Duration(seconds: 15);
+
+  Timer? _foregroundSyncTimer;
+
   @override
   void initState() {
     super.initState();
@@ -33,19 +43,41 @@ class _ArthaAppState extends ConsumerState<ArthaApp>
           .refreshTransactionProviders();
     };
 
-    _ingestWalletNotifications();
+    _ingestWalletNotifications(refreshWhenIdle: true);
+    _startForegroundSync();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _ingestWalletNotifications();
+      _startForegroundSync();
+      _ingestWalletNotifications(refreshWhenIdle: true);
+    } else if (state == AppLifecycleState.paused) {
+      _stopForegroundSync();
     }
+  }
+
+  void _startForegroundSync() {
+    if (_foregroundSyncTimer != null) return;
+
+    _foregroundSyncTimer = Timer.periodic(_foregroundSyncInterval, (_) {
+      _ingestWalletNotifications();
+    });
+  }
+
+  void _stopForegroundSync() {
+    _foregroundSyncTimer?.cancel();
+    _foregroundSyncTimer = null;
   }
 
   /// Records any wallet notifications the Android listener queued while the
   /// app was closed or in the background, then refreshes the UI.
-  Future<void> _ingestWalletNotifications() async {
+  ///
+  /// [refreshWhenIdle] also refreshes when nothing was imported; used on
+  /// launch/resume where a background SMS import may have landed. The
+  /// foreground poll passes `false` so an empty 15-second tick does not
+  /// rebuild every transaction provider.
+  Future<void> _ingestWalletNotifications({bool refreshWhenIdle = false}) async {
     var imported = 0;
 
     try {
@@ -64,7 +96,7 @@ class _ArthaAppState extends ConsumerState<ArthaApp>
     // Re-running every transaction query is wasteful when nothing changed. The
     // only other background writer is the SMS handler, and it only runs while
     // automatic sync is enabled.
-    if (imported > 0 || await _automaticSmsSyncEnabled()) {
+    if (imported > 0 || (refreshWhenIdle && await _automaticSmsSyncEnabled())) {
       if (!mounted) return;
 
       ref.read(transactionControllerProvider).refreshTransactionProviders();
@@ -85,6 +117,7 @@ class _ArthaAppState extends ConsumerState<ArthaApp>
 
   @override
   void dispose() {
+    _stopForegroundSync();
     WidgetsBinding.instance.removeObserver(this);
     SmsSyncService.onTransactionImported = null;
     super.dispose();
@@ -93,12 +126,14 @@ class _ArthaAppState extends ConsumerState<ArthaApp>
   @override
   Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
+    final accentColor =
+        ref.watch(accentColorProvider).value ?? AppColors.primary;
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Artha',
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
+      theme: AppTheme.lightTheme(seed: accentColor),
+      darkTheme: AppTheme.darkTheme(seed: accentColor),
       themeMode: themeMode.when(
         data: (mode) => mode,
         loading: () => ThemeMode.system,

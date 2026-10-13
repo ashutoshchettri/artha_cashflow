@@ -221,7 +221,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
           ? null
           : 'app://${result.app!.packageName}';
 
-      await ref.read(financialSourceDaoProvider).insertSource(
+      final sourceId = await ref.read(financialSourceDaoProvider).insertSource(
         FinancialSourcesCompanion.insert(
           name: result.name,
           type: result.type,
@@ -230,6 +230,18 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
           updatedAt: now,
         ),
       );
+
+      // Link wallet notifications that were imported before this app was
+      // attached to an account, so they show up immediately instead of staying
+      // hidden forever. Mirrors the SMS sender relink below.
+      if (logoPath != null) {
+        final packageName = logoPath.substring('app://'.length);
+
+        await ref.read(transactionDaoProvider).linkNotificationTransactionsForPackage(
+          packageName: packageName,
+          financialSourceId: sourceId,
+        );
+      }
 
       if (!mounted) return;
 

@@ -112,7 +112,8 @@ void main() {
       );
     }
 
-    test('records a wallet notification as a hidden transaction', () async {
+    test('auto-creates a wallet account so the transaction is visible',
+        () async {
       final result = await WalletNotificationService.instance.record(
         [_payload(text: 'Rs. 500.00 has been debited.')],
         database: db,
@@ -120,12 +121,41 @@ void main() {
 
       expect(result.imported, 1);
 
-      // Unlinked notifications stay out of lists and totals.
-      expect(await db.transactionDao.getAllTransactions(), isEmpty);
+      // Without an account the row would be hidden from every list and total,
+      // so the account is created together with the first notification.
+      final source = await db.financialSourceDao.getSourceByLogoPath(
+        'app://com.f1soft.esewa',
+      );
+      expect(source, isNotNull);
+      expect(source!.type, 'wallet');
+      expect(source.name, 'eSewa');
 
-      final all = await db.select(db.transactions).get();
-      expect(all.length, 1);
-      expect(all.single.source, 'notification');
+      final list = await db.transactionDao.getAllTransactions();
+      expect(list.length, 1);
+      expect(list.single.financialSourceId, source.id);
+
+      // Later notifications reuse the same account instead of duplicating it.
+      await WalletNotificationService.instance.record(
+        [_payload(text: 'Rs. 250.00 has been debited at Coffee House.')],
+        database: db,
+      );
+
+      expect((await db.financialSourceDao.getAllSources()).length, 1);
+      expect((await db.transactionDao.getAllTransactions()).length, 2);
+    });
+
+    test('reports notifications it could not recognize', () async {
+      final result = await WalletNotificationService.instance.record(
+        [_payload(text: 'Your eSewa login was successful.')],
+        database: db,
+      );
+
+      expect(result.imported, 0);
+      expect(result.skipped, 1);
+      expect(result.unrecognized, hasLength(1));
+      expect(result.unrecognized.single, contains('login'));
+
+      expect(await db.select(db.transactions).get(), isEmpty);
     });
 
     test('links a notification to the wallet account when it exists',
@@ -140,6 +170,9 @@ void main() {
       final list = await db.transactionDao.getAllTransactions();
       expect(list.length, 1);
       expect(list.single.financialSourceId, sourceId);
+
+      // No second, auto-created account for the same app.
+      expect((await db.financialSourceDao.getAllSources()).length, 1);
     });
 
     test('does not record the same notification twice', () async {
@@ -220,10 +253,21 @@ void main() {
 
     test('relinks earlier notifications once a wallet account is created',
         () async {
-      // Recorded before the wallet was linked to an account.
-      await WalletNotificationService.instance.record(
-        [_payload(text: 'Rs. 500.00 has been debited.')],
-        database: db,
+      // A notification imported while no account existed yet (e.g. recorded
+      // by an older build) is stored unlinked, so it stays out of lists.
+      final now = DateTime(2026, 10, 1);
+      await db.transactionDao.insertTransaction(
+        TransactionsCompanion.insert(
+          type: 'expense',
+          amountMinor: 50000,
+          transactionDate: now,
+          source: const Value('notification'),
+          sourceReference:
+              const Value('notification:com.f1soft.esewa:deadbeef'),
+          rawMessage: const Value('Rs. 500.00 has been debited.'),
+          createdAt: now,
+          updatedAt: now,
+        ),
       );
 
       expect(await db.transactionDao.getAllTransactions(), isEmpty);

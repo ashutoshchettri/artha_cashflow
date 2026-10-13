@@ -17,6 +17,14 @@ import org.json.JSONObject
  */
 class WalletNotificationListenerService : NotificationListenerService() {
 
+    override fun onListenerConnected() {
+        isConnected = true
+    }
+
+    override fun onListenerDisconnected() {
+        isConnected = false
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         val packageName = sbn?.packageName ?: return
 
@@ -48,7 +56,18 @@ class WalletNotificationListenerService : NotificationListenerService() {
         WalletNotificationQueue.enqueue(this, entry)
     }
 
-    private companion object {
-        const val TAG = "ArthaNotifications"
+    companion object {
+        private const val TAG = "ArthaNotifications"
+
+        /**
+         * Whether the system has bound this listener in the current process.
+         *
+         * Exposed through the status channel so the app can tell the user when
+         * notifications are not reaching Artha at all, instead of showing an
+         * import that silently does nothing.
+         */
+        @Volatile
+        var isConnected = false
+            private set
     }
 }

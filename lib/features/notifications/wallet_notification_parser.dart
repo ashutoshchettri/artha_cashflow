@@ -76,7 +76,7 @@ class WalletNotificationParser {
     String? bigText,
     required DateTime postedAt,
   }) {
-    final body = _composeBody(title: title, text: text, bigText: bigText);
+    final body = composeBody(title: title, text: text, bigText: bigText);
     if (body.isEmpty) return null;
 
     final lower = body.toLowerCase();
@@ -115,7 +115,12 @@ class WalletNotificationParser {
     );
   }
 
-  static String _composeBody({
+  /// The text a notification is parsed from: the expanded big text when the
+  /// app provides one, otherwise the title and text joined.
+  ///
+  /// Public so the import pipeline can show *why* a notification was not
+  /// recognized as a transaction.
+  static String composeBody({
     String? title,
     String? text,
     String? bigText,

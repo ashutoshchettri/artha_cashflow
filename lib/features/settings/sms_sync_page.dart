@@ -204,24 +204,29 @@ class _SmsSyncPageState extends ConsumerState<SmsSyncPage> {
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: borderColor),
             ),
-            child: SwitchListTile.adaptive(
-              value: _automaticSync,
-              onChanged: _loading || !Platform.isAndroid
-                  ? null
-                  : _toggleAutomaticSync,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 18,
-                vertical: 8,
-              ),
-              title: const Text(
-                'Automatic sync',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              subtitle: const Padding(
-                padding: EdgeInsets.only(top: 5),
-                child: Text(
-                  'Import supported incoming bank messages automatically. '
-                      'Off by default.',
+            child: Material(
+              // The card's DecoratedBox would paint over the tile's ink
+              // splash, so give the tile its own Material.
+              type: MaterialType.transparency,
+              child: SwitchListTile.adaptive(
+                value: _automaticSync,
+                onChanged: _loading || !Platform.isAndroid
+                    ? null
+                    : _toggleAutomaticSync,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 8,
+                ),
+                title: const Text(
+                  'Automatic sync',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: const Padding(
+                  padding: EdgeInsets.only(top: 5),
+                  child: Text(
+                    'Import supported incoming bank messages automatically. '
+                        'Off by default.',
+                  ),
                 ),
               ),
             ),

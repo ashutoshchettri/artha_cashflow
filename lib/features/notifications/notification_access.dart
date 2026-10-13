@@ -2,6 +2,28 @@ import 'package:flutter/services.dart';
 
 import 'wallet_catalog.dart';
 
+/// Live status of the Android notification listener, for diagnostics.
+class WalletListenerStatus {
+  /// Whether the system has bound Artha's listener in this process.
+  final bool connected;
+
+  /// When the listener last queued a wallet notification, if ever.
+  final DateTime? lastQueuedAt;
+
+  /// How many wallet notifications the listener has ever queued.
+  final int queuedTotal;
+
+  /// How many queued notifications are still waiting to be imported.
+  final int pending;
+
+  const WalletListenerStatus({
+    required this.connected,
+    required this.lastQueuedAt,
+    required this.queuedTotal,
+    required this.pending,
+  });
+}
+
 /// Bridges to the Android layer for notification access.
 ///
 /// Artha only *reads* notifications (to record expenses and income from wallet
@@ -105,6 +127,31 @@ class NotificationAccess {
       ].where((p) => p.packageName.isNotEmpty).toList();
     } catch (_) {
       return const [];
+    }
+  }
+
+  /// Reads the listener diagnostics, or `null` when the platform does not
+  /// report them (tests, non-Android platforms, older native build).
+  static Future<WalletListenerStatus?> listenerStatus() async {
+    try {
+      final raw = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+        'getWalletNotificationStatus',
+      );
+
+      if (raw == null) return null;
+
+      final lastQueuedAt = raw['lastQueuedAt'];
+
+      return WalletListenerStatus(
+        connected: raw['connected'] == true,
+        lastQueuedAt: lastQueuedAt is int && lastQueuedAt > 0
+            ? DateTime.fromMillisecondsSinceEpoch(lastQueuedAt)
+            : null,
+        queuedTotal: (raw['queuedTotal'] as num?)?.toInt() ?? 0,
+        pending: (raw['pending'] as num?)?.toInt() ?? 0,
+      );
+    } catch (_) {
+      return null;
     }
   }
 }

@@ -23,6 +23,8 @@ object WalletNotificationQueue {
     private const val PREFS = "artha_wallet_notifications"
     private const val KEY_PENDING = "pending"
     private const val KEY_ENABLED = "enabled_packages"
+    private const val KEY_LAST_QUEUED_AT = "last_queued_at"
+    private const val KEY_QUEUED_TOTAL = "queued_total"
 
     /** Keeps the on-disk queue bounded if the app is never opened. */
     private const val MAX_PENDING = 200
@@ -62,7 +64,33 @@ object WalletNotificationQueue {
         // calling thread. `commit()` would block — and fsync — the notification
         // callback for every message, which burns CPU and battery under a burst
         // of notifications.
-        store.edit().putString(KEY_PENDING, pending.toString()).apply()
+        store.edit()
+            .putString(KEY_PENDING, pending.toString())
+            .putLong(KEY_LAST_QUEUED_AT, System.currentTimeMillis())
+            .putInt(KEY_QUEUED_TOTAL, store.getInt(KEY_QUEUED_TOTAL, 0) + 1)
+            .apply()
+    }
+
+    /**
+     * Diagnostic counters for the app's wallet-notifications page: whether the
+     * listener is bound, when it last saw a wallet notification, and how many
+     * are waiting to be imported.
+     */
+    @Synchronized
+    fun status(context: Context): Map<String, Any?> {
+        val store = prefs(context)
+        val pending = try {
+            JSONArray(store.getString(KEY_PENDING, "[]") ?: "[]").length()
+        } catch (e: Exception) {
+            0
+        }
+
+        return mapOf(
+            "connected" to WalletNotificationListenerService.isConnected,
+            "lastQueuedAt" to store.getLong(KEY_LAST_QUEUED_AT, 0L),
+            "queuedTotal" to store.getInt(KEY_QUEUED_TOTAL, 0),
+            "pending" to pending,
+        )
     }
 
     /** Returns every queued notification and clears the queue atomically. */
@@ -113,7 +141,11 @@ object WalletNotificationQueue {
 
         val saved = prefs(context).getStringSet(KEY_ENABLED, null)
 
-        val resolved = if (saved.isNullOrEmpty()) {
+        // Only an *absent* preference falls back to the full catalog. A set
+        // the user saved as empty means "read nothing" and must be honoured,
+        // otherwise turning every wallet off would silently turn them all back
+        // on.
+        val resolved = if (saved == null) {
             WalletCatalog.SUPPORTED.keys.toSet()
         } else {
             saved.toSet()

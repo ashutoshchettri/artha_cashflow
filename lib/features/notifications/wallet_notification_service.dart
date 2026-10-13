@@ -13,10 +13,16 @@ class WalletNotificationSyncResult {
   final int skipped;
   final int transfers;
 
+  /// Bodies of notifications that were read but could not be recognized as a
+  /// transaction (no amount, or ambiguous debit/credit wording). Shown to the
+  /// user so an unimported notification never fails silently.
+  final List<String> unrecognized;
+
   const WalletNotificationSyncResult({
     required this.imported,
     required this.skipped,
     required this.transfers,
+    this.unrecognized = const [],
   });
 
   static const empty = WalletNotificationSyncResult(
@@ -31,9 +37,20 @@ class _Outcome {
   final bool inserted;
   final bool transfer;
 
-  const _Outcome({required this.inserted, required this.transfer});
+  /// The notification body when it was read but not recognized as a
+  /// transaction; `null` otherwise.
+  final String? unrecognized;
+
+  const _Outcome({
+    required this.inserted,
+    required this.transfer,
+    this.unrecognized,
+  });
 
   static const skipped = _Outcome(inserted: false, transfer: false);
+
+  static _Outcome notRecognized(String body) =>
+      _Outcome(inserted: false, transfer: false, unrecognized: body);
 }
 
 /// Reads queued wallet notifications and records them as transactions.
@@ -80,6 +97,7 @@ class WalletNotificationService {
       var imported = 0;
       var skipped = 0;
       var transfers = 0;
+      final unrecognized = <String>[];
 
       for (final payload in pending) {
         try {
@@ -92,6 +110,11 @@ class WalletNotificationService {
           }
 
           if (outcome.transfer) transfers++;
+
+          final body = outcome.unrecognized;
+          if (body != null && unrecognized.length < 3) {
+            unrecognized.add(body);
+          }
         } catch (_) {
           // A single malformed notification must not abort the whole drain.
           skipped++;
@@ -102,6 +125,7 @@ class WalletNotificationService {
         imported: imported,
         skipped: skipped,
         transfers: transfers,
+        unrecognized: unrecognized,
       );
     } finally {
       if (database == null) {
@@ -123,11 +147,17 @@ class WalletNotificationService {
       postedAt: payload.postedAt,
     );
 
-    if (parsed == null) return _Outcome.skipped;
+    if (parsed == null) {
+      return _Outcome.notRecognized(
+        WalletNotificationParser.composeBody(
+          title: payload.title,
+          text: payload.text,
+          bigText: payload.bigText,
+        ),
+      );
+    }
 
-    final source = await db.financialSourceDao.getSourceByLogoPath(
-      'app://${parsed.packageName}',
-    );
+    final source = await _sourceFor(db, payload, parsed);
 
     final now = DateTime.now();
 
@@ -135,7 +165,7 @@ class WalletNotificationService {
       type: parsed.type,
       amountMinor: parsed.amountMinor,
       transactionDate: parsed.transactionDate,
-      financialSourceId: Value(source?.id),
+      financialSourceId: Value(source.id),
       merchant: Value(parsed.merchant),
       source: const Value('notification'),
       sourceReference: Value(parsed.sourceReference),
@@ -159,6 +189,60 @@ class WalletNotificationService {
     );
 
     return _Outcome(inserted: true, transfer: transfer);
+  }
+
+  /// The account a notification's transactions belong to.
+  ///
+  /// Wallet notifications arrive from an app package, not from an account the
+  /// user set up, so the account is auto-created the first time a notification
+  /// from that wallet is recorded. Without this the transaction would be
+  /// stored with no account and stay hidden from every list and total, which
+  /// reads to the user as "the import did nothing".
+  Future<FinancialSource> _sourceFor(
+    AppDatabase db,
+    WalletNotificationPayload payload,
+    ParsedWalletNotification parsed,
+  ) async {
+    final logoPath = 'app://${parsed.packageName}';
+
+    final existing = await db.financialSourceDao.getSourceByLogoPath(logoPath);
+    if (existing != null) return existing;
+
+    final now = DateTime.now();
+
+    final id = await db.financialSourceDao.insertSource(
+      FinancialSourcesCompanion.insert(
+        name: _walletDisplayName(payload, parsed),
+        type: 'wallet',
+        logoPath: Value(logoPath),
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+
+    final created = await db.financialSourceDao.getSourceById(id);
+
+    if (created == null) {
+      throw StateError('Wallet account for $logoPath was not created.');
+    }
+
+    return created;
+  }
+
+  /// Display name for an auto-created wallet account: the name the Android
+  /// layer reported, then the built-in catalog, then the raw package name.
+  String _walletDisplayName(
+    WalletNotificationPayload payload,
+    ParsedWalletNotification parsed,
+  ) {
+    final reported = payload.walletName?.trim() ?? '';
+    if (reported.isNotEmpty) return reported;
+
+    for (final wallet in WalletCatalog.fallback) {
+      if (wallet.packageName == parsed.packageName) return wallet.name;
+    }
+
+    return parsed.packageName;
   }
 
   /// Pairs a wallet credit with its matching bank debit as an internal
