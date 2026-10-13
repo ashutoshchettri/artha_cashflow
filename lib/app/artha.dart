@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../providers/database_provider.dart';
+import '../providers/font_provider.dart';
 import '../providers/theme_provider.dart';
 import '../providers/transaction_controller.dart';
 import '../core/theme/app_theme.dart';
@@ -142,14 +143,20 @@ class _ArthaAppState extends ConsumerState<ArthaApp>
         ref.watch(accentColorProvider).value ?? AppColors.primary;
     final backgroundPalette =
         ref.watch(backgroundPaletteProvider).value ?? BackgroundPalette.system;
+    final font =
+        ref.watch(fontProvider).value ?? AppFont.custom;
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Artha',
-      theme: AppTheme.lightTheme(seed: accentColor),
+      theme: AppTheme.lightTheme(
+        seed: accentColor,
+        font: font,
+      ),
       darkTheme: AppTheme.darkTheme(
         seed: accentColor,
         backgroundPalette: backgroundPalette,
+        font: font,
       ),
       themeMode: themeMode.when(
         data: (mode) => mode,

@@ -1,7 +1,103 @@
 import 'package:flutter/material.dart';
 
+// ignore: constant_identifier_names, camel_case_types
+// Font family names are proper nouns and intentionally not camelCased.
+enum AppFont {
+  /// The device's default system font — no bundled font is applied.
+  // ignore: constant_identifier_names
+  systemDefault,
+
+  /// The app's default bundled sans-serif.
+  // ignore: constant_identifier_names
+  custom,
+
+  /// Humanist sans with a warm, readable personality.
+  // ignore: constant_identifier_names
+  Marope,
+
+  /// Compact, geometric sans often used in display settings.
+  // ignore: constant_identifier_names
+  FFCocon,
+
+  /// Clean, neutral sans used across Google products.
+  // ignore: constant_identifier_names
+  GoogleSans,
+
+  /// Rounded variant of Google Sans for a softer feel.
+  // ignore: constant_identifier_names
+  GoogleSansRounded,
+
+  /// Geometric sans with a classic, balanced look.
+  // ignore: constant_identifier_names
+  Montserrat,
+
+  /// Modern, friendly sans with a slightly condensed proportion.
+  // ignore: constant_identifier_names
+  PlusJakartaSans,
+
+  /// Geometric sans with a contemporary, clean feel.
+  // ignore: constant_identifier_names
+  Poppins,
+
+  /// Monospaced geometric sans with a technical look.
+  // ignore: constant_identifier_names
+  SpaceGrotesk,
+
+  /// Humanist sans designed for screen readability.
+  // ignore: constant_identifier_names
+  WorkSans,
+}
+
+extension AppFontX on AppFont {
+  /// The font family string used in [ThemeData.fontFamily].
+  /// For the system default, an empty string keeps the platform default.
+  String get family => switch (this) {
+        AppFont.systemDefault => '',
+        AppFont.custom => 'Custom',
+        AppFont.Marope => 'Marope',
+        AppFont.FFCocon => 'FFCocon',
+        AppFont.GoogleSans => 'GoogleSans',
+        AppFont.GoogleSansRounded => 'GoogleSansRounded',
+        AppFont.Montserrat => 'Montserrat',
+        AppFont.PlusJakartaSans => 'PlusJakartaSans',
+        AppFont.Poppins => 'Poppins',
+        AppFont.SpaceGrotesk => 'SpaceGrotesk',
+        AppFont.WorkSans => 'WorkSans',
+      };
+
+  /// Human-readable label shown in the Settings picker.
+  String get label => switch (this) {
+        AppFont.systemDefault => 'System default',
+        AppFont.custom => 'Custom',
+        AppFont.Marope => 'Marope',
+        AppFont.FFCocon => 'FFCocon',
+        AppFont.GoogleSans => 'Google Sans',
+        AppFont.GoogleSansRounded => 'Google Sans Rounded',
+        AppFont.Montserrat => 'Montserrat',
+        AppFont.PlusJakartaSans => 'Plus Jakarta Sans',
+        AppFont.Poppins => 'Poppins',
+        AppFont.SpaceGrotesk => 'Space Grotesk',
+        AppFont.WorkSans => 'Work Sans',
+      };
+
+  /// Persisted string key for this font.
+  String get key => name;
+
+  /// Parses a persisted font key; unknown values fall back to the app
+  /// default bundled font.
+  static AppFont fromString(String? value) {
+    if (value == null) return AppFont.custom;
+
+    return AppFont.values.firstWhere(
+      (f) => f.name == value,
+      orElse: () => AppFont.custom,
+    );
+  }
+}
+
 /// Bundled app font. Registered under this family in pubspec.yaml and applied
-/// to every text style through [AppTheme].
+/// to every text style through [AppTheme] when the user has not switched to
+/// the system default.
 const String appFontFamily = 'Custom';
 
 class AppColors {
@@ -237,39 +333,53 @@ class AppTheme {
   static Color _onPrimary(Color seed) =>
       seed.computeLuminance() > 0.18 ? Colors.black : Colors.white;
 
-  static ThemeData lightTheme({Color seed = AppColors.primary}) {
+  /// Builds a light theme using [seed] for the accent and [font] for the
+  /// text font family. When [font] is [AppFont.systemDefault] the platform's
+  /// default font is used; otherwise the chosen bundled font is applied.
+  static ThemeData lightTheme({
+    Color seed = AppColors.primary,
+    AppFont font = AppFont.custom,
+  }) {
     final scheme = lightColorScheme(seed);
+
+    final fontFamily = font.family;
 
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.neutral,
-      fontFamily: appFontFamily,
+      fontFamily: fontFamily,
     );
 
     return base.copyWith(
       textTheme: base.textTheme.apply(
-        fontFamily: appFontFamily,
+        fontFamily: fontFamily,
         bodyColor: AppColors.inkLight,
         displayColor: AppColors.inkLight,
       ),
-      appBarTheme: _appBarTheme(AppColors.neutral, scheme),
+      appBarTheme: _appBarTheme(AppColors.neutral, scheme, fontFamily),
     );
   }
 
+  /// Builds a dark theme using [seed] for the accent, [backgroundPalette] for
+  /// the dark surface tiers, and [font] for the text font family. When [font]
+  /// is [AppFont.systemDefault] the platform's default font is used.
   static ThemeData darkTheme({
     Color seed = AppColors.primary,
     BackgroundPalette backgroundPalette = BackgroundPalette.system,
+    AppFont font = AppFont.custom,
   }) {
     final surfaces = backgroundPalette.darkSurfaces;
     final scheme = darkColorScheme(seed, surfaces);
+
+    final fontFamily = font.family;
 
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: surfaces[0],
       canvasColor: surfaces[0],
-      fontFamily: appFontFamily,
+      fontFamily: fontFamily,
     );
 
     return base.copyWith(
@@ -280,20 +390,24 @@ class AppTheme {
         backgroundColor: surfaces[3],
         surfaceTintColor: Colors.transparent,
       ),
-      appBarTheme: _appBarTheme(surfaces[0], scheme),
+      appBarTheme: _appBarTheme(surfaces[0], scheme, fontFamily),
       dividerTheme: DividerThemeData(
         color: backgroundPalette.outline().withValues(alpha: 0.6),
         thickness: 1,
       ),
       textTheme: base.textTheme.apply(
-        fontFamily: appFontFamily,
+        fontFamily: fontFamily,
         bodyColor: AppColors.inkDark,
         displayColor: AppColors.inkDark,
       ),
     );
   }
 
-  static AppBarTheme _appBarTheme(Color background, ColorScheme scheme) {
+  static AppBarTheme _appBarTheme(
+    Color background,
+    ColorScheme scheme,
+    String fontFamily,
+  ) {
     return AppBarTheme(
       backgroundColor: background,
       surfaceTintColor: Colors.transparent,
@@ -302,7 +416,7 @@ class AppTheme {
       iconTheme: IconThemeData(color: scheme.onSurface),
       actionsIconTheme: IconThemeData(color: scheme.onSurface),
       titleTextStyle: TextStyle(
-        fontFamily: appFontFamily,
+        fontFamily: fontFamily,
         fontSize: 20,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.3,

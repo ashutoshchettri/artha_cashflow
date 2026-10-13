@@ -78,11 +78,39 @@ flutter:
   assets:
     - assets/images/app_icon.png
 
-  # Bundled app font, used everywhere via AppTheme.
+  # Bundled app fonts. Each family is registered under its own name and
+  # switched at runtime through the font provider in Settings.
   fonts:
-    - family: Custom
+    - family: Marope
       fonts:
-        - asset: assets/fonts/custom.ttf
+        - asset: assets/fonts/Marope.ttf
+    - family: FFCocon
+      fonts:
+        - asset: assets/fonts/FFCocon.ttf
+    - family: GoogleSans
+      fonts:
+        - asset: assets/fonts/GoogleSans.ttf
+    - family: GoogleSansRounded
+      fonts:
+        - asset: assets/fonts/GoogleSansRounded.ttf
+    - family: Montserrat
+      fonts:
+        - asset: assets/fonts/Montserrat.ttf
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans.ttf
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins.ttf
+    - family: SpaceGrotesk
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk.ttf
+    - family: WorkSans
+      fonts:
+        - asset: assets/fonts/WorkSans.ttf
+    - family: SystemDefault
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -6,10 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_app_bar.dart';
+import '../../providers/font_provider.dart';
 import '../../providers/theme_provider.dart';
 import 'app_lock_page.dart';
 import 'backup_actions.dart';
 import 'category_page.dart';
+import 'font_page.dart';
 import 'permission_page.dart';
 import 'theme_page.dart';
 import 'wallet_notifications_page.dart';
@@ -174,6 +176,26 @@ class SettingsPage extends ConsumerWidget {
                     Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => const ThemePage(),
+                      ),
+                    );
+                  },
+                ),
+                _SettingsTile(
+                  icon: Icons.text_fields_rounded,
+                  title: 'Font',
+                  subtitle: ref.watch(fontProvider).when(
+                    data: (font) => font.label,
+                    loading: () => 'System default',
+                    error: (_, _) => 'System default',
+                  ),
+                  ink: ink,
+                  muted: muted,
+                  primary: primary,
+                  isDark: isDark,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const FontPage(),
                       ),
                     );
                   },
