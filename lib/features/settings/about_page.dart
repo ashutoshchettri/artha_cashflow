@@ -1,25 +1,64 @@
 
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_app_bar.dart';
 
-class AboutPage extends StatelessWidget {
+class AboutPage extends StatefulWidget {
   const AboutPage({super.key});
 
-  static const String _version = '1.0.0';
+  @override
+  State<AboutPage> createState() => _AboutPageState();
+}
 
+class _AboutPageState extends State<AboutPage> {
   static const String _developerName = 'Ashutosh Chettri';
   static const String _githubUrl = 'https://github.com/ashutoshchettri/';
   static const String _websiteUrl = 'https://aashutoshkc.com.np/';
+
+  String _version = '...';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAppVersion();
+  }
+
+  Future<void> _loadAppVersion() async {
+    try {
+      final packageInfo = await PackageInfo.fromPlatform();
+
+      if (!mounted) return;
+
+      setState(() {
+        _version = packageInfo.version;
+      });
+    } catch (e) {
+      debugPrint('Could not load app version: $e');
+
+      if (!mounted) return;
+
+      setState(() {
+        _version = 'Unknown';
+      });
+    }
+  }
 
   Future<void> _openUrl(String url) async {
     final uri = Uri.tryParse(url);
     if (uri == null || !uri.hasScheme || !uri.hasAuthority) return;
 
     try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+
+      if (!launched) {
+        debugPrint('Could not open URL: $url');
+      }
     } catch (e) {
       debugPrint('Could not open URL: $e');
     }
@@ -292,20 +331,25 @@ class _DeveloperLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, color: scheme.primary, size: 22),
+      leading: Icon(
+        icon,
+        color: scheme.primary,
+        size: 22,
+      ),
       title: Text(
         label,
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+        style: theme.textTheme.bodyMedium?.copyWith(
           fontWeight: FontWeight.w600,
         ),
       ),
       subtitle: Text(
         subtitle,
-        style: Theme.of(context).textTheme.bodySmall,
+        style: theme.textTheme.bodySmall,
       ),
       trailing: Icon(
         Icons.open_in_new_rounded,
