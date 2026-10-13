@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
   static const primary = Color(0xFF0F766E);
@@ -13,6 +12,13 @@ class AppColors {
   static const amoledSurfaceHigh = Color(0xFF141414);
   static const amoledSurfaceHighest = Color(0xFF1C1C1C);
   static const amoledOutline = Color(0xFF2A2A2A);
+
+  // Text colours. `ink` is for primary content, `muted` for secondary text.
+  // Both stay high-contrast so labels never look washed out.
+  static const inkLight = Color(0xFF0F172A);
+  static const mutedLight = Color(0xFF475569);
+  static const inkDark = Color(0xFFF1F5F9);
+  static const mutedDark = Color(0xFF94A3B8);
 
   const AppColors._();
 }
@@ -28,9 +34,9 @@ class AppTheme {
     tertiary: AppColors.tertiary,
     surface: AppColors.neutral,
 
-    // Text is always pure black on light surfaces.
-    onSurface: Colors.black,
-    onSurfaceVariant: Colors.black,
+    // Solid, high-contrast text on light surfaces.
+    onSurface: AppColors.inkLight,
+    onSurfaceVariant: AppColors.mutedLight,
   );
 
   static final ColorScheme darkColorScheme =
@@ -55,29 +61,39 @@ class AppTheme {
     outline: AppColors.amoledOutline,
     outlineVariant: AppColors.amoledOutline,
 
-    // Text is always pure white on dark surfaces.
-    onSurface: Colors.white,
-    onSurfaceVariant: Colors.white,
+    // Solid, high-contrast text on dark surfaces.
+    onSurface: AppColors.inkDark,
+    onSurfaceVariant: AppColors.mutedDark,
   );
 
   static ThemeData get lightTheme {
-    return ThemeData(
+    final base = ThemeData(
       useMaterial3: true,
       colorScheme: lightColorScheme,
       scaffoldBackgroundColor: AppColors.neutral,
-      textTheme: GoogleFonts.workSansTextTheme().apply(
-        bodyColor: Colors.black,
-        displayColor: Colors.black,
+    );
+
+    return base.copyWith(
+      // The platform font (Roboto on Android, SF on iOS) is used. No bundled
+      // or downloaded font, which keeps glyphs crisp and avoids synthesised
+      // weights that look pixelated.
+      textTheme: base.textTheme.apply(
+        bodyColor: AppColors.inkLight,
+        displayColor: AppColors.inkLight,
       ),
+      appBarTheme: _appBarTheme(AppColors.neutral, lightColorScheme),
     );
   }
 
   static ThemeData get darkTheme {
-    return ThemeData(
+    final base = ThemeData(
       useMaterial3: true,
       colorScheme: darkColorScheme,
       scaffoldBackgroundColor: AppColors.amoledBlack,
       canvasColor: AppColors.amoledBlack,
+    );
+
+    return base.copyWith(
       dialogTheme: const DialogThemeData(
         backgroundColor: AppColors.amoledSurfaceHigh,
       ),
@@ -85,20 +101,31 @@ class AppTheme {
         backgroundColor: AppColors.amoledSurfaceHigh,
         surfaceTintColor: Colors.transparent,
       ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.amoledBlack,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-      ),
+      appBarTheme: _appBarTheme(AppColors.amoledBlack, darkColorScheme),
       dividerTheme: const DividerThemeData(
         color: AppColors.amoledOutline,
         thickness: 1,
       ),
-      textTheme: GoogleFonts.workSansTextTheme(
-        ThemeData.dark().textTheme,
-      ).apply(
-        bodyColor: Colors.white,
-        displayColor: Colors.white,
+      textTheme: base.textTheme.apply(
+        bodyColor: AppColors.inkDark,
+        displayColor: AppColors.inkDark,
+      ),
+    );
+  }
+
+  static AppBarTheme _appBarTheme(Color background, ColorScheme scheme) {
+    return AppBarTheme(
+      backgroundColor: background,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      iconTheme: IconThemeData(color: scheme.onSurface),
+      actionsIconTheme: IconThemeData(color: scheme.onSurface),
+      titleTextStyle: TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.3,
+        color: scheme.onSurface,
       ),
     );
   }

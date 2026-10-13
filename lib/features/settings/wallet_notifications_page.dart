@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/widgets/app_app_bar.dart';
 import '../../providers/transaction_controller.dart';
 import '../notifications/notification_access.dart';
 import '../notifications/wallet_catalog.dart';
@@ -112,7 +113,7 @@ class _WalletNotificationsPageState
     final borderColor = scheme.outlineVariant.withValues(alpha: 0.45);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Wallet notifications')),
+      appBar: const AppAppBar(title: 'Wallet notifications'),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [

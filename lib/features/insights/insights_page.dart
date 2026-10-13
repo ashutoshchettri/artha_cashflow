@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_app_bar.dart';
 import '../../../providers/category_provider.dart';
 import '../../../providers/insights_provider.dart';
 
@@ -79,7 +80,9 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
     if (hasError) {
       return Scaffold(
         backgroundColor: surface,
+        appBar: const AppAppBar(title: 'Insights'),
         body: SafeArea(
+          top: false,
           bottom: false,
           child: _ErrorState(
             onRetry: () {
@@ -112,7 +115,9 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
         categoryList == null) {
       return Scaffold(
         backgroundColor: surface,
+        appBar: const AppAppBar(title: 'Insights'),
         body: SafeArea(
+          top: false,
           bottom: false,
           child: Center(
             child: CircularProgressIndicator(color: primary),
@@ -136,7 +141,9 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
 
     return Scaffold(
       backgroundColor: surface,
+      appBar: const AppAppBar(title: 'Insights'),
       body: SafeArea(
+        top: false,
         bottom: false,
         child: RefreshIndicator(
           color: primary,
@@ -153,8 +160,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
           child: ListView(
             padding: EdgeInsets.fromLTRB(20, 16, 20, navBarSpace),
             children: [
-              _header(ink: ink, muted: muted),
-              const SizedBox(height: 20),
+              const SizedBox(height: 8),
 
               _monthSelector(
                 month: month,
@@ -360,23 +366,6 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _header({required Color ink, required Color muted}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Insights',
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.5,
-            color: ink,
-          ),
-        ),
-      ],
     );
   }
 

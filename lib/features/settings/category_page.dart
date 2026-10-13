@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/widgets/app_app_bar.dart';
 import '../../providers/category_provider.dart';
 import 'widgets/category_dialog.dart';
 import 'widgets/category_section.dart';
@@ -27,10 +28,7 @@ class CategoryPage extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Categories'),
-        centerTitle: true,
-      ),
+      appBar: const AppAppBar(title: 'Categories'),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showCategoryDialog(context),
         icon: const Icon(Icons.add_rounded),

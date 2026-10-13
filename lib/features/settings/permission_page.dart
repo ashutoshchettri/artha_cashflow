@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_app_bar.dart';
 import '../notifications/notification_access.dart';
 
 /// Display state for a permission row.
@@ -241,15 +242,7 @@ class _PermissionPageState extends State<PermissionPage>
 
     return Scaffold(
       backgroundColor: surface,
-      appBar: AppBar(
-        backgroundColor: surface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        iconTheme: IconThemeData(color: ink),
-        title: const Text('Permissions'),
-        centerTitle: true,
-      ),
+      appBar: const AppAppBar(title: 'Permissions'),
       body: SafeArea(
         top: false,
         child: RefreshIndicator(

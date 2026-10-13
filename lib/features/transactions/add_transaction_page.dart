@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/home_provider.dart';
 import '../../core/database/app_database.dart';
+import '../../core/widgets/app_app_bar.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/transaction_controller.dart';
 import 'widgets/amount_field.dart';
@@ -149,10 +150,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
       behavior: HitTestBehavior.opaque,
       onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(title),
-          centerTitle: true,
-        ),
+        appBar: AppAppBar(title: title),
         body: Form(
           key: _formKey,
           child: ListView(

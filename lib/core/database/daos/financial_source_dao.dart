@@ -40,7 +40,7 @@ class FinancialSourceDao extends DatabaseAccessor<AppDatabase>
   }
 
   /// Finds the account linked to an installed app, e.g. a wallet account whose
-  /// logo path is `app://com.esewa.android`.
+  /// logo path is `app://com.f1soft.esewa`.
   Future<FinancialSource?> getSourceByLogoPath(String logoPath) {
     return (select(financialSources)
       ..where((tbl) => tbl.logoPath.equals(logoPath)))

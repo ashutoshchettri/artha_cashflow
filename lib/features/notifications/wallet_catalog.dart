@@ -49,7 +49,7 @@ class WalletCatalog {
   WalletCatalog._();
 
   static const List<WalletDescriptor> fallback = [
-    WalletDescriptor(packageName: 'com.esewa.android', name: 'eSewa'),
+    WalletDescriptor(packageName: 'com.f1soft.esewa', name: 'eSewa'),
     WalletDescriptor(packageName: 'com.khalti', name: 'Khalti'),
     WalletDescriptor(packageName: 'com.imepay', name: 'IME Pay'),
   ];

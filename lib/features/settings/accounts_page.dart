@@ -7,6 +7,7 @@ import 'package:installed_apps/installed_apps.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_app_bar.dart';
 import '../../../providers/dao_providers.dart';
 import '../../../providers/transaction_controller.dart';
 
@@ -356,22 +357,8 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
 
     return Scaffold(
       backgroundColor: surface,
-      appBar: AppBar(
-        backgroundColor: surface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        centerTitle: true,
-        iconTheme: IconThemeData(color: scheme.onSurface),
-        title: Text(
-          'Accounts',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.3,
-            color: scheme.onSurface,
-          ),
-        ),
+      appBar: AppAppBar(
+        title: 'Accounts',
         actions: [
           IconButton(
             onPressed: _isLoading ? null : _loadData,

@@ -3,6 +3,7 @@ import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_app_bar.dart';
 
 class AppLockPage extends StatefulWidget {
   const AppLockPage({super.key});
@@ -109,15 +110,7 @@ class _AppLockPageState extends State<AppLockPage> {
 
     return Scaffold(
       backgroundColor: surface,
-      appBar: AppBar(
-        backgroundColor: surface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        iconTheme: IconThemeData(color: ink),
-        title: const Text('App Lock'),
-        centerTitle: true,
-      ),
+      appBar: const AppAppBar(title: 'App Lock'),
       body: SafeArea(
         top: false,
         child: ListView(

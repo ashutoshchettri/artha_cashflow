@@ -41,7 +41,10 @@ class _AppLockGateState extends State<AppLockGate>
   }
 
   Future<bool> _isLockEnabled() async {
-    final prefs = await SharedPreferences.getInstance();
+    // Bound the read so a platform channel that never answers cannot leave the
+    // unlock screen spinning forever.
+    final prefs = await SharedPreferences.getInstance()
+        .timeout(const Duration(seconds: 5));
     return prefs.getBool(_settingKey) ?? false;
   }
 

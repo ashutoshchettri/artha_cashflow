@@ -10,7 +10,7 @@ object WalletCatalog {
 
     /** Known wallet package names mapped to the name shown in the app. */
     val SUPPORTED: Map<String, String> = linkedMapOf(
-        "com.esewa.android" to "eSewa",
+        "com.f1soft.esewa" to "eSewa",
         "com.khalti" to "Khalti",
         "com.imepay" to "IME Pay",
     )

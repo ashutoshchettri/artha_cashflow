@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_app_bar.dart';
 import '../../providers/theme_provider.dart';
 
 class ThemePage extends ConsumerWidget {
@@ -35,15 +36,7 @@ class ThemePage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: surface,
-      appBar: AppBar(
-        backgroundColor: surface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        iconTheme: IconThemeData(color: ink),
-        title: const Text('Theme'),
-        centerTitle: true,
-      ),
+      appBar: const AppAppBar(title: 'Theme'),
       body: SafeArea(
         top: false,
         child: ListView(

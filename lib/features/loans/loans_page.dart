@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_app_bar.dart';
 import 'widgets/loan_details_sheet.dart';
 import '../../core/database/app_database.dart';
 import '../../providers/loan_provider.dart';
@@ -53,7 +54,12 @@ class _LoansPageState extends ConsumerState<LoansPage> {
 
     return Scaffold(
       backgroundColor: surface,
+      appBar: AppAppBar(
+        title: 'Loans',
+        actions: [_addLoanButton(primary: primary)],
+      ),
       body: SafeArea(
+        top: false,
         bottom: false,
         child: RefreshIndicator(
           color: primary,
@@ -65,8 +71,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
           child: ListView(
             padding: EdgeInsets.fromLTRB(20, 16, 20, navBarSpace),
             children: [
-              _header(ink: ink, muted: muted, primary: primary),
-              const SizedBox(height: 24),
+              const SizedBox(height: 8),
               overviewAsync.when(
                 loading: () => _SummarySkeleton(card: card, border: border),
                 error: (_, _) => const SizedBox.shrink(),
@@ -163,43 +168,22 @@ class _LoansPageState extends ConsumerState<LoansPage> {
     );
   }
 
-  Widget _header({
-    required Color ink,
-    required Color muted,
-    required Color primary,
-  }) {
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Loans',
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                  color: ink,
-                ),
-              ),
-            ],
+  Widget _addLoanButton({required Color primary}) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 12),
+      child: Material(
+        color: primary,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: _addLoan,
+          child: const SizedBox(
+            width: 40,
+            height: 40,
+            child: Icon(Icons.add_rounded, color: Colors.white, size: 22),
           ),
         ),
-        Material(
-          color: primary,
-          shape: const CircleBorder(),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: _addLoan,
-            child: const SizedBox(
-              width: 44,
-              height: 44,
-              child: Icon(Icons.add_rounded, color: Colors.white, size: 22),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 

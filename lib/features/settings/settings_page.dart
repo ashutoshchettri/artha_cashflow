@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_app_bar.dart';
 import '../../providers/theme_provider.dart';
 import 'app_lock_page.dart';
 import 'backup_actions.dart';
@@ -37,13 +38,14 @@ class SettingsPage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: surface,
+      appBar: const AppAppBar(title: 'Settings'),
       body: SafeArea(
+        top: false,
         bottom: false,
         child: ListView(
           padding: EdgeInsets.fromLTRB(20, 16, 20, navBarSpace),
           children: [
-            _header(ink: ink, muted: muted),
-            const SizedBox(height: 28),
+            const SizedBox(height: 12),
             _SettingsSection(
               title: 'Manage',
               card: card,
@@ -249,25 +251,6 @@ class SettingsPage extends ConsumerWidget {
     );
   }
 
-  Widget _header({
-    required Color ink,
-    required Color muted,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Settings',
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.5,
-            color: ink,
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 class _SettingsSection extends StatelessWidget {

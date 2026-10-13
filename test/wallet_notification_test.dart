@@ -8,7 +8,7 @@ import 'package:artha_cashflow/features/notifications/wallet_notification_parser
 import 'package:artha_cashflow/features/notifications/wallet_notification_service.dart';
 
 WalletNotificationPayload _payload({
-  String packageName = 'com.esewa.android',
+  String packageName = 'com.f1soft.esewa',
   String? title = 'eSewa',
   String? text,
   DateTime? postedAt,
@@ -27,7 +27,7 @@ void main() {
   group('WalletNotificationParser', () {
     ParsedWalletNotification? parse(String text) =>
         WalletNotificationParser.parse(
-          packageName: 'com.esewa.android',
+          packageName: 'com.f1soft.esewa',
           title: 'eSewa',
           text: text,
           postedAt: DateTime(2026, 10, 12, 11, 30),
@@ -83,7 +83,7 @@ void main() {
     test('builds a package-scoped source reference', () {
       final parsed = parse('Rs. 500 has been debited.')!;
 
-      expect(parsed.sourceReference, startsWith('notification:com.esewa.android:'));
+      expect(parsed.sourceReference, startsWith('notification:com.f1soft.esewa:'));
     });
   });
 
@@ -130,7 +130,7 @@ void main() {
 
     test('links a notification to the wallet account when it exists',
         () async {
-      final sourceId = await addWalletSource('com.esewa.android');
+      final sourceId = await addWalletSource('com.f1soft.esewa');
 
       await WalletNotificationService.instance.record(
         [_payload(text: 'Rs. 500.00 has been debited.')],
@@ -164,7 +164,7 @@ void main() {
 
     test('pairs a wallet credit with the matching bank debit as a transfer',
         () async {
-      await addWalletSource('com.esewa.android');
+      await addWalletSource('com.f1soft.esewa');
 
       final when = DateTime(2026, 10, 12, 10, 0);
 
@@ -228,11 +228,11 @@ void main() {
 
       expect(await db.transactionDao.getAllTransactions(), isEmpty);
 
-      final sourceId = await addWalletSource('com.esewa.android');
+      final sourceId = await addWalletSource('com.f1soft.esewa');
 
       final updated =
           await db.transactionDao.linkNotificationTransactionsForPackage(
-        packageName: 'com.esewa.android',
+        packageName: 'com.f1soft.esewa',
         financialSourceId: sourceId,
       );
 
@@ -245,7 +245,7 @@ void main() {
       // Re-linking is idempotent.
       expect(
         await db.transactionDao.linkNotificationTransactionsForPackage(
-          packageName: 'com.esewa.android',
+          packageName: 'com.f1soft.esewa',
           financialSourceId: sourceId,
         ),
         0,

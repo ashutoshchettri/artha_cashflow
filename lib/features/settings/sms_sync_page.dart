@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../providers/transaction_controller.dart';
+import '../../core/widgets/app_app_bar.dart';
 import '../sms_sync/sms_sync_service.dart';
 
 class SmsSyncPage extends ConsumerStatefulWidget {
@@ -126,9 +127,7 @@ class _SmsSyncPageState extends ConsumerState<SmsSyncPage> {
     final borderColor = scheme.outlineVariant.withValues(alpha: 0.45);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Bank SMS Sync'),
-      ),
+      appBar: const AppAppBar(title: 'Bank SMS Sync'),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
