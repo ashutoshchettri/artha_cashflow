@@ -53,7 +53,35 @@ object WalletNotificationQueue {
             JSONArray()
         }
 
-        pending.put(entry)
+        val key = entry.optString("key")
+        var replaced = false
+
+        // Android re-delivers a notification every time it is updated (same
+        // StatusBarNotification key). Collapse those instead of rewriting the
+        // queue to disk for content we already hold.
+        if (key.isNotEmpty()) {
+            for (i in 0 until pending.length()) {
+                val existing = pending.optJSONObject(i) ?: continue
+                if (existing.optString("key") != key) continue
+
+                if (existing.optString("title") == entry.optString("title") &&
+                    existing.optString("text") == entry.optString("text") &&
+                    existing.optString("bigText") == entry.optString("bigText")
+                ) {
+                    // Identical re-post: nothing new to queue.
+                    return
+                }
+
+                // Updated notification: replace the stale copy in place.
+                pending.put(i, entry)
+                replaced = true
+                break
+            }
+        }
+
+        if (!replaced) {
+            pending.put(entry)
+        }
 
         // Drop the oldest entries once the cap is reached.
         while (pending.length() > MAX_PENDING) {

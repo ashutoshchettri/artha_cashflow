@@ -78,7 +78,9 @@ class AmountField extends StatelessWidget {
                     hintStyle: TextStyle(
                       fontSize: 38,
                       fontWeight: FontWeight.w800,
-                      color: colorScheme.onSurface.withValues(alpha: 0.2),
+                      // 45% keeps the placeholder clearly readable in dark
+                      // mode, where 20% collapsed into the black background.
+                      color: colorScheme.onSurface.withValues(alpha: 0.45),
                     ),
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,

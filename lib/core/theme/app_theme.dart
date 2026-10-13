@@ -18,11 +18,18 @@ class AppColors {
   static const amoledOutline = Color(0xFF2A2A2A);
 
   // Text colours. `ink` is for primary content, `muted` for secondary text.
-  // Both stay high-contrast so labels never look washed out.
+  // Both stay high-contrast so labels never look washed out. On the AMOLED
+  // surfaces the muted tone is a light slate rather than a true grey: a grey
+  // secondary text is the classic "invisible in dark mode" mistake.
   static const inkLight = Color(0xFF0F172A);
   static const mutedLight = Color(0xFF475569);
   static const inkDark = Color(0xFFF1F5F9);
-  static const mutedDark = Color(0xFF94A3B8);
+  static const mutedDark = Color(0xFFCBD5E1);
+
+  /// Accent used for income sections and amounts in dark mode. The light
+  /// value ([tertiary]) is near-black and disappears on the AMOLED
+  /// surfaces, so dark mode swaps in the matching light slate.
+  static const tertiaryDark = Color(0xFFE2E8F0);
 
   /// Accent colours offered in Settings › Theme. The first entry is the
   /// default. A custom colour picked by the user is applied on top of these.
@@ -45,6 +52,36 @@ class AppColors {
 }
 
 class AppTheme {
+  /// Minimum relative luminance for an accent used as text or icons on the
+  /// AMOLED surfaces (scaffold `#000000` through cards `#1C1C1C`). At this
+  /// tone the accent stays at ~4.5:1 as text on every dark surface, and
+  /// [_onPrimary] flips button labels to black so they keep the same ratio
+  /// the other way round.
+  static const _minDarkAccentLuminance = 0.20;
+
+  static final Map<Color, Color> _darkAccentCache = {};
+
+  /// Lightens [color] toward white until it is readable on dark surfaces.
+  ///
+  /// Dark-mode accents that are tuned for white backgrounds (deep teal,
+  /// slate, indigo…) render dim and greyish as text on black. Blending keeps
+  /// the hue while lifting the tone just far enough for AA contrast.
+  static Color darkAccent(Color color) {
+    if (color.computeLuminance() >= _minDarkAccentLuminance) return color;
+
+    return _darkAccentCache.putIfAbsent(color, () {
+      var result = color;
+
+      // Small steps preserve the original hue; stop at the first tone that
+      // clears the floor so light accents pass through untouched.
+      while (result.computeLuminance() < _minDarkAccentLuminance) {
+        result = Color.lerp(result, Colors.white, 0.08)!;
+      }
+
+      return result;
+    });
+  }
+
   /// Builds the light colour scheme around [seed]. When the seed is the app's
   /// default the original secondary/tertiary accents are kept; for any other
   /// accent the rest of the palette is harmonised from the seed.
@@ -75,12 +112,20 @@ class AppTheme {
     );
     final isDefault = seed == AppColors.primary;
 
+    // Accents double as text colour (amounts, labels, links), so in dark
+    // mode they are lifted to a tone that stays readable on black. Buttons
+    // and tinted surfaces follow automatically through [darkAccent]/
+    // [_onPrimary].
+    final primary = darkAccent(seed);
+
     return generated.copyWith(
       brightness: Brightness.dark,
-      primary: seed,
-      onPrimary: _onPrimary(seed),
+      primary: primary,
+      onPrimary: _onPrimary(primary),
       secondary: isDefault ? AppColors.secondary : generated.secondary,
-      tertiary: isDefault ? AppColors.tertiary : generated.tertiary,
+      tertiary: isDefault
+          ? AppColors.tertiaryDark
+          : darkAccent(generated.tertiary),
 
       // AMOLED surfaces
       surface: AppColors.amoledBlack,
@@ -100,8 +145,12 @@ class AppTheme {
     );
   }
 
+  /// Labels on the accent. The threshold is the luminance where white-on-
+  /// accent and black-on-accent cross, so whichever colour is picked lands at
+  /// 4.5:1 or better instead of the old 0.5 cut-off that left mid-tone
+  /// accents (amber, cyan…) with washed-out white labels.
   static Color _onPrimary(Color seed) =>
-      seed.computeLuminance() > 0.5 ? Colors.black : Colors.white;
+      seed.computeLuminance() > 0.18 ? Colors.black : Colors.white;
 
   static ThemeData lightTheme({Color seed = AppColors.primary}) {
     final scheme = lightColorScheme(seed);

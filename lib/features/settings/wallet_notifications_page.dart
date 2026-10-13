@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/widgets/app_app_bar.dart';
+import '../../providers/database_provider.dart';
 import '../../providers/transaction_controller.dart';
 import '../notifications/notification_access.dart';
 import '../notifications/wallet_catalog.dart';
@@ -124,7 +125,11 @@ class _WalletNotificationsPageState
     });
 
     try {
-      final result = await WalletNotificationService.instance.syncPending();
+      // Reuse the app's long-lived database connection instead of opening a
+      // second one (and its background isolate) just for this sync.
+      final result = await WalletNotificationService.instance.syncPending(
+        database: ref.read(databaseProvider),
+      );
 
       ref.read(transactionControllerProvider).refreshTransactionProviders();
 

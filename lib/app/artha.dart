@@ -8,6 +8,7 @@ import '../providers/database_provider.dart';
 import '../providers/theme_provider.dart';
 import '../providers/transaction_controller.dart';
 import '../core/theme/app_theme.dart';
+import '../features/notifications/notification_access.dart';
 import '../features/notifications/wallet_notification_service.dart';
 import '../features/sms_sync/sms_sync_service.dart';
 import 'app_lock_gate.dart';
@@ -50,6 +51,9 @@ class _ArthaAppState extends ConsumerState<ArthaApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      // Re-arm from scratch so a revoked notification access stops the
+      // polling instead of leaving it ticking until the next pause.
+      _stopForegroundSync();
       _startForegroundSync();
       _ingestWalletNotifications(refreshWhenIdle: true);
     } else if (state == AppLifecycleState.paused) {
@@ -57,8 +61,16 @@ class _ArthaAppState extends ConsumerState<ArthaApp>
     }
   }
 
-  void _startForegroundSync() {
+  /// Polls the native queue while the app is in the foreground — but only
+  /// while notification access is actually granted. Without access nothing
+  /// is ever queued, so the timer would wake the isolate every interval for
+  /// an empty read. Granting access always cycles the app through
+  /// paused/resumed, which re-arms it.
+  Future<void> _startForegroundSync() async {
     if (_foregroundSyncTimer != null) return;
+
+    if (!await NotificationAccess.isGranted()) return;
+    if (!mounted || _foregroundSyncTimer != null) return;
 
     _foregroundSyncTimer = Timer.periodic(_foregroundSyncInterval, (_) {
       _ingestWalletNotifications();

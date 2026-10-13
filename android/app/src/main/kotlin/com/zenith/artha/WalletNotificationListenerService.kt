@@ -43,6 +43,7 @@ class WalletNotificationListenerService : NotificationListenerService() {
         }
 
         val entry = JSONObject().apply {
+            put("key", sbn.key ?: "")
             put("package", packageName)
             put("wallet", WalletCatalog.displayName(packageName))
             put("title", title ?: "")
