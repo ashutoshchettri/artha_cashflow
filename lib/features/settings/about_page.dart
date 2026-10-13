@@ -1,4 +1,6 @@
+
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_app_bar.dart';
@@ -6,132 +8,266 @@ import '../../core/widgets/app_app_bar.dart';
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key});
 
+  static const String _version = '1.0.0';
+
+  static const String _developerName = 'Ashutosh Chettri';
+  static const String _githubUrl = 'https://github.com/ashutoshchettri/';
+  static const String _websiteUrl = 'https://aashutoshkc.com.np/';
+
+  Future<void> _openUrl(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null || !uri.hasScheme || !uri.hasAuthority) return;
+
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (e) {
+      debugPrint('Could not open URL: $e');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    final surface = isDark ? scheme.surface : AppColors.neutral;
-    final card = isDark ? scheme.surfaceContainerHigh : Colors.white;
-    final border = isDark
-        ? scheme.outlineVariant.withValues(alpha: 0.4)
-        : const Color(0xFFE2E8F0);
-    final ink = scheme.onSurface;
+    final background = isDark ? scheme.surface : AppColors.neutral;
+    final cardColor = isDark ? scheme.surfaceContainerLow : Colors.white;
+    final borderColor = scheme.outlineVariant.withValues(
+      alpha: isDark ? 0.45 : 0.55,
+    );
     final muted = scheme.onSurfaceVariant;
-    final primary = scheme.primary;
 
     return Scaffold(
-      backgroundColor: surface,
-      appBar: const AppAppBar(title: 'About Artha'),
+      backgroundColor: background,
+      appBar: const AppAppBar(title: 'About'),
       body: SafeArea(
         top: false,
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 28, 20, 28),
           children: [
-            _InfoCard(
-              card: card,
-              border: border,
-              ink: ink,
-              muted: muted,
-              primary: primary,
-              isDark: isDark,
-              child: [
-                _Header(
-                  icon: Icons.account_balance_rounded,
-                  title: 'Artha',
-                  subtitle: 'Personal finance, on your phone',
-                  primary: primary,
-                  ink: ink,
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  'A simple way to keep track of your money. Artha imports '
-                  'bank SMS messages and wallet notifications, categorises your '
-                  'income and spending, and gives you a clear view of where your '
-                  'money goes.',
-                  style: TextStyle(
-                    fontSize: 14,
-                    height: 1.5,
-                    color: muted,
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 24),
-            _InfoCard(
-              card: card,
-              border: border,
-              ink: ink,
-              muted: muted,
-              primary: primary,
-              isDark: isDark,
-              child: [
-                _VersionRow(
-                  text: 'Version',
-                  value: _AppVersion.version,
-                  labelColor: primary,
-                  valueColor: muted,
-                ),
-                const Divider(height: 1, indent: 16),
-                _VersionRow(
-                  text: 'Build',
-                  value: _AppVersion.build,
-                  labelColor: primary,
-                  valueColor: muted,
-                ),
-                const Divider(height: 1, indent: 16),
-                _VersionRow(
-                  text: 'Flutter',
-                  value: _AppVersion.flutter,
-                  labelColor: primary,
-                  valueColor: muted,
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 24),
-            _InfoCard(
-              card: card,
-              border: border,
-              ink: ink,
-              muted: muted,
-              primary: primary,
-              isDark: isDark,
-              child: [
-                _VersionRow(
-                  text: 'Privacy',
-                  value: 'Your data stays on your device',
-                  labelColor: primary,
-                  valueColor: muted,
-                ),
-                const Divider(height: 1, indent: 16),
-                _VersionRow(
-                  text: 'License',
-                  value: 'Companion app for personal finance',
-                  labelColor: primary,
-                  valueColor: muted,
-                ),
-                const Divider(height: 1, indent: 16),
-                _VersionRow(
-                  text: 'Built with',
-                  value: 'Flutter & Material Design 3',
-                  labelColor: primary,
-                  valueColor: muted,
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 24),
+            // App identity
             Center(
-              child: Text(
-                'Made with care',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: muted,
-                ),
+              child: Column(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(26),
+                    child: Image.asset(
+                      'assets/images/app_icon.png',
+                      width: 88,
+                      height: 88,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Artha',
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -1,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Your money. Your clarity.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: muted,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: 0.09),
+                      borderRadius: BorderRadius.circular(30),
+                      border: Border.all(
+                        color: scheme.primary.withValues(alpha: 0.15),
+                      ),
+                    ),
+                    child: Text(
+                      'VERSION $_version',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.7,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 36),
+
+            // About
+            _SectionLabel(text: 'ABOUT', color: muted),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: cardColor,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: borderColor),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Take control of your finances.',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Artha helps you understand where your money goes '
+                        'by bringing your income and expenses together. '
+                        'Track transactions, organise spending, and see '
+                        'your financial picture more clearly.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      height: 1.65,
+                      color: muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 28),
+
+            // Privacy
+            _SectionLabel(text: 'YOUR PRIVACY', color: muted),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: cardColor,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: borderColor),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      Icons.shield_outlined,
+                      color: scheme.primary,
+                      size: 23,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Your finances stay yours.',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Artha is designed to work offline, with your '
+                              'financial records stored locally on your device.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            height: 1.6,
+                            color: muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 28),
+
+            // Developer
+            _SectionLabel(text: 'DEVELOPER', color: muted),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: cardColor,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: borderColor),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          color: scheme.primary.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        child: Icon(
+                          Icons.person_outline_rounded,
+                          color: scheme.primary,
+                          size: 25,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _developerName,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Creator of Artha',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Divider(
+                    height: 1,
+                    color: borderColor,
+                  ),
+                  const SizedBox(height: 4),
+                  _DeveloperLink(
+                    icon: Icons.code_rounded,
+                    label: 'GitHub',
+                    subtitle: 'View projects and source code',
+                    onTap: () => _openUrl(_githubUrl),
+                  ),
+                  _DeveloperLink(
+                    icon: Icons.language_rounded,
+                    label: 'Website',
+                    subtitle: 'Visit developer website',
+                    onTap: () => _openUrl(_websiteUrl),
+                  ),
+                ],
               ),
             ),
           ],
@@ -141,176 +277,67 @@ class AboutPage extends StatelessWidget {
   }
 }
 
-/// Section card used on the About page.
-class _InfoCard extends StatelessWidget {
-  final List<Widget> child;
-  final Color card;
-  final Color border;
-  final Color ink;
-  final Color muted;
-  final Color primary;
-  final bool isDark;
-
-  const _InfoCard({
-    required this.child,
-    required this.card,
-    required this.border,
-    required this.ink,
-    required this.muted,
-    required this.primary,
-    required this.isDark,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: border.withValues(alpha: isDark ? 0.8 : 0.65),
-        ),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: child,
-      ),
-    );
-  }
-}
-
-/// Icon, title and subtitle header for an info card.
-class _Header extends StatelessWidget {
+class _DeveloperLink extends StatelessWidget {
   final IconData icon;
-  final String title;
+  final String label;
   final String subtitle;
-  final Color primary;
-  final Color ink;
+  final VoidCallback onTap;
 
-  const _Header({
+  const _DeveloperLink({
     required this.icon,
-    required this.title,
+    required this.label,
     required this.subtitle,
-    required this.primary,
-    required this.ink,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: primary.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(icon, color: primary, size: 21),
+    final scheme = Theme.of(context).colorScheme;
+
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(icon, color: scheme.primary, size: 22),
+      title: Text(
+        label,
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+          fontWeight: FontWeight.w600,
         ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: ink,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                subtitle,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: primary.withValues(alpha: 0.8),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+      ),
+      subtitle: Text(
+        subtitle,
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+      trailing: Icon(
+        Icons.open_in_new_rounded,
+        size: 18,
+        color: scheme.onSurfaceVariant,
+      ),
+      onTap: onTap,
     );
   }
 }
 
-/// One metadata row: bold label plus muted value on the right.
-class _VersionRow extends StatelessWidget {
+class _SectionLabel extends StatelessWidget {
   final String text;
-  final String value;
-  final Color labelColor;
-  final Color valueColor;
+  final Color color;
 
-  const _VersionRow({
+  const _SectionLabel({
     required this.text,
-    required this.value,
-    required this.labelColor,
-    required this.valueColor,
+    required this.color,
   });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        children: [
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: labelColor,
-            ),
-          ),
-          const Spacer(),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 13,
-              color: valueColor,
-            ),
-          ),
-        ],
+      padding: const EdgeInsets.only(left: 4),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: color,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1.3,
+        ),
       ),
     );
-  }
-}
-
-/// Stable metadata values, pulled from pubspec.yaml + flutter runtime.
-class _AppVersion {
-  static final version = _envVersion ?? '1.0.0';
-  static final build = _envBuild ?? '1';
-  static final flutter = _flutterRuntime ?? 'Flutter runtime';
-
-  static final _envVersion = bool.hasEnvironment('DARGV_FLUTTER_PROJECT_VERSION')
-      ? String.fromEnvironment('DARGV_FLUTTER_PROJECT_VERSION')
-      : null;
-
-  static final _envBuild = bool.hasEnvironment('DARGV_FLUTTER_PROJECT_FLAVOR')
-      ? String.fromEnvironment('DARGV_FLUTTER_PROJECT_FLAVOR')
-      : null;
-
-  static String? get _flutterRuntime {
-    try {
-      final runtime = String.fromEnvironment('FLUTTER_RUNTIME_VERSION');
-      if (runtime.isNotEmpty) return 'Flutter $runtime';
-    } catch (_) {
-      // ignore
-    }
-
-    return null;
   }
 }
