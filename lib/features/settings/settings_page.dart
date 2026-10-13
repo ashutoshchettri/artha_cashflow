@@ -1,3 +1,4 @@
+import 'package:artha_cashflow/features/settings/about_page.dart';
 import 'package:artha_cashflow/features/settings/accounts_page.dart';
 import 'package:artha_cashflow/features/settings/sms_sync_page.dart';
 import 'package:flutter/material.dart';
@@ -241,7 +242,13 @@ class SettingsPage extends ConsumerWidget {
                   muted: muted,
                   primary: primary,
                   isDark: isDark,
-                  onTap: () {},
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const AboutPage(),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),

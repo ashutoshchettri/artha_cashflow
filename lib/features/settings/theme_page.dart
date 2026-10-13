@@ -24,10 +24,16 @@ class ThemePage extends ConsumerWidget {
     final primary = scheme.primary;
 
     final selectedTheme = ref.watch(themeModeProvider).when(
-      data: (mode) => mode,
-      loading: () => ThemeMode.system,
-      error: (_, _) => ThemeMode.system,
-    );
+          data: (mode) => mode,
+          loading: () => ThemeMode.system,
+          error: (_, _) => ThemeMode.system,
+        );
+
+    final selectedPalette = ref.watch(backgroundPaletteProvider).when(
+          data: (p) => p,
+          loading: () => BackgroundPalette.system,
+          error: (_, _) => BackgroundPalette.system,
+        );
 
     final accentColor =
         ref.watch(accentColorProvider).value ?? AppColors.primary;
@@ -36,6 +42,13 @@ class ThemePage extends ConsumerWidget {
     Future<void> selectThemeMode(ThemeMode mode) async {
       if (mode == selectedTheme) return;
       await ref.read(themeModeProvider.notifier).setThemeMode(mode);
+    }
+
+    Future<void> selectPalette(BackgroundPalette palette) async {
+      if (palette == selectedPalette) return;
+      await ref
+          .read(backgroundPaletteProvider.notifier)
+          .setBackgroundPalette(palette);
     }
 
     Future<void> selectAccent(Color color) =>
@@ -74,6 +87,7 @@ class ThemePage extends ConsumerWidget {
                     icon: Icons.brightness_auto_rounded,
                     title: 'System default',
                     subtitle: 'Follow your device settings',
+                    subtitle2: 'Light, dark and background palette are still applied on top',
                     selected: selectedTheme == ThemeMode.system,
                     ink: ink,
                     muted: muted,
@@ -81,7 +95,7 @@ class ThemePage extends ConsumerWidget {
                     isDark: isDark,
                     onTap: () => selectThemeMode(ThemeMode.system),
                   ),
-                  Divider(height: 1, thickness: 1, indent: 74, color: border),
+                  const _TileDivider(color: Color(0xFFE2E8F0)),
                   _ThemeOptionTile(
                     icon: Icons.light_mode_outlined,
                     title: 'Light',
@@ -93,7 +107,7 @@ class ThemePage extends ConsumerWidget {
                     isDark: isDark,
                     onTap: () => selectThemeMode(ThemeMode.light),
                   ),
-                  Divider(height: 1, thickness: 1, indent: 74, color: border),
+                  const _TileDivider(color: Color(0xFFE2E8F0)),
                   _ThemeOptionTile(
                     icon: Icons.dark_mode_outlined,
                     title: 'Dark',
@@ -106,6 +120,47 @@ class ThemePage extends ConsumerWidget {
                     onTap: () => selectThemeMode(ThemeMode.dark),
                   ),
                 ],
+              ),
+            ),
+
+            const SizedBox(height: 24),
+            _SectionLabel(title: 'Background palette', color: primary),
+            _Card(
+              card: card,
+              border: border,
+              isDark: isDark,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Pick the dark surface background used by cards, dialogs '
+                      'and the scaffold. Palettes are only applied in dark mode; '
+                      'light mode keeps the default light background.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.4,
+                        color: muted,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 14,
+                      runSpacing: 14,
+                      children: [
+                        for (final palette in BackgroundPalette.values)
+                          _PaletteSwatch(
+                            key: ValueKey('palette-${palette.name}'),
+                            palette: palette,
+                            selected: selectedPalette == palette,
+                            isDark: isDark,
+                            onTap: () => selectPalette(palette),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
 
@@ -262,12 +317,12 @@ class _Card extends StatelessWidget {
         boxShadow: isDark
             ? null
             : [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       clipBehavior: Clip.antiAlias,
       child: child,
@@ -337,10 +392,120 @@ class _ColorSwatch extends StatelessWidget {
   }
 }
 
+/// A preview chip for a dark background palette. The middle square shows the
+/// brightest of the five surface tiers, so the user can compare card surfaces
+/// directly.
+class _PaletteSwatch extends StatelessWidget {
+  final BackgroundPalette palette;
+  final bool selected;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  const _PaletteSwatch({
+    super.key,
+    required this.palette,
+    required this.selected,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final labelColor = palette.darkSurfaces[0].computeLuminance() > 0.2
+        ? AppColors.inkLight
+        : AppColors.inkDark;
+
+    final checkColor = labelColor.computeLuminance() > 0.5
+        ? Colors.black
+        : Colors.white;
+    const size = 40.0;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: palette.label,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          width: size + (selected ? 8 : 0),
+          height: size + (selected ? 8 : 0),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: selected ? scheme.onSurface : Colors.transparent,
+              width: 2,
+            ),
+          ),
+          child: Center(
+            child: SizedBox(
+              width: size,
+              height: size,
+              child: Stack(
+                children: [
+                  // Two surface tiers so the chip is never fully flat.
+                  Container(
+                    width: size,
+                    height: size,
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? palette.darkSurfaces[4]
+                          : palette.lightSurface(),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: isDark
+                            ? palette.outline().withValues(alpha: 0.6)
+                            : Colors.transparent,
+                        width: 1,
+                      ),
+                    ),
+                  ),
+                  Center(
+                    child: Container(
+                      width: size * 0.55,
+                      height: size * 0.55,
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? palette.darkSurfaces[2]
+                            : palette.lightSurface(),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: isDark
+                              ? palette.outline().withValues(alpha: 0.6)
+                              : scheme.outline.withValues(alpha: 0.4),
+                          width: 1,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (selected)
+                    Positioned(
+                      right: 2,
+                      bottom: 2,
+                      child: Icon(
+                        Icons.check_rounded,
+                        size: size * 0.28,
+                        color: checkColor,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ThemeOptionTile extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
+  final String? subtitle2;
   final bool selected;
   final Color ink;
   final Color muted;
@@ -352,6 +517,7 @@ class _ThemeOptionTile extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.subtitle2,
     required this.selected,
     required this.ink,
     required this.muted,
@@ -411,6 +577,18 @@ class _ThemeOptionTile extends StatelessWidget {
                         color: muted,
                       ),
                     ),
+                    if (subtitle2 != null) ...[
+                      const SizedBox(height: 1),
+                      Text(
+                        subtitle2!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: muted.withValues(alpha: 0.7),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -424,6 +602,22 @@ class _ThemeOptionTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _TileDivider extends StatelessWidget {
+  final Color color;
+
+  const _TileDivider({required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Divider(
+      height: 1,
+      thickness: 1,
+      indent: 74,
+      color: color,
     );
   }
 }
@@ -456,10 +650,10 @@ class _SelectionIndicator extends StatelessWidget {
       ),
       child: selected
           ? const Icon(
-        Icons.check_rounded,
-        size: 14,
-        color: Colors.white,
-      )
+              Icons.check_rounded,
+              size: 14,
+              color: Colors.white,
+            )
           : null,
     );
   }

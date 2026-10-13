@@ -51,6 +51,81 @@ class AppColors {
   const AppColors._();
 }
 
+/// Built-in surface palettes the user can choose from Settings › Theme.
+/// The default, [system], mirrors the current hardcoded dark surfaces so
+/// existing themes keep looking identical once the palette setting is added.
+enum BackgroundPalette {
+  system,
+  amoled,
+  charcoal,
+  darkGray,
+  navy,
+}
+
+extension BackgroundPaletteX on BackgroundPalette {
+  /// Human label shown in the Settings picker.
+  String get label => switch (this) {
+        BackgroundPalette.system => 'System default',
+        BackgroundPalette.amoled => 'AMOLED black',
+        BackgroundPalette.charcoal => 'Charcoal',
+        BackgroundPalette.darkGray => 'Dark gray',
+        BackgroundPalette.navy => 'Navy',
+      };
+
+  /// All dark-mode surfaces this palette paints, from the scaffold up to the
+  /// brightest card. The theme keeps working because every surface tier is
+  /// declared explicitly on the dark [ColorScheme].
+  List<Color> get darkSurfaces => switch (this) {
+        BackgroundPalette.system => const [
+            AppColors.amoledBlack,
+            AppColors.amoledSurfaceLow,
+            AppColors.amoledSurface,
+            AppColors.amoledSurfaceHigh,
+            AppColors.amoledSurfaceHighest,
+          ],
+        BackgroundPalette.amoled => const [
+            Color(0xFF000000),
+            Color(0xFF050505),
+            Color(0xFF0A0A0A),
+            Color(0xFF111111),
+            Color(0xFF181818),
+          ],
+        BackgroundPalette.charcoal => const [
+            Color(0xFF101214),
+            Color(0xFF14161A),
+            Color(0xFF181B21),
+            Color(0xFF1E2128),
+            Color(0xFF272B34),
+          ],
+        BackgroundPalette.darkGray => const [
+            Color(0xFF121212),
+            Color(0xFF161616),
+            Color(0xFF1E1E1E),
+            Color(0xFF252525),
+            Color(0xFF2D2D2D),
+          ],
+        BackgroundPalette.navy => const [
+            Color(0xFF070B12),
+            Color(0xFF0A101C),
+            Color(0xFF121A2A),
+            Color(0xFF18223B),
+            Color(0xFF212C48),
+          ],
+      };
+
+  /// Outline colour that stays visible against all surfaces in this palette.
+  Color outline() => switch (this) {
+        BackgroundPalette.navy => const Color(0xFF2A3550),
+        BackgroundPalette.charcoal => const Color(0xFF333A47),
+        _ => const Color(0xFF2A2A2A),
+      };
+
+  /// Light background used when the user picks a dark palette but the theme
+  /// mode is light. Falls back to the existing neutral surface so a dark
+  /// palette choice does not turn the light theme black on white.
+  Color lightSurface() => AppColors.neutral;
+}
+
 class AppTheme {
   /// Minimum relative luminance for an accent used as text or icons on the
   /// AMOLED surfaces (scaffold `#000000` through cards `#1C1C1C`). At this
@@ -105,7 +180,16 @@ class AppTheme {
     );
   }
 
-  static ColorScheme darkColorScheme(Color seed) {
+  static ColorScheme darkColorScheme(
+    Color seed, [
+    List<Color> surfaces = const [
+      AppColors.amoledBlack,
+      AppColors.amoledSurfaceLow,
+      AppColors.amoledSurface,
+      AppColors.amoledSurfaceHigh,
+      AppColors.amoledSurfaceHighest,
+    ],
+  ]) {
     final generated = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: Brightness.dark,
@@ -117,6 +201,7 @@ class AppTheme {
     // and tinted surfaces follow automatically through [darkAccent]/
     // [_onPrimary].
     final primary = darkAccent(seed);
+    final outline = generated.outline.withValues(alpha: 0.6);
 
     return generated.copyWith(
       brightness: Brightness.dark,
@@ -127,17 +212,17 @@ class AppTheme {
           ? AppColors.tertiaryDark
           : darkAccent(generated.tertiary),
 
-      // AMOLED surfaces
-      surface: AppColors.amoledBlack,
-      surfaceContainerLowest: AppColors.amoledBlack,
-      surfaceContainerLow: AppColors.amoledSurfaceLow,
-      surfaceContainer: AppColors.amoledSurface,
-      surfaceContainerHigh: AppColors.amoledSurfaceHigh,
-      surfaceContainerHighest: AppColors.amoledSurfaceHighest,
+      // Surface tiers, from scaffold to brightest card.
+      surface: surfaces[0],
+      surfaceContainerLowest: surfaces[0],
+      surfaceContainerLow: surfaces[1],
+      surfaceContainer: surfaces[2],
+      surfaceContainerHigh: surfaces[3],
+      surfaceContainerHighest: surfaces[4],
 
       // Outlines
-      outline: AppColors.amoledOutline,
-      outlineVariant: AppColors.amoledOutline,
+      outline: outline,
+      outlineVariant: outline,
 
       // Solid, high-contrast text on dark surfaces.
       onSurface: AppColors.inkDark,
@@ -172,28 +257,32 @@ class AppTheme {
     );
   }
 
-  static ThemeData darkTheme({Color seed = AppColors.primary}) {
-    final scheme = darkColorScheme(seed);
+  static ThemeData darkTheme({
+    Color seed = AppColors.primary,
+    BackgroundPalette backgroundPalette = BackgroundPalette.system,
+  }) {
+    final surfaces = backgroundPalette.darkSurfaces;
+    final scheme = darkColorScheme(seed, surfaces);
 
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor: AppColors.amoledBlack,
-      canvasColor: AppColors.amoledBlack,
+      scaffoldBackgroundColor: surfaces[0],
+      canvasColor: surfaces[0],
       fontFamily: appFontFamily,
     );
 
     return base.copyWith(
-      dialogTheme: const DialogThemeData(
-        backgroundColor: AppColors.amoledSurfaceHigh,
+      dialogTheme: DialogThemeData(
+        backgroundColor: surfaces[3],
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: AppColors.amoledSurfaceHigh,
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: surfaces[3],
         surfaceTintColor: Colors.transparent,
       ),
-      appBarTheme: _appBarTheme(AppColors.amoledBlack, scheme),
-      dividerTheme: const DividerThemeData(
-        color: AppColors.amoledOutline,
+      appBarTheme: _appBarTheme(surfaces[0], scheme),
+      dividerTheme: DividerThemeData(
+        color: backgroundPalette.outline().withValues(alpha: 0.6),
         thickness: 1,
       ),
       textTheme: base.textTheme.apply(

@@ -140,12 +140,17 @@ class _ArthaAppState extends ConsumerState<ArthaApp>
     final themeMode = ref.watch(themeModeProvider);
     final accentColor =
         ref.watch(accentColorProvider).value ?? AppColors.primary;
+    final backgroundPalette =
+        ref.watch(backgroundPaletteProvider).value ?? BackgroundPalette.system;
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Artha',
       theme: AppTheme.lightTheme(seed: accentColor),
-      darkTheme: AppTheme.darkTheme(seed: accentColor),
+      darkTheme: AppTheme.darkTheme(
+        seed: accentColor,
+        backgroundPalette: backgroundPalette,
+      ),
       themeMode: themeMode.when(
         data: (mode) => mode,
         loading: () => ThemeMode.system,

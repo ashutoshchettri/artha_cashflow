@@ -6,11 +6,10 @@ import 'dao_providers.dart';
 
 const _themeSettingKey = 'theme';
 const _accentColorSettingKey = 'accent_color';
+const _backgroundPaletteKey = 'background_palette';
 
 final themeModeProvider =
-AsyncNotifierProvider<ThemeModeNotifier, ThemeMode>(
-  ThemeModeNotifier.new,
-);
+    AsyncNotifierProvider<ThemeModeNotifier, ThemeMode>(ThemeModeNotifier.new);
 
 class ThemeModeNotifier extends AsyncNotifier<ThemeMode> {
   @override
@@ -22,10 +21,8 @@ class ThemeModeNotifier extends AsyncNotifier<ThemeMode> {
     switch (value) {
       case 'light':
         return ThemeMode.light;
-
       case 'dark':
         return ThemeMode.dark;
-
       case 'system':
       default:
         return ThemeMode.system;
@@ -57,12 +54,44 @@ class ThemeModeNotifier extends AsyncNotifier<ThemeMode> {
   }
 }
 
+/// The app's background surface palette. On dark theme modes this selects
+/// which dark surface tier set is used (AMOLED black, charcoal, navy, ...).
+/// System uses the default palette that matches the app's original surfaces.
+final backgroundPaletteProvider =
+    AsyncNotifierProvider<BackgroundPaletteNotifier, BackgroundPalette>(
+        BackgroundPaletteNotifier.new);
+
+class BackgroundPaletteNotifier extends AsyncNotifier<BackgroundPalette> {
+  @override
+  Future<BackgroundPalette> build() async {
+    final dao = ref.read(appSettingsDaoProvider);
+    final value = await dao.getValue(_backgroundPaletteKey);
+
+    return BackgroundPaletteX.fromString(value);
+  }
+
+  Future<void> setBackgroundPalette(BackgroundPalette palette) async {
+    // Update the UI immediately.
+    state = AsyncData(palette);
+
+    try {
+      final dao = ref.read(appSettingsDaoProvider);
+
+      await dao.setValue(
+        _backgroundPaletteKey,
+        palette.name,
+      );
+    } catch (e, stackTrace) {
+      state = AsyncError(e, stackTrace);
+      rethrow;
+    }
+  }
+}
+
 /// The accent colour applied across the app. Changing it rebuilds the whole
 /// theme immediately; the choice is persisted in app settings.
 final accentColorProvider =
-AsyncNotifierProvider<AccentColorNotifier, Color>(
-  AccentColorNotifier.new,
-);
+    AsyncNotifierProvider<AccentColorNotifier, Color>(AccentColorNotifier.new);
 
 class AccentColorNotifier extends AsyncNotifier<Color> {
   @override
@@ -90,5 +119,18 @@ class AccentColorNotifier extends AsyncNotifier<Color> {
       state = AsyncError(e, stackTrace);
       rethrow;
     }
+  }
+}
+
+extension BackgroundPaletteX on BackgroundPalette {
+  /// Parses persisted palette names; unknown values fall back to the default
+  /// system palette so the app still renders sensibly after a rename.
+  static BackgroundPalette fromString(String? value) {
+    if (value == null) return BackgroundPalette.system;
+
+    return BackgroundPalette.values.firstWhere(
+      (p) => p.name == value,
+      orElse: () => BackgroundPalette.system,
+    );
   }
 }
