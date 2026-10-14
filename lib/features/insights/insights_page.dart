@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/calendar/nepali_date.dart';
+import '../../../core/currency/currency.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_app_bar.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/category_provider.dart';
+import '../../../providers/currency_provider.dart';
 import '../../../providers/insights_provider.dart';
 
 class InsightsPage extends ConsumerStatefulWidget {
@@ -52,6 +54,8 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
     final primary = scheme.primary;
     final error = scheme.error;
     final track = isDark ? Colors.white10 : const Color(0xFFF1F5F9);
+
+    final currency = ref.watch(selectedCurrencyProvider);
 
     final month = _selectedMonth;
     final currentRange = _currentRange;
@@ -181,6 +185,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                     child: _SummaryCard(
                       title: 'Income',
                       amount: totalIncome,
+                      currency: currency,
                       icon: Icons.south_west_rounded,
                       color: primary,
                       card: card,
@@ -194,6 +199,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                     child: _SummaryCard(
                       title: 'Expenses',
                       amount: totalExpenses,
+                      currency: currency,
                       icon: Icons.north_east_rounded,
                       color: error,
                       card: card,
@@ -229,6 +235,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                         currentLabel: _shortMonth(month),
                         previousLabel:
                         _shortMonth(DateTime(month.year, month.month - 1)),
+                        currency: currency,
                         primary: primary,
                         error: error,
                         muted: muted,
@@ -309,6 +316,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                             ?.name ??
                             'Unknown',
                         amountMinor: chartEntries[i].value,
+                        currency: currency,
                         totalMinor: chartEntries.fold<int>(
                           0,
                               (sum, entry) => sum + entry.value,
@@ -341,6 +349,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                       title: 'Income',
                       current: totalIncome,
                       previous: oldIncome,
+                      currency: currency,
                       color: primary,
                       muted: muted,
                       ink: ink,
@@ -351,6 +360,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                       title: 'Expenses',
                       current: totalExpenses,
                       previous: oldExpenses,
+                      currency: currency,
                       color: error,
                       muted: muted,
                       ink: ink,
@@ -448,6 +458,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
 class _SummaryCard extends StatelessWidget {
   final String title;
   final int amount;
+  final Currency currency;
   final IconData icon;
   final Color color;
   final Color card;
@@ -458,6 +469,7 @@ class _SummaryCard extends StatelessWidget {
   const _SummaryCard({
     required this.title,
     required this.amount,
+    required this.currency,
     required this.icon,
     required this.color,
     required this.card,
@@ -512,7 +524,7 @@ class _SummaryCard extends StatelessWidget {
           ),
           const SizedBox(height: 7),
           Text(
-            _formatAmount(amount),
+            _formatAmount(amount, currency),
             maxLines: 1,
             softWrap: false,
             overflow: TextOverflow.ellipsis,
@@ -610,6 +622,7 @@ class _MonthlyBarChart extends StatelessWidget {
   final int previousExpenses;
   final String currentLabel;
   final String previousLabel;
+  final Currency currency;
   final Color primary;
   final Color error;
   final Color muted;
@@ -624,6 +637,7 @@ class _MonthlyBarChart extends StatelessWidget {
     required this.previousExpenses,
     required this.currentLabel,
     required this.previousLabel,
+    required this.currency,
     required this.primary,
     required this.error,
     required this.muted,
@@ -670,7 +684,7 @@ class _MonthlyBarChart extends StatelessWidget {
             getTooltipItem: (group, groupIndex, rod, rodIndex) {
               final label = rodIndex == 0 ? 'Income' : 'Expenses';
               return BarTooltipItem(
-                '$label\n${_formatAmount((rod.toY * 100).round())}',
+                '$label\n${_formatAmount((rod.toY * 100).round(), currency)}',
                 TextStyle(
                   color: tooltipFg,
                   fontWeight: FontWeight.w600,
@@ -795,6 +809,7 @@ class _LegendDot extends StatelessWidget {
 class _CategoryBreakdownRow extends StatelessWidget {
   final String name;
   final int amountMinor;
+  final Currency currency;
   final int totalMinor;
   final Color color;
   final Color muted;
@@ -804,6 +819,7 @@ class _CategoryBreakdownRow extends StatelessWidget {
   const _CategoryBreakdownRow({
     required this.name,
     required this.amountMinor,
+    required this.currency,
     required this.totalMinor,
     required this.color,
     required this.muted,
@@ -861,7 +877,7 @@ class _CategoryBreakdownRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                _formatAmount(amountMinor),
+                _formatAmount(amountMinor, currency),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
@@ -885,6 +901,7 @@ class _ComparisonRow extends StatelessWidget {
   final String title;
   final int current;
   final int previous;
+  final Currency currency;
   final Color color;
   final Color muted;
   final Color ink;
@@ -894,6 +911,7 @@ class _ComparisonRow extends StatelessWidget {
     required this.title,
     required this.current,
     required this.previous,
+    required this.currency,
     required this.color,
     required this.muted,
     required this.ink,
@@ -926,7 +944,7 @@ class _ComparisonRow extends StatelessWidget {
               ),
             ),
             Text(
-              _formatAmount(current),
+              _formatAmount(current, currency),
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -952,7 +970,7 @@ class _ComparisonRow extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'Previous: ${_formatAmount(previous)}',
+                'Previous: ${_formatAmount(previous, currency)}',
                 style: TextStyle(fontSize: 11, color: muted),
               ),
             ),
@@ -1095,7 +1113,7 @@ String _shortMonth(DateTime date) {
   return months[date.month - 1];
 }
 
-String _formatAmount(int amountMinor) {
+String _formatAmount(int amountMinor, Currency currency) {
   final amount = amountMinor.abs();
   final whole = amount ~/ 100;
   final decimals = amount % 100;
@@ -1113,7 +1131,7 @@ String _formatAmount(int amountMinor) {
   final decimalPart =
   decimals == 0 ? '' : '.${decimals.toString().padLeft(2, '0')}';
 
-  return 'NPR ${buffer.toString()}$decimalPart';
+  return '${moneySymbol(currency)}${buffer.toString()}$decimalPart';
 }
 
 String _compactAmount(double amount) {

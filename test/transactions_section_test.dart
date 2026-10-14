@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:artha_cashflow/core/currency/currency.dart';
 import 'package:artha_cashflow/core/database/app_database.dart';
 import 'package:artha_cashflow/features/home/widgets/recent_transactions_section.dart';
+import 'package:artha_cashflow/providers/currency_provider.dart';
 import 'package:artha_cashflow/providers/home_provider.dart';
 
 Transaction _transaction({
@@ -35,6 +37,9 @@ Transaction _transaction({
 
 Widget _wrap(HomeOverview overview) {
   return ProviderScope(
+    overrides: [
+      selectedCurrencyProvider.overrideWithValue(defaultCurrency),
+    ],
     child: MaterialApp(
       home: Scaffold(
         body: RecentTransactionsSection(

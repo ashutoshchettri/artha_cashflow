@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/calendar/nepali_date.dart';
+import '../../core/currency/currency.dart';
 import '../../core/database/app_database.dart';
 import '../../providers/calendar_provider.dart';
 import '../../providers/category_provider.dart';
+import '../../providers/currency_provider.dart';
 import '../../providers/financial_source_provider.dart';
 import 'edit_transaction_sheet.dart';
 
@@ -47,10 +49,8 @@ class TransactionDetailsSheet extends ConsumerWidget {
         ? scheme.onSurfaceVariant
         : (isExpense ? scheme.error : scheme.primary);
     final sign = isTransfer ? '\u2194' : (isExpense ? '-' : '+');
-    final amount = NumberFormat.currency(
-      symbol: 'NPR ',
-      decimalDigits: 2,
-    ).format(transaction.amountMinor / 100);
+    final currency = ref.watch(selectedCurrencyProvider);
+    final amount = formatMoney(transaction.amountMinor.abs(), currency);
 
     final categories =
         ref.watch(activeCategoriesProvider).asData?.value ?? const <Category>[];

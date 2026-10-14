@@ -5,6 +5,7 @@ import '../../providers/home_provider.dart';
 import '../../core/database/app_database.dart';
 import '../../core/widgets/app_app_bar.dart';
 import '../../providers/category_provider.dart';
+import '../../providers/currency_provider.dart';
 import '../../providers/transaction_controller.dart';
 import 'widgets/amount_field.dart';
 import 'widgets/category_selector_field.dart';
@@ -67,7 +68,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
         categoryId: drift.Value(_selectedCategoryId!),
         type: drift.Value(widget.type),
         amountMinor: drift.Value(amountMinor),
-        currency: const drift.Value('NPR'),
+        currency: drift.Value(ref.read(selectedCurrencyProvider).code),
         merchant: _merchantController.text.trim().isEmpty
             ? const drift.Value(null)
             : drift.Value(_merchantController.text.trim()),

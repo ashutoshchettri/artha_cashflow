@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
+import '../../../core/currency/currency.dart';
+import '../../../providers/currency_provider.dart';
 import '../../../providers/home_provider.dart';
 
 const Color _incomeColor = Color(0xFF6EE7B7);
 const Color _expenseColor = Color(0xFFFCA5A5);
 
-class OverviewCard extends StatelessWidget {
+class OverviewCard extends ConsumerWidget {
   final AsyncValue<HomeOverview> overview;
   final String filterLabel;
 
@@ -18,8 +19,9 @@ class OverviewCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
+    final currency = ref.watch(selectedCurrencyProvider);
 
     final gradientStart = colorScheme.primary;
     final gradientEnd =
@@ -46,12 +48,14 @@ class OverviewCard extends StatelessWidget {
       child: overview.when(
         loading: () => _buildContent(
           context,
+          currency: currency,
           expense: null,
           income: null,
           net: null,
         ),
         error: (_, _) => _buildContent(
           context,
+          currency: currency,
           expense: null,
           income: null,
           net: null,
@@ -59,6 +63,7 @@ class OverviewCard extends StatelessWidget {
         ),
         data: (data) => _buildContent(
           context,
+          currency: currency,
           expense: data.expense,
           income: data.income,
           net: data.net,
@@ -69,6 +74,7 @@ class OverviewCard extends StatelessWidget {
 
   Widget _buildContent(
       BuildContext context, {
+        required Currency currency,
         required int? expense,
         required int? income,
         required int? net,
@@ -152,6 +158,7 @@ class OverviewCard extends StatelessWidget {
                   icon: Icons.arrow_downward_rounded,
                   color: _incomeColor,
                   value: income,
+                  currency: currency,
                 ),
               ),
               Container(
@@ -166,6 +173,7 @@ class OverviewCard extends StatelessWidget {
                   icon: Icons.arrow_upward_rounded,
                   color: _expenseColor,
                   value: expense,
+                  currency: currency,
                 ),
               ),
             ],
@@ -198,7 +206,7 @@ class OverviewCard extends StatelessWidget {
               const OverviewAmountLoading()
             else
               Text(
-                _formatSigned(net),
+                _formatSigned(net, currency),
                 style: TextStyle(
                   color: net >= 0 ? _incomeColor : _expenseColor,
                   fontSize: 17,
@@ -218,12 +226,14 @@ class _HeadlineMetric extends StatelessWidget {
   final IconData icon;
   final Color color;
   final int? value;
+  final Currency currency;
 
   const _HeadlineMetric({
     required this.label,
     required this.icon,
     required this.color,
     required this.value,
+    required this.currency,
   });
 
   @override
@@ -253,7 +263,7 @@ class _HeadlineMetric extends StatelessWidget {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              _formatPlain(value!),
+              _formatPlain(value!, currency),
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 24,
@@ -317,21 +327,14 @@ class _SplitBar extends StatelessWidget {
   }
 }
 
-String _formatPlain(int amountMinor) {
-  return NumberFormat.currency(
-    symbol: 'NPR ',
-    decimalDigits: 2,
-  ).format(amountMinor / 100);
+String _formatPlain(int amountMinor, Currency currency) {
+  return formatMoney(amountMinor, currency);
 }
 
-String _formatSigned(int amountMinor) {
+String _formatSigned(int amountMinor, Currency currency) {
   final sign = amountMinor < 0 ? '-' : '+';
-  final absolute = amountMinor.abs();
 
-  return '$sign ${NumberFormat.currency(
-    symbol: 'NPR ',
-    decimalDigits: 2,
-  ).format(absolute / 100)}';
+  return '$sign ${formatMoney(amountMinor.abs(), currency)}';
 }
 
 class OverviewAmountLoading extends StatelessWidget {

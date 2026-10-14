@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class AmountField extends StatelessWidget {
+import '../../../providers/currency_provider.dart';
+
+class AmountField extends ConsumerWidget {
   final TextEditingController controller;
   final Color color;
 
@@ -12,8 +15,9 @@ class AmountField extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
+    final currency = ref.watch(selectedCurrencyProvider);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
@@ -49,7 +53,7 @@ class AmountField extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                'NPR',
+                currency.symbol,
                 style: TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.w700,

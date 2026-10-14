@@ -2,15 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:artha_cashflow/core/currency/currency.dart';
 import 'package:artha_cashflow/features/home/widgets/overview_card.dart';
+import 'package:artha_cashflow/providers/currency_provider.dart';
 import 'package:artha_cashflow/providers/home_provider.dart';
 
 Widget _wrap(HomeOverview overview) {
-  return MaterialApp(
-    home: Scaffold(
-      body: OverviewCard(
-        overview: AsyncValue.data(overview),
-        filterLabel: '30 Days',
+  return ProviderScope(
+    overrides: [
+      selectedCurrencyProvider.overrideWithValue(defaultCurrency),
+    ],
+    child: MaterialApp(
+      home: Scaffold(
+        body: OverviewCard(
+          overview: AsyncValue.data(overview),
+          filterLabel: '30 Days',
+        ),
       ),
     ),
   );

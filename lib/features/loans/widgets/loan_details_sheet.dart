@@ -2,7 +2,9 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/currency/currency.dart';
 import '../../../core/database/app_database.dart';
+import '../../../providers/currency_provider.dart';
 import '../../../providers/loan_provider.dart';
 import '../../../providers/loan_controller.dart';
 
@@ -31,12 +33,14 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
   }
 
   String money(int minor) {
+    final currency = ref.read(selectedCurrencyProvider);
     final parts = (minor.abs() / 100).toStringAsFixed(2).split('.');
     final whole = parts[0].replaceAllMapped(
       RegExp(r'\B(?=(\d{3})+(?!\d))'),
           (_) => ',',
     );
-    return '${minor < 0 ? '-' : ''}Rs. $whole.${parts[1]}';
+    return '${minor < 0 ? '-' : ''}${moneySymbol(currency)}'
+        '$whole.${parts[1]}';
   }
 
   String date(DateTime value) =>
@@ -60,6 +64,9 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
 
     final isLent = loan.type == 'lent';
     final accent = isLent ? teal : purple;
+
+    // Rebuild the sheet when the currency changes so amounts relabel.
+    ref.watch(selectedCurrencyProvider);
 
     final remainingAsync = ref.watch(loanRemainingAmountProvider(loan.id));
     final paidAsync = ref.watch(loanTotalPaidProvider(loan.id));
@@ -437,6 +444,8 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
   Future<void> _recordPayment(int remaining) async {
     _amountController.clear();
 
+    final currency = ref.read(selectedCurrencyProvider);
+
     final amount = await showDialog<int>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -447,8 +456,8 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
           keyboardType:
           const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(
-            labelText: 'Amount (NPR)',
-            prefixText: 'Rs. ',
+            labelText: 'Amount (${currency.code})',
+            prefixText: moneySymbol(currency),
             helperText: 'Remaining: ${money(remaining)}',
           ),
         ),

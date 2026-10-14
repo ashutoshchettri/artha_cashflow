@@ -6,8 +6,10 @@ import 'package:intl/intl.dart';
 import 'package:installed_apps/installed_apps.dart';
 
 import '../../../core/calendar/nepali_date.dart';
+import '../../../core/currency/currency.dart';
 import '../../../core/database/app_database.dart';
 import '../../../providers/calendar_provider.dart';
+import '../../../providers/currency_provider.dart';
 import '../../transactions/transaction_details_sheet.dart';
 import '../../../providers/financial_source_provider.dart';
 import '../../../providers/home_provider.dart';
@@ -262,10 +264,13 @@ class TransactionWithAccountIcon extends ConsumerWidget {
         ?.value
         ?.logoPath;
 
+    final currency = ref.watch(selectedCurrencyProvider);
+
     return Column(
       children: [
         TransactionTile(
           transaction: transaction,
+          currency: currency,
           appIcon: logoPath != null &&
               logoPath.startsWith('app://')
               ? _AccountAppIcon(packageName: logoPath.substring(6))
@@ -339,12 +344,14 @@ class _AccountAppIcon extends StatelessWidget {
 
 class TransactionTile extends StatelessWidget {
   final Transaction transaction;
+  final Currency currency;
   final Widget? appIcon;
   final VoidCallback? onTap;
 
   const TransactionTile({
     super.key,
     required this.transaction,
+    required this.currency,
     this.appIcon,
     this.onTap,
   });
@@ -360,7 +367,7 @@ class TransactionTile extends StatelessWidget {
         : (isExpense ? colorScheme.error : colorScheme.primary);
     final sign = isTransfer ? '\u2194' : (isExpense ? '-' : '+');
 
-    final amount = transaction.amountMinor / 100;
+    final amountLabel = formatMoney(transaction.amountMinor.abs(), currency);
     final timeLabel =
     DateFormat('h:mm a').format(transaction.transactionDate);
 
@@ -436,11 +443,7 @@ class TransactionTile extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  '$sign '
-                      '${NumberFormat.currency(
-                    symbol: 'NPR ',
-                    decimalDigits: 2,
-                  ).format(amount)}',
+                  '$sign $amountLabel',
                   textAlign: TextAlign.right,
                   style: TextStyle(
                     color: color,

@@ -8,12 +8,14 @@ import '../../core/calendar/calendar_system.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_app_bar.dart';
 import '../../providers/calendar_provider.dart';
+import '../../providers/currency_provider.dart';
 import '../../providers/font_provider.dart';
 import '../../providers/theme_provider.dart';
 import 'app_lock_page.dart';
 import 'backup_actions.dart';
 import 'calendar_page.dart';
 import 'category_page.dart';
+import 'currency_page.dart';
 import 'font_page.dart';
 import 'permission_page.dart';
 import 'theme_page.dart';
@@ -35,6 +37,7 @@ class SettingsPage extends ConsumerWidget {
     final primary = scheme.primary;
 
     final themeMode = ref.watch(themeModeProvider);
+    final currency = ref.watch(selectedCurrencyProvider);
 
     final bottomInset = MediaQuery.of(context).padding.bottom;
     final navBarSpace = bottomInset + 58 + 20 + 24;
@@ -213,6 +216,22 @@ class SettingsPage extends ConsumerWidget {
                     Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => const CalendarPage(),
+                      ),
+                    );
+                  },
+                ),
+                _SettingsTile(
+                  icon: Icons.attach_money_rounded,
+                  title: 'Currency',
+                  subtitle: '${currency.code} · ${currency.name}',
+                  ink: ink,
+                  muted: muted,
+                  primary: primary,
+                  isDark: isDark,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const CurrencyPage(),
                       ),
                     );
                   },

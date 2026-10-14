@@ -2,10 +2,12 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/currency/currency.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_app_bar.dart';
 import 'widgets/loan_details_sheet.dart';
 import '../../core/database/app_database.dart';
+import '../../providers/currency_provider.dart';
 import '../../providers/loan_provider.dart';
 import '../../providers/loan_controller.dart';
 
@@ -20,13 +22,14 @@ class _LoansPageState extends ConsumerState<LoansPage> {
   String filter = 'all';
 
   String _formatMoney(int amountMinor) {
-    final amount = amountMinor / 100;
-    final parts = amount.toStringAsFixed(2).split('.');
+    final currency = ref.read(selectedCurrencyProvider);
+    final negative = amountMinor < 0;
+    final parts = (amountMinor.abs() / 100).toStringAsFixed(2).split('.');
     final whole = parts[0].replaceAllMapped(
       RegExp(r'\B(?=(\d{3})+(?!\d))'),
           (_) => ',',
     );
-    return 'NPR $whole.${parts[1]}';
+    return '${negative ? '-' : ''}${moneySymbol(currency)}$whole.${parts[1]}';
   }
 
   @override
@@ -42,6 +45,9 @@ class _LoansPageState extends ConsumerState<LoansPage> {
     final muted = scheme.onSurfaceVariant;
     final primary = scheme.primary;
     final secondary = scheme.secondary;
+
+    // Rebuild when the currency changes so the summaries relabel immediately.
+    ref.watch(selectedCurrencyProvider);
 
     final loansAsync = ref.watch(allLoansProvider);
     final overviewAsync = ref.watch(loanOverviewProvider);
@@ -558,6 +564,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
     final sheetBg = isDark ? scheme.surfaceContainerHigh : Colors.white;
     final ink = scheme.onSurface;
     final primary = scheme.primary;
+    final currency = ref.read(selectedCurrencyProvider);
 
     final result = await showModalBottomSheet<bool>(
       context: context,
@@ -626,10 +633,10 @@ class _LoansPageState extends ConsumerState<LoansPage> {
                     controller: amount,
                     keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                      labelText: 'Amount (NPR)',
-                      prefixText: 'Rs. ',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: 'Amount (${currency.code})',
+                      prefixText: moneySymbol(currency),
+                      border: const OutlineInputBorder(),
                     ),
                     validator: (value) {
                       final parsed = double.tryParse(value ?? '');
@@ -691,7 +698,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
                               personName: name.text.trim(),
                               type: type,
                               principalMinor: minor,
-                              currency: const Value('NPR'),
+                              currency: Value(currency.code),
                               startDate: startDate,
                               dueDate: Value(dueDate),
                               note: Value(
