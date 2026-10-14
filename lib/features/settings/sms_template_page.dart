@@ -425,7 +425,10 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
     final scheme = theme.colorScheme;
     final currency = ref.watch(selectedCurrencyProvider);
 
-    final analysis = SmsTemplateEngine.analyze(template.exampleSms);
+    final analysis = SmsTemplateEngine.analyze(
+      template.exampleSms,
+      currency: currency,
+    );
     final accountName = _accountName(template.financialSourceId);
     final firstLine = template.exampleSms.split('\n').first.trim();
 
@@ -643,7 +646,8 @@ class _TemplateEditorSheetState extends ConsumerState<_TemplateEditorSheet> {
 
   void _save() {
     final example = _exampleController.text.trim();
-    final analysis = SmsTemplateEngine.analyze(example);
+    final currency = ref.read(selectedCurrencyProvider);
+    final analysis = SmsTemplateEngine.analyze(example, currency: currency);
 
     if (!analysis.isValid || _selectedSourceId == null) return;
 
@@ -667,7 +671,7 @@ class _TemplateEditorSheetState extends ConsumerState<_TemplateEditorSheet> {
     final maxHeight = MediaQuery.of(context).size.height * 0.9;
 
     final example = _exampleController.text;
-    final analysis = SmsTemplateEngine.analyze(example);
+    final analysis = SmsTemplateEngine.analyze(example, currency: currency);
     final canSave = analysis.isValid && _selectedSourceId != null;
 
     return Padding(

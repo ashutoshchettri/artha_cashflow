@@ -14,7 +14,6 @@ import '../features/notifications/wallet_notification_service.dart';
 import '../features/sms_sync/sms_sync_service.dart';
 import 'app_lock_gate.dart';
 import 'home_shell.dart';
-import 'splash_screen.dart';
 
 class ArthaApp extends ConsumerStatefulWidget {
   const ArthaApp({super.key});
@@ -164,12 +163,11 @@ class _ArthaAppState extends ConsumerState<ArthaApp>
         loading: () => ThemeMode.system,
         error: (_, _) => ThemeMode.system,
       ),
-      // The splash is shown on every launch, before the lock gate, so a
-      // biometric prompt never appears behind it.
-      home: const SplashGate(
-        child: AppLockGate(
-          child: HomeShell(),
-        ),
+      // When App Lock is enabled, AppLockGate prompts for authentication
+      // immediately without showing the splash screen. When App Lock is
+      // disabled, it renders SplashGate on launch.
+      home: const AppLockGate(
+        child: HomeShell(),
       ),
     );
   }

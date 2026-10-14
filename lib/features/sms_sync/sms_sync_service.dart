@@ -204,7 +204,7 @@ class SmsSyncService {
     // Custom templates win over the built-in parser so users can teach Artha
     // formats the default parser does not understand. Templates whose account
     // was deleted are ignored.
-    final currencyCode = await _getCurrencyCode();
+    final currencyCode = await _getCurrencyCode(db);
     final currency = currencyFromCode(currencyCode);
 
     var parsed = await _parseWithTemplates(
@@ -212,14 +212,14 @@ class SmsSyncService {
       body: body,
       sender: normalizedSender,
       receivedAt: receivedAt,
-      currencySymbol: currency.symbol,
+      currency: currency,
     );
 
     parsed ??= SmsTransactionParser.parse(
       body: body,
       sender: normalizedSender,
       receivedAt: receivedAt,
-      currencySymbol: currency.symbol,
+      currency: currency,
     );
 
     if (parsed == null) return false;
@@ -251,6 +251,7 @@ class SmsSyncService {
     required String body,
     required String sender,
     required DateTime receivedAt,
+    Currency? currency,
     String currencySymbol = '',
   }) async {
     final raw = await db.appSettingsDao.getValue(smsTemplatesSettingKey);
@@ -273,6 +274,7 @@ class SmsSyncService {
         body: body,
         sender: sender,
         receivedAt: receivedAt,
+        currency: currency,
         currencySymbol: currencySymbol,
       );
 
@@ -282,10 +284,12 @@ class SmsSyncService {
     return null;
   }
 
-  /// Reads the stored currency code from shared preferences. Returns the code
-  /// or null when the setting cannot be read (e.g. in a background isolate).
-  Future<String?> _getCurrencyCode() async {
+  /// Reads the stored currency code from app settings or shared preferences.
+  /// Returns the code or null when the setting cannot be read.
+  Future<String?> _getCurrencyCode(AppDatabase db) async {
     try {
+      final code = await db.appSettingsDao.getValue('currency_code');
+      if (code != null && code.isNotEmpty) return code;
       final prefs = await SharedPreferences.getInstance();
       return prefs.getString('currency_code');
     } catch (_) {

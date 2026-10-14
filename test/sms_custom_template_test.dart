@@ -1,3 +1,4 @@
+import 'package:artha_cashflow/core/currency/currency.dart';
 import 'package:artha_cashflow/features/sms_sync/custom_sms_template.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -87,6 +88,83 @@ void main() {
       expect(analysis.remarks, isNull);
       expect(analysis.dateGroup, isNull);
       expect(analysis.remarksGroup, isNull);
+    });
+
+    test('detects amount for various currencies based on configured currency', () {
+      final usd = currencyFromCode('USD');
+      final eur = currencyFromCode('EUR');
+      final gbp = currencyFromCode('GBP');
+      final inr = currencyFromCode('INR');
+      final bdt = currencyFromCode('BDT');
+      final jpy = currencyFromCode('JPY');
+      final npr = currencyFromCode('NPR');
+
+      // USD with $
+      final usdAnalysis = SmsTemplateEngine.analyze(
+        'Chase: Your card was debited by \$45.50 on 14/10/2026. Remarks: Starbucks',
+        currency: usd,
+      );
+      expect(usdAnalysis.isValid, isTrue);
+      expect(usdAnalysis.type, 'expense');
+      expect(usdAnalysis.amountMinor, 4550);
+      expect(usdAnalysis.remarks, 'Starbucks');
+
+      // USD with code
+      final usdCodeAnalysis = SmsTemplateEngine.analyze(
+        'Alert: Paid USD 120.00 at Apple Store. Remarks: Gadgets',
+        currency: usd,
+      );
+      expect(usdCodeAnalysis.isValid, isTrue);
+      expect(usdCodeAnalysis.amountMinor, 12000);
+
+      // EUR with €
+      final eurAnalysis = SmsTemplateEngine.analyze(
+        'BNP: Account debited with €32.90 on 14/10/2026. Details: Bistro',
+        currency: eur,
+      );
+      expect(eurAnalysis.isValid, isTrue);
+      expect(eurAnalysis.amountMinor, 3290);
+      expect(eurAnalysis.remarks, 'Bistro');
+
+      // GBP with £
+      final gbpAnalysis = SmsTemplateEngine.analyze(
+        'Barclays: Paid £85.00 to Tesco. Details: Groceries',
+        currency: gbp,
+      );
+      expect(gbpAnalysis.isValid, isTrue);
+      expect(gbpAnalysis.amountMinor, 8500);
+
+      // INR with ₹
+      final inrAnalysis = SmsTemplateEngine.analyze(
+        'HDFC Bank: ₹1,500.00 debited from A/C 9999. Remarks: Swiggy',
+        currency: inr,
+      );
+      expect(inrAnalysis.isValid, isTrue);
+      expect(inrAnalysis.amountMinor, 150000);
+
+      // BDT with ৳ and TK
+      final bdtAnalysis = SmsTemplateEngine.analyze(
+        'bKash: Paid TK 500 successfully. Remarks: Bazar',
+        currency: bdt,
+      );
+      expect(bdtAnalysis.isValid, isTrue);
+      expect(bdtAnalysis.amountMinor, 50000);
+
+      // JPY with ¥
+      final jpyAnalysis = SmsTemplateEngine.analyze(
+        'Spent ¥2,500 at Uniqlo on 14/10/2026. Remarks: Clothes',
+        currency: jpy,
+      );
+      expect(jpyAnalysis.isValid, isTrue);
+      expect(jpyAnalysis.amountMinor, 250000);
+
+      // NPR with NRs
+      final nprAnalysis = SmsTemplateEngine.analyze(
+        'Nabil Bank: NRs. 2500 debited from account. Remarks: Lunch',
+        currency: npr,
+      );
+      expect(nprAnalysis.isValid, isTrue);
+      expect(nprAnalysis.amountMinor, 250000);
     });
   });
 

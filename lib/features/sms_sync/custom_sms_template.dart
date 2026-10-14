@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:intl/intl.dart';
 
+import '../../core/currency/currency.dart';
 import '../../core/utils/sms_fingerprint.dart';
 import 'sms_transaction_parser.dart';
 
@@ -120,39 +121,24 @@ class SmsTemplateAnalysis {
 class SmsTemplateEngine {
   SmsTemplateEngine._();
 
-  /// Default amount pattern using common South Asian currency markers.
-  static final RegExp _defaultAmountPattern = RegExp(
-    r'\b(?:NPR|Rs\.?|रु\.?|TK)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)',
-    caseSensitive: false,
-  );
-
-  /// Builds an amount regex that recognises the given currency's symbol or
-  /// code, followed by an optional space and a numeric amount.
-  ///
-  /// For example, with the Bangladeshi Taka the pattern accepts both the
-  /// glyph `৳` and the word `TK` that some banks emit.
-  static RegExp _amountPatternForCurrency(String symbol) {
-    // Symbols can be multi-character (e.g. `NPR`, `Rs.`, `৳`) and may
-    // contain regex metacharacters, so escape the literal text.
-    final escaped = RegExp.escape(symbol);
-
-    return RegExp(
-      r'\b(?:'
-      r'$escaped'
-      r'|TK'
-      r'|Rs\.?'
-      r'|रु\.?'
-      r')\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)',
-      caseSensitive: false,
-    );
-  }
-
   /// Fallback amount detection for banks that write `Amount: 1500` without a
   /// currency symbol.
   static final RegExp _labeledAmountPattern = RegExp(
     r'\b(?:amount|amt|total)\b[^0-9\r\n]{0,8}([0-9][0-9,]*(?:\.[0-9]{1,2})?)',
     caseSensitive: false,
   );
+
+  /// Finds an amount match in [text] respecting the chosen [currency],
+  /// checking prefix markers, postfix markers, and labeled amounts.
+  static RegExpMatch? findAmountMatch(String text, Currency currency) {
+    return amountPatternForCurrency(currency).firstMatch(text) ??
+        postfixAmountPatternForCurrency(currency).firstMatch(text) ??
+        (currency != defaultCurrency
+            ? (amountPatternForCurrency(defaultCurrency).firstMatch(text) ??
+                postfixAmountPatternForCurrency(defaultCurrency).firstMatch(text))
+            : null) ??
+        _labeledAmountPattern.firstMatch(text);
+  }
 
   static final RegExp _datePattern = RegExp(
     r'(?:\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4})'
@@ -211,10 +197,25 @@ class SmsTemplateEngine {
   /// amount. A date and a remarks marker (`Remarks:`, `Details:`, ...) are
   /// optional.
   ///
-  /// [currencySymbol] is the symbol or code of the selected currency, used
-  /// to build a currency-aware amount regex. Pass the empty string to fall
-  /// back to the built-in list of common South Asian currency markers.
-  static SmsTemplateAnalysis analyze(String example, {String currencySymbol = ''}) {
+  /// [currency] is the selected currency, used to recognize the currency
+  /// symbol and code. Falls back to [currencyCode], [currencySymbol], or
+  /// [defaultCurrency].
+  static SmsTemplateAnalysis analyze(
+    String example, {
+    Currency? currency,
+    String? currencyCode,
+    String? currencySymbol,
+  }) {
+    final effectiveCurrency = currency ??
+        (currencyCode != null
+            ? currencyFromCode(currencyCode)
+            : (currencySymbol != null && currencySymbol.isNotEmpty
+                ? worldCurrencies.firstWhere(
+                    (c) => c.symbol == currencySymbol || c.code == currencySymbol,
+                    orElse: () => defaultCurrency,
+                  )
+                : defaultCurrency));
+
     final trimmed = example.trim();
 
     if (trimmed.isEmpty) {
@@ -243,17 +244,12 @@ class SmsTemplateEngine {
       );
     }
 
-    final amountPattern = currencySymbol.isNotEmpty
-        ? _amountPatternForCurrency(currencySymbol)
-        : _defaultAmountPattern;
-
-    final amountMatch = amountPattern.firstMatch(trimmed) ??
-        _labeledAmountPattern.firstMatch(trimmed);
+    final amountMatch = findAmountMatch(trimmed, effectiveCurrency);
 
     if (amountMatch == null) {
-      return const SmsTemplateAnalysis._invalid(
+      return SmsTemplateAnalysis._invalid(
         'Could not find the amount in the example. Include it with the '
-        'currency, e.g. "Rs. 1500.00".',
+        'currency, e.g. "${effectiveCurrency.symbol} 1500.00".',
       );
     }
 
@@ -347,20 +343,26 @@ class SmsTemplateEngine {
   /// Parses [body] with [template], returning null when the message does not
   /// follow the template's format.
   ///
-  /// [currencySymbol] is the symbol or code of the selected currency, used
-  /// to build a currency-aware amount regex. Pass the empty string to fall
-  /// back to the built-in list of common South Asian currency markers.
+  /// [currency] is the selected currency, used to build a currency-aware
+  /// amount regex. Falls back to [currencyCode], [currencySymbol], or [defaultCurrency].
   static ParsedSmsTransaction? parse({
     required SmsCustomTemplate template,
     required String body,
     required String sender,
     required DateTime receivedAt,
+    Currency? currency,
+    String? currencyCode,
     String currencySymbol = '',
   }) {
     final normalized = body.trim();
     if (normalized.isEmpty) return null;
 
-    final analysis = analyze(template.exampleSms, currencySymbol: currencySymbol);
+    final analysis = analyze(
+      template.exampleSms,
+      currency: currency,
+      currencyCode: currencyCode,
+      currencySymbol: currencySymbol,
+    );
     if (!analysis.isValid) return null;
 
     final match = analysis.pattern!.firstMatch(normalized);

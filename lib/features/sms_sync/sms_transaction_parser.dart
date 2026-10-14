@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 
+import '../../core/currency/currency.dart';
 import '../../core/utils/sms_fingerprint.dart';
 
 class ParsedSmsTransaction {
@@ -26,22 +27,6 @@ class ParsedSmsTransaction {
 }
 
 class SmsTransactionParser {
-  /// Builds an amount regex that recognises the given currency's symbol or
-  /// code, followed by an optional space and a numeric amount.
-  static RegExp _amountPatternForCurrency(String symbol) {
-    final escaped = RegExp.escape(symbol);
-
-    return RegExp(
-      r'\b(?:'
-      r'$escaped'
-      r'|TK'
-      r'|Rs\.?'
-      r'|रु\.?'
-      r')\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)',
-      caseSensitive: false,
-    );
-  }
-
   static final RegExp _datePattern = RegExp(
     r'(\d{1,2}/\d{1,2}/\d{4})\s+(\d{1,2}:\d{2}:\d{2})',
   );
@@ -51,20 +36,26 @@ class SmsTransactionParser {
     caseSensitive: false,
   );
 
-  /// Default amount pattern using common South Asian currency markers.
-  static final RegExp _defaultAmountPattern = RegExp(
-    r'\b(?:NPR|Rs\.?|रु\.?|TK)\s*([0-9][0-9,]*(?:\.\d{1,2})?)',
-    caseSensitive: false,
-  );
-
   static ParsedSmsTransaction? parse({
     required String body,
     required String sender,
     required DateTime receivedAt,
+    Currency? currency,
+    String? currencyCode,
     String currencySymbol = '',
   }) {
     final normalized = body.trim();
     if (normalized.isEmpty) return null;
+
+    final effectiveCurrency = currency ??
+        (currencyCode != null
+            ? currencyFromCode(currencyCode)
+            : (currencySymbol.isNotEmpty
+                ? worldCurrencies.firstWhere(
+                    (c) => c.symbol == currencySymbol || c.code == currencySymbol,
+                    orElse: () => defaultCurrency,
+                  )
+                : defaultCurrency));
 
     final lower = normalized.toLowerCase();
 
@@ -79,11 +70,12 @@ class SmsTransactionParser {
     // Ambiguous messages must not be imported.
     if (isExpense == isIncome) return null;
 
-    final amountPattern = currencySymbol.isNotEmpty
-        ? _amountPatternForCurrency(currencySymbol)
-        : _defaultAmountPattern;
-
-    final amountMatch = amountPattern.firstMatch(normalized);
+    final amountMatch = amountPatternForCurrency(effectiveCurrency).firstMatch(normalized) ??
+        postfixAmountPatternForCurrency(effectiveCurrency).firstMatch(normalized) ??
+        (effectiveCurrency != defaultCurrency
+            ? (amountPatternForCurrency(defaultCurrency).firstMatch(normalized) ??
+                postfixAmountPatternForCurrency(defaultCurrency).firstMatch(normalized))
+            : null);
     if (amountMatch == null) return null;
 
     final amountText = amountMatch.group(1)!.replaceAll(',', '');

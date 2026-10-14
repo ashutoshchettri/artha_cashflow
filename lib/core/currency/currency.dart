@@ -229,3 +229,170 @@ const worldCurrencies = <Currency>[
   Currency('ZMW', 'Zambian Kwacha', 'ZK'),
   Currency('ZWL', 'Zimbabwean Dollar', '\$'),
 ];
+
+/// Returns all recognisable symbol and code variations for [currency].
+Set<String> currencyTokens(Currency currency) {
+  final tokens = <String>{};
+  if (currency.code.trim().isNotEmpty) {
+    tokens.add(currency.code.trim());
+  }
+  if (currency.symbol.trim().isNotEmpty) {
+    tokens.add(currency.symbol.trim());
+  }
+
+  switch (currency.code.toUpperCase()) {
+    case 'NPR':
+      tokens.addAll(['NPR', 'NRs', 'Nrs', 'Nrs.', 'NRs.', 'Rs.', 'Rs', 'रु.', 'रु']);
+      break;
+    case 'INR':
+      tokens.addAll(['INR', 'Rs.', 'Rs', '₹', 'Re.', 'Re']);
+      break;
+    case 'BDT':
+      tokens.addAll(['BDT', 'TK', 'Tk', 'Tk.', '৳']);
+      break;
+    case 'PKR':
+      tokens.addAll(['PKR', 'Rs.', 'Rs', '₨']);
+      break;
+    case 'LKR':
+      tokens.addAll(['LKR', 'Rs.', 'Rs']);
+      break;
+    case 'USD':
+      tokens.addAll(['USD', r'$', r'US$', r'U.S.$']);
+      break;
+    case 'EUR':
+      tokens.addAll(['EUR', '€']);
+      break;
+    case 'GBP':
+      tokens.addAll(['GBP', '£']);
+      break;
+    case 'AUD':
+      tokens.addAll(['AUD', r'A$', r'AU$', r'$']);
+      break;
+    case 'CAD':
+      tokens.addAll(['CAD', r'C$', r'CA$', r'$']);
+      break;
+    case 'SGD':
+      tokens.addAll(['SGD', r'S$', r'$']);
+      break;
+    case 'NZD':
+      tokens.addAll(['NZD', r'NZ$', r'$']);
+      break;
+    case 'JPY':
+    case 'CNY':
+      tokens.addAll([currency.code, '¥']);
+      break;
+    case 'AED':
+      tokens.addAll(['AED', 'DH', 'Dhs', 'Dirhams']);
+      break;
+    case 'SAR':
+      tokens.addAll(['SAR', 'SR', 'Riyals']);
+      break;
+    case 'QAR':
+      tokens.addAll(['QAR', 'QR']);
+      break;
+    case 'MYR':
+      tokens.addAll(['MYR', 'RM']);
+      break;
+    case 'THB':
+      tokens.addAll(['THB', '฿']);
+      break;
+    case 'PHP':
+      tokens.addAll(['PHP', '₱']);
+      break;
+    case 'IDR':
+      tokens.addAll(['IDR', 'Rp']);
+      break;
+    case 'KRW':
+      tokens.addAll(['KRW', '₩']);
+      break;
+    case 'RUB':
+      tokens.addAll(['RUB', '₽']);
+      break;
+    case 'TRY':
+      tokens.addAll(['TRY', '₺', 'TL']);
+      break;
+    case 'BRL':
+      tokens.addAll(['BRL', r'R$', r'$']);
+      break;
+    case 'ZAR':
+      tokens.addAll(['ZAR', 'R']);
+      break;
+    default:
+      if (currency.symbol.contains(r'$')) {
+        tokens.add(r'$');
+      }
+      break;
+  }
+
+  return tokens;
+}
+
+/// Builds a regular expression that matches currency amounts for [currency],
+/// capturing the numeric portion in group 1.
+///
+/// Handles both word-like currency markers (e.g. `USD`, `NPR`, `Rs.`) using
+/// word boundaries and non-word glyph symbols (e.g. `$`, `€`, `£`, `₹`, `৳`)
+/// using non-word lookbehinds.
+RegExp amountPatternForCurrency(Currency currency) {
+  final tokens = currencyTokens(currency).toList()
+    ..sort((a, b) => b.length.compareTo(a.length));
+
+  final wordTokens = <String>[];
+  final nonWordTokens = <String>[];
+
+  for (final t in tokens) {
+    if (RegExp(r'^\w').hasMatch(t)) {
+      wordTokens.add(RegExp.escape(t));
+    } else {
+      nonWordTokens.add(RegExp.escape(t));
+    }
+  }
+
+  final markerBranches = <String>[];
+  if (wordTokens.isNotEmpty) {
+    markerBranches.add(r'\b(?:' + wordTokens.join('|') + r')');
+  }
+  if (nonWordTokens.isNotEmpty) {
+    markerBranches.add(r'(?<!\w)(?:' + nonWordTokens.join('|') + r')');
+  }
+
+  final markers = markerBranches.join('|');
+
+  return RegExp(
+    r'(?:' + markers + r')\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)',
+    caseSensitive: false,
+  );
+}
+
+/// Builds a regular expression that matches postfix currency amounts
+/// (e.g. `1,500.00 USD` or `50.00 €`), capturing the numeric portion in group 1.
+RegExp postfixAmountPatternForCurrency(Currency currency) {
+  final tokens = currencyTokens(currency).toList()
+    ..sort((a, b) => b.length.compareTo(a.length));
+
+  final wordTokens = <String>[];
+  final nonWordTokens = <String>[];
+
+  for (final t in tokens) {
+    if (RegExp(r'^\w').hasMatch(t)) {
+      wordTokens.add(RegExp.escape(t));
+    } else {
+      nonWordTokens.add(RegExp.escape(t));
+    }
+  }
+
+  final markerBranches = <String>[];
+  if (wordTokens.isNotEmpty) {
+    markerBranches.add(r'(?:' + wordTokens.join('|') + r')\b');
+  }
+  if (nonWordTokens.isNotEmpty) {
+    markerBranches.add(r'(?:' + nonWordTokens.join('|') + r')(?!\w)');
+  }
+
+  final markers = markerBranches.join('|');
+
+  return RegExp(
+    r'([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:' + markers + r')',
+    caseSensitive: false,
+  );
+}

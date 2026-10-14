@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/currency/currency.dart';
 import 'dao_providers.dart';
@@ -29,6 +30,9 @@ class CurrencyNotifier extends AsyncNotifier<Currency> {
         _currencySettingKey,
         currency.code,
       );
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_currencySettingKey, currency.code);
     } catch (e, stackTrace) {
       // Reload the previously stored value if saving fails.
       state = AsyncError(e, stackTrace);

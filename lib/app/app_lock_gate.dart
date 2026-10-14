@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'splash_screen.dart';
+
 class AppLockGate extends StatefulWidget {
   const AppLockGate({
     super.key,
@@ -25,6 +27,7 @@ class _AppLockGateState extends State<AppLockGate>
   bool _isUnlocked = false;
   bool _isAuthenticating = false;
   bool _isInitialized = false;
+  bool _lockEnabled = false;
   String? _errorMessage;
 
   @override
@@ -56,17 +59,14 @@ class _AppLockGateState extends State<AppLockGate>
 
       setState(() {
         _isInitialized = true;
+        _lockEnabled = enabled;
         _isUnlocked = !enabled;
       });
 
-      // Wait for the splash screen duration (1800ms) before starting
-      // authentication. This ensures the splash is fully visible before
-      // the biometric prompt appears.
+      // If app lock is enabled, splash screen is not shown and we authenticate
+      // immediately upon app launch.
       if (enabled) {
-        await Future.delayed(const Duration(milliseconds: 1900));
-        if (mounted) {
-          await _authenticate();
-        }
+        await _authenticate();
       }
     } catch (_) {
       if (!mounted) return;
@@ -92,7 +92,9 @@ class _AppLockGateState extends State<AppLockGate>
     try {
       final enabled = await _isLockEnabled();
 
-      if (!mounted || !enabled) return;
+      if (!mounted) return;
+      _lockEnabled = enabled;
+      if (!enabled) return;
 
       setState(() {
         _isUnlocked = false;
@@ -110,6 +112,7 @@ class _AppLockGateState extends State<AppLockGate>
       final enabled = await _isLockEnabled();
 
       if (!mounted) return;
+      _lockEnabled = enabled;
 
       if (!enabled) {
         setState(() {
@@ -195,20 +198,22 @@ class _AppLockGateState extends State<AppLockGate>
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
     if (!_isInitialized) {
-      return const Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(),
-        ),
+      return Scaffold(
+        backgroundColor: scheme.surface,
+        body: const SizedBox.expand(),
       );
     }
 
     if (_isUnlocked) {
-      return widget.child;
+      if (_lockEnabled) {
+        return widget.child;
+      }
+      return SplashGate(child: widget.child);
     }
-
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
 
     return Scaffold(
       body: SafeArea(

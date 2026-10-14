@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -52,56 +53,51 @@ class _AppLockPageState extends State<AppLockPage> {
   Future<void> _setEnabled(bool value) async {
     if (_saving || value == _enabled) return;
 
-    // When enabling, require authentication first so the user confirms they
-    // really want to turn on the lock.
-    if (value) {
-      final supported = await _auth.isDeviceSupported();
-      if (!supported) {
-        if (mounted) {
-          _snack(
-            context,
-            'Device authentication is not available on this device.',
-            isError: true,
-          );
-        }
-        return;
-      }
-
-      setState(() => _saving = true);
-      try {
-        final authenticated = await _auth.authenticate(
-          localizedReason: 'Authenticate to enable App Lock',
-          biometricOnly: false,
-        );
-
-        if (!mounted) return;
-
-        if (!authenticated) {
-          _snack(
-            context,
-            'App Lock was not enabled. Authentication was cancelled.',
-            isError: true,
-          );
-          setState(() => _saving = false);
-          return;
-        }
-      } catch (error) {
-        if (!mounted) return;
+    // Both enabling and disabling require authentication so only the device
+    // owner can turn the lock on or off.
+    final supported =
+        await _auth.isDeviceSupported() || await _auth.canCheckBiometrics;
+    if (!supported) {
+      if (mounted) {
         _snack(
           context,
-          _messageForError(error),
+          'Device authentication is not available on this device.',
+          isError: true,
+        );
+      }
+      return;
+    }
+
+    setState(() => _saving = true);
+    try {
+      final authenticated = await _auth.authenticate(
+        localizedReason: value
+            ? 'Authenticate to enable App Lock'
+            : 'Authenticate to disable App Lock',
+        biometricOnly: false,
+        persistAcrossBackgrounding: true,
+      );
+
+      if (!mounted) return;
+
+      if (!authenticated) {
+        _snack(
+          context,
+          'App Lock was not ${value ? 'enabled' : 'disabled'}. Authentication was cancelled.',
           isError: true,
         );
         setState(() => _saving = false);
         return;
       }
-    }
-
-    setState(() => _saving = true);
-
-    // For enabling, authentication already set _saving = true above.
-    if (!value) {
-      setState(() => _saving = true);
+    } catch (error) {
+      if (!mounted) return;
+      _snack(
+        context,
+        _messageForError(error),
+        isError: true,
+      );
+      setState(() => _saving = false);
+      return;
     }
 
     try {
@@ -130,6 +126,9 @@ class _AppLockPageState extends State<AppLockPage> {
   }
 
   String _messageForError(dynamic error) {
+    if (error is! PlatformException) {
+      return 'Could not authenticate. Please try again.';
+    }
     switch (error.code) {
       case 'no_fragment_activity':
         return 'Authentication setup is incomplete. Restart Artha '
