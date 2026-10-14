@@ -34,7 +34,9 @@ class _SplashGateState extends State<SplashGate> {
   void initState() {
     super.initState();
     _timer = Timer(widget.duration, () {
-      if (mounted) setState(() => _showSplash = false);
+      if (mounted) {
+        setState(() => _showSplash = false);
+      }
     });
   }
 

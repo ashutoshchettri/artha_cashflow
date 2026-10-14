@@ -145,7 +145,7 @@ class _ArthaAppState extends ConsumerState<ArthaApp>
     final backgroundPalette =
         ref.watch(backgroundPaletteProvider).value ?? BackgroundPalette.system;
     final font =
-        ref.watch(fontProvider).value ?? AppFont.custom;
+        ref.watch(fontProvider).value ?? AppFont.systemDefault;
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,

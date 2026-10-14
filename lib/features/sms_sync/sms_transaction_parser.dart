@@ -26,10 +26,21 @@ class ParsedSmsTransaction {
 }
 
 class SmsTransactionParser {
-  static final RegExp _amountPattern = RegExp(
-    r'\b(?:NPR|Rs\.?|रु\.?)\s*([0-9][0-9,]*(?:\.\d{1,2})?)',
-    caseSensitive: false,
-  );
+  /// Builds an amount regex that recognises the given currency's symbol or
+  /// code, followed by an optional space and a numeric amount.
+  static RegExp _amountPatternForCurrency(String symbol) {
+    final escaped = RegExp.escape(symbol);
+
+    return RegExp(
+      r'\b(?:'
+      r'$escaped'
+      r'|TK'
+      r'|Rs\.?'
+      r'|रु\.?'
+      r')\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)',
+      caseSensitive: false,
+    );
+  }
 
   static final RegExp _datePattern = RegExp(
     r'(\d{1,2}/\d{1,2}/\d{4})\s+(\d{1,2}:\d{2}:\d{2})',
@@ -40,10 +51,17 @@ class SmsTransactionParser {
     caseSensitive: false,
   );
 
+  /// Default amount pattern using common South Asian currency markers.
+  static final RegExp _defaultAmountPattern = RegExp(
+    r'\b(?:NPR|Rs\.?|रु\.?|TK)\s*([0-9][0-9,]*(?:\.\d{1,2})?)',
+    caseSensitive: false,
+  );
+
   static ParsedSmsTransaction? parse({
     required String body,
     required String sender,
     required DateTime receivedAt,
+    String currencySymbol = '',
   }) {
     final normalized = body.trim();
     if (normalized.isEmpty) return null;
@@ -61,7 +79,11 @@ class SmsTransactionParser {
     // Ambiguous messages must not be imported.
     if (isExpense == isIncome) return null;
 
-    final amountMatch = _amountPattern.firstMatch(normalized);
+    final amountPattern = currencySymbol.isNotEmpty
+        ? _amountPatternForCurrency(currencySymbol)
+        : _defaultAmountPattern;
+
+    final amountMatch = amountPattern.firstMatch(normalized);
     if (amountMatch == null) return null;
 
     final amountText = amountMatch.group(1)!.replaceAll(',', '');

@@ -472,8 +472,8 @@ class _PaletteSwatch extends StatelessWidget {
                   ),
                   if (selected)
                     Positioned(
-                      right: 2,
-                      bottom: 2,
+                      top: size * 0.5 - size * 0.14,
+                      left: size * 0.5 - size * 0.14,
                       child: Icon(
                         Icons.check_rounded,
                         size: size * 0.28,

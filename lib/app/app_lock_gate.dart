@@ -59,8 +59,14 @@ class _AppLockGateState extends State<AppLockGate>
         _isUnlocked = !enabled;
       });
 
+      // Wait for the splash screen duration (1800ms) before starting
+      // authentication. This ensures the splash is fully visible before
+      // the biometric prompt appears.
       if (enabled) {
-        await _authenticate();
+        await Future.delayed(const Duration(milliseconds: 1900));
+        if (mounted) {
+          await _authenticate();
+        }
       }
     } catch (_) {
       if (!mounted) return;

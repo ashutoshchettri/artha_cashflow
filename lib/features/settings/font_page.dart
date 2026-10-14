@@ -22,8 +22,8 @@ class FontPage extends ConsumerWidget {
 
     final selectedFont = ref.watch(fontProvider).when(
           data: (font) => font,
-          loading: () => AppFont.custom,
-          error: (_, _) => AppFont.custom,
+          loading: () => AppFont.systemDefault,
+          error: (_, _) => AppFont.systemDefault,
         );
 
     Future<void> selectFont(AppFont font) async {
@@ -255,7 +255,6 @@ class _SelectionIndicator extends StatelessWidget {
 IconData _fontIcon(AppFont font) {
   return switch (font) {
         AppFont.systemDefault => Icons.device_hub_rounded,
-        AppFont.custom => Icons.text_fields_rounded,
         AppFont.Marope => Icons.style_rounded,
         AppFont.FFCocon => Icons.style_rounded,
         AppFont.GoogleSans => Icons.style_rounded,

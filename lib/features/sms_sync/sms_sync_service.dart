@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/currency/currency.dart';
 import '../../core/database/app_database.dart';
 import 'custom_sms_template.dart';
 import 'sms_transaction_parser.dart';
@@ -203,17 +204,22 @@ class SmsSyncService {
     // Custom templates win over the built-in parser so users can teach Artha
     // formats the default parser does not understand. Templates whose account
     // was deleted are ignored.
+    final currencyCode = await _getCurrencyCode();
+    final currency = currencyFromCode(currencyCode);
+
     var parsed = await _parseWithTemplates(
       db: db,
       body: body,
       sender: normalizedSender,
       receivedAt: receivedAt,
+      currencySymbol: currency.symbol,
     );
 
     parsed ??= SmsTransactionParser.parse(
       body: body,
       sender: normalizedSender,
       receivedAt: receivedAt,
+      currencySymbol: currency.symbol,
     );
 
     if (parsed == null) return false;
@@ -245,6 +251,7 @@ class SmsSyncService {
     required String body,
     required String sender,
     required DateTime receivedAt,
+    String currencySymbol = '',
   }) async {
     final raw = await db.appSettingsDao.getValue(smsTemplatesSettingKey);
     final templates = decodeSmsTemplates(raw);
@@ -266,12 +273,24 @@ class SmsSyncService {
         body: body,
         sender: sender,
         receivedAt: receivedAt,
+        currencySymbol: currencySymbol,
       );
 
       if (parsed != null) return parsed;
     }
 
     return null;
+  }
+
+  /// Reads the stored currency code from shared preferences. Returns the code
+  /// or null when the setting cannot be read (e.g. in a background isolate).
+  Future<String?> _getCurrencyCode() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString('currency_code');
+    } catch (_) {
+      return null;
+    }
   }
 }
 

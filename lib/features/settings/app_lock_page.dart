@@ -52,23 +52,59 @@ class _AppLockPageState extends State<AppLockPage> {
   Future<void> _setEnabled(bool value) async {
     if (_saving || value == _enabled) return;
 
-    setState(() => _saving = true);
-
-    try {
-      if (value) {
-        final supported = await _auth.isDeviceSupported();
-        if (!supported) {
-          if (mounted) {
-            _snack(
-              context,
-              'Device authentication is not available on this device.',
-              isError: true,
-            );
-          }
-          return;
+    // When enabling, require authentication first so the user confirms they
+    // really want to turn on the lock.
+    if (value) {
+      final supported = await _auth.isDeviceSupported();
+      if (!supported) {
+        if (mounted) {
+          _snack(
+            context,
+            'Device authentication is not available on this device.',
+            isError: true,
+          );
         }
+        return;
       }
 
+      setState(() => _saving = true);
+      try {
+        final authenticated = await _auth.authenticate(
+          localizedReason: 'Authenticate to enable App Lock',
+          biometricOnly: false,
+        );
+
+        if (!mounted) return;
+
+        if (!authenticated) {
+          _snack(
+            context,
+            'App Lock was not enabled. Authentication was cancelled.',
+            isError: true,
+          );
+          setState(() => _saving = false);
+          return;
+        }
+      } catch (error) {
+        if (!mounted) return;
+        _snack(
+          context,
+          _messageForError(error),
+          isError: true,
+        );
+        setState(() => _saving = false);
+        return;
+      }
+    }
+
+    setState(() => _saving = true);
+
+    // For enabling, authentication already set _saving = true above.
+    if (!value) {
+      setState(() => _saving = true);
+    }
+
+    try {
       final prefs = await SharedPreferences.getInstance();
       final saved = await prefs.setBool(_settingKey, value);
       if (!saved) {
@@ -90,6 +126,26 @@ class _AppLockPageState extends State<AppLockPage> {
       );
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  String _messageForError(dynamic error) {
+    switch (error.code) {
+      case 'no_fragment_activity':
+        return 'Authentication setup is incomplete. Restart Artha '
+            'after checking the Android configuration.';
+      case 'no_biometric_hardware':
+        return 'This device does not support biometric authentication.';
+      case 'no_biometrics_enrolled':
+        return 'No biometrics are enrolled. Check your device settings.';
+      case 'locked_out':
+      case 'permanently_locked_out':
+        return 'Authentication is temporarily locked. Try again later.';
+      case 'not_available':
+        return 'Device authentication is unavailable. Check your '
+            'screen-lock settings.';
+      default:
+        return error.message ?? 'Could not authenticate. Please try again.';
     }
   }
 

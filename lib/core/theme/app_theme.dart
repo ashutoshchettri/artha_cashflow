@@ -7,10 +7,6 @@ enum AppFont {
   // ignore: constant_identifier_names
   systemDefault,
 
-  /// The app's default bundled sans-serif.
-  // ignore: constant_identifier_names
-  custom,
-
   /// Humanist sans with a warm, readable personality.
   // ignore: constant_identifier_names
   Marope,
@@ -53,7 +49,6 @@ extension AppFontX on AppFont {
   /// For the system default, an empty string keeps the platform default.
   String get family => switch (this) {
         AppFont.systemDefault => '',
-        AppFont.custom => 'Custom',
         AppFont.Marope => 'Marope',
         AppFont.FFCocon => 'FFCocon',
         AppFont.GoogleSans => 'GoogleSans',
@@ -68,7 +63,6 @@ extension AppFontX on AppFont {
   /// Human-readable label shown in the Settings picker.
   String get label => switch (this) {
         AppFont.systemDefault => 'System default',
-        AppFont.custom => 'Custom',
         AppFont.Marope => 'Marope',
         AppFont.FFCocon => 'FFCocon',
         AppFont.GoogleSans => 'Google Sans',
@@ -80,17 +74,20 @@ extension AppFontX on AppFont {
         AppFont.WorkSans => 'Work Sans',
       };
 
+  /// Whether this font is a bundled (non-system) font.
+  bool get isBundled => this != AppFont.systemDefault;
+
   /// Persisted string key for this font.
   String get key => name;
 
-  /// Parses a persisted font key; unknown values fall back to the app
-  /// default bundled font.
+  /// Parses a persisted font key; unknown values fall back to the system
+  /// default font.
   static AppFont fromString(String? value) {
-    if (value == null) return AppFont.custom;
+    if (value == null) return AppFont.systemDefault;
 
     return AppFont.values.firstWhere(
       (f) => f.name == value,
-      orElse: () => AppFont.custom,
+      orElse: () => AppFont.systemDefault,
     );
   }
 }
@@ -98,7 +95,7 @@ extension AppFontX on AppFont {
 /// Bundled app font. Registered under this family in pubspec.yaml and applied
 /// to every text style through [AppTheme] when the user has not switched to
 /// the system default.
-const String appFontFamily = 'Custom';
+const String appFontFamily = 'Marope';
 
 class AppColors {
   static const primary = Color(0xFF0F766E);
@@ -338,7 +335,7 @@ class AppTheme {
   /// default font is used; otherwise the chosen bundled font is applied.
   static ThemeData lightTheme({
     Color seed = AppColors.primary,
-    AppFont font = AppFont.custom,
+    AppFont font = AppFont.systemDefault,
   }) {
     final scheme = lightColorScheme(seed);
 
@@ -367,7 +364,7 @@ class AppTheme {
   static ThemeData darkTheme({
     Color seed = AppColors.primary,
     BackgroundPalette backgroundPalette = BackgroundPalette.system,
-    AppFont font = AppFont.custom,
+    AppFont font = AppFont.systemDefault,
   }) {
     final surfaces = backgroundPalette.darkSurfaces;
     final scheme = darkColorScheme(seed, surfaces);
