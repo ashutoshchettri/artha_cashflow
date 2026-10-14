@@ -5,7 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:installed_apps/installed_apps.dart';
 
+import '../../../core/calendar/nepali_date.dart';
 import '../../../core/database/app_database.dart';
+import '../../../providers/calendar_provider.dart';
+import '../../transactions/transaction_details_sheet.dart';
 import '../../../providers/financial_source_provider.dart';
 import '../../../providers/home_provider.dart';
 import 'transaction_empty_state.dart';
@@ -147,7 +150,7 @@ class _TransactionDay {
   });
 }
 
-class _DateHeader extends StatelessWidget {
+class _DateHeader extends ConsumerWidget {
   final DateTime date;
 
   const _DateHeader({
@@ -170,9 +173,21 @@ class _DateHeader extends StatelessWidget {
     return DateFormat('EEEE, MMM d, yyyy').format(day);
   }
 
+  /// The Bikram Sambat date for this group, without the BS year while it is
+  /// still the current one — otherwise every header would repeat `2083`.
+  String _bsLabel() {
+    final bs = bsDateFromAd(date);
+    final todayBs = bsDateFromAd(DateTime.now());
+
+    return bs.year == todayBs.year
+        ? '${bs.monthName} ${bs.day}'
+        : '${bs.monthName} ${bs.day}, ${bs.year}';
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
+    final showBs = ref.watch(showBsDatesProvider);
 
     return Padding(
       padding: const EdgeInsets.only(left: 4),
@@ -184,13 +199,36 @@ class _DateHeader extends StatelessWidget {
             color: colorScheme.onSurfaceVariant,
           ),
           const SizedBox(width: 6),
-          Text(
-            _label(),
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              color: colorScheme.onSurfaceVariant,
-            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (showBs) ...[
+                Text(
+                  _bsLabel(),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: colorScheme.primary,
+                  ),
+                ),
+                Text(
+                  _label(),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ] else
+                Text(
+                  _label(),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
           ),
         ],
       ),
@@ -232,6 +270,7 @@ class TransactionWithAccountIcon extends ConsumerWidget {
               logoPath.startsWith('app://')
               ? _AccountAppIcon(packageName: logoPath.substring(6))
               : null,
+          onTap: () => showTransactionDetails(context, transaction),
         ),
         if (showDivider)
           Divider(
@@ -301,11 +340,13 @@ class _AccountAppIcon extends StatelessWidget {
 class TransactionTile extends StatelessWidget {
   final Transaction transaction;
   final Widget? appIcon;
+  final VoidCallback? onTap;
 
   const TransactionTile({
     super.key,
     required this.transaction,
     this.appIcon,
+    this.onTap,
   });
 
   @override
@@ -328,7 +369,7 @@ class TransactionTile extends StatelessWidget {
     merchant != null && merchant.isNotEmpty ? merchant : 'Unnamed';
 
     return InkWell(
-      onTap: () {},
+      onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Row(

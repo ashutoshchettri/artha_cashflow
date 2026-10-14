@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-class TransactionDateField extends StatelessWidget {
+import '../../../core/calendar/nepali_date.dart';
+import '../../../providers/calendar_provider.dart';
+
+class TransactionDateField extends ConsumerWidget {
   final DateTime selectedDate;
   final VoidCallback onTap;
 
@@ -12,8 +16,10 @@ class TransactionDateField extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final showBs = ref.watch(showBsDatesProvider);
 
     return InkWell(
       onTap: onTap,
@@ -27,9 +33,32 @@ class TransactionDateField extends StatelessWidget {
           filled: true,
           fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
         ),
-        child: Text(
-          DateFormat('MMMM d, yyyy').format(selectedDate),
-          style: const TextStyle(fontWeight: FontWeight.w500),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (showBs) ...[
+              Text(
+                formatBsDate(selectedDate),
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.primary,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                DateFormat('MMMM d, yyyy').format(selectedDate),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ] else
+              Text(
+                DateFormat('MMMM d, yyyy').format(selectedDate),
+                style: const TextStyle(fontWeight: FontWeight.w500),
+              ),
+          ],
         ),
       ),
     );

@@ -2,8 +2,10 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/calendar/nepali_date.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_app_bar.dart';
+import '../../../providers/calendar_provider.dart';
 import '../../../providers/category_provider.dart';
 import '../../../providers/insights_provider.dart';
 
@@ -390,14 +392,33 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
           Expanded(
             child: Column(
               children: [
-                Text(
-                  _fullMonth(month),
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: ink,
+                // When Bikram Sambat is the selected calendar the BS months
+                // lead, with the Gregorian month shown as the secondary line.
+                if (ref.watch(showBsDatesProvider)) ...[
+                  Text(
+                    bsMonthSpanLabel(month),
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: primary,
+                    ),
                   ),
-                ),
+                  Text(
+                    _fullMonth(month),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: ink.withValues(alpha: 0.7),
+                    ),
+                  ),
+                ] else
+                  Text(
+                    _fullMonth(month),
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: ink,
+                    ),
+                  ),
                 if (isCurrentMonth)
                   Text(
                     'Current month',

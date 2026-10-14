@@ -4,12 +4,15 @@ import 'package:artha_cashflow/features/settings/sms_sync_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/calendar/calendar_system.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_app_bar.dart';
+import '../../providers/calendar_provider.dart';
 import '../../providers/font_provider.dart';
 import '../../providers/theme_provider.dart';
 import 'app_lock_page.dart';
 import 'backup_actions.dart';
+import 'calendar_page.dart';
 import 'category_page.dart';
 import 'font_page.dart';
 import 'permission_page.dart';
@@ -190,6 +193,26 @@ class SettingsPage extends ConsumerWidget {
                     Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => const FontPage(),
+                      ),
+                    );
+                  },
+                ),
+                _SettingsTile(
+                  icon: Icons.event_note_rounded,
+                  title: 'Calendar',
+                  subtitle: ref.watch(calendarSystemProvider).when(
+                    data: (system) => system.label,
+                    loading: () => CalendarSystem.english.label,
+                    error: (_, _) => CalendarSystem.english.label,
+                  ),
+                  ink: ink,
+                  muted: muted,
+                  primary: primary,
+                  isDark: isDark,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const CalendarPage(),
                       ),
                     );
                   },
