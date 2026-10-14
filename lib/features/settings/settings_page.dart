@@ -1,6 +1,7 @@
 import 'package:artha_cashflow/features/settings/about_page.dart';
 import 'package:artha_cashflow/features/settings/accounts_page.dart';
 import 'package:artha_cashflow/features/settings/sms_sync_page.dart';
+import 'package:artha_cashflow/features/settings/sms_template_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -95,6 +96,22 @@ class SettingsPage extends ConsumerWidget {
                     Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => const SmsSyncPage(),
+                      ),
+                    );
+                  },
+                ),
+                _SettingsTile(
+                  icon: Icons.rule_outlined,
+                  title: 'Custom SMS Template',
+                  subtitle: 'Teach Artha your bank\'s message format',
+                  ink: ink,
+                  muted: muted,
+                  primary: primary,
+                  isDark: isDark,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const SmsTemplatePage(),
                       ),
                     );
                   },

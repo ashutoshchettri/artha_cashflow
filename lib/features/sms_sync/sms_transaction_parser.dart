@@ -10,6 +10,10 @@ class ParsedSmsTransaction {
   final String sourceReference;
   final String rawMessage;
 
+  /// Set by custom templates that pick their own account. When null, the
+  /// sender's mapped account (if any) is used instead.
+  final int? financialSourceId;
+
   const ParsedSmsTransaction({
     required this.type,
     required this.amountMinor,
@@ -17,6 +21,7 @@ class ParsedSmsTransaction {
     required this.merchant,
     required this.sourceReference,
     required this.rawMessage,
+    this.financialSourceId,
   });
 }
 

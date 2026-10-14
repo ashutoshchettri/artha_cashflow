@@ -282,7 +282,8 @@ class _SmsSyncPageState extends ConsumerState<SmsSyncPage> {
                 'clear debit or credit wording are imported. Repeated messages '
                 'are skipped. Imported transactions stay hidden from your '
                 'transactions and totals until their sender is linked to '
-                'an account on the Accounts page.',
+                'an account on the Accounts page. If your bank\'s messages '
+                'are not recognized, add a Custom SMS Template in Settings.',
             style: theme.textTheme.bodySmall?.copyWith(
               color: scheme.onSurfaceVariant,
               height: 1.5,

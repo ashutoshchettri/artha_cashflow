@@ -7,8 +7,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/database/app_database.dart';
-import '../../core/database/daos/transaction_dao.dart';
-import '../../core/database/daos/sms_provider_dao.dart';
+import 'custom_sms_template.dart';
 import 'sms_transaction_parser.dart';
 
 const smsAutoSyncKey = 'sms_auto_sync_enabled';
@@ -126,8 +125,7 @@ class SmsSyncService {
     try {
       for (final message in messages) {
         final result = await _importMessage(
-          transactionDao: db.transactionDao,
-          providerDao: db.smsProviderDao,
+          db: db,
           body: message.body,
           sender: message.address,
           timestamp: message.date,
@@ -164,8 +162,7 @@ class SmsSyncService {
 
     try {
       return await _importMessage(
-        transactionDao: db.transactionDao,
-        providerDao: db.smsProviderDao,
+        db: db,
         body: body,
         sender: sender,
         timestamp: timestamp,
@@ -176,8 +173,7 @@ class SmsSyncService {
   }
 
   Future<bool> _importMessage({
-    required TransactionDao transactionDao,
-    required SmsProviderDao providerDao,
+    required AppDatabase db,
     required String? body,
     required String? sender,
     required int? timestamp,
@@ -190,7 +186,7 @@ class SmsSyncService {
 
     final now = DateTime.now();
 
-    final provider = await providerDao.recordProvider(
+    final provider = await db.smsProviderDao.recordProvider(
       senderId: normalizedSender,
       displayName: normalizedSender,
       now: now,
@@ -204,7 +200,17 @@ class SmsSyncService {
         ? now
         : DateTime.fromMillisecondsSinceEpoch(timestamp);
 
-    final parsed = SmsTransactionParser.parse(
+    // Custom templates win over the built-in parser so users can teach Artha
+    // formats the default parser does not understand. Templates whose account
+    // was deleted are ignored.
+    var parsed = await _parseWithTemplates(
+      db: db,
+      body: body,
+      sender: normalizedSender,
+      receivedAt: receivedAt,
+    );
+
+    parsed ??= SmsTransactionParser.parse(
       body: body,
       sender: normalizedSender,
       receivedAt: receivedAt,
@@ -216,7 +222,8 @@ class SmsSyncService {
       type: parsed.type,
       amountMinor: parsed.amountMinor,
       transactionDate: parsed.transactionDate,
-      financialSourceId: Value(provider.financialSourceId),
+      financialSourceId:
+          Value(parsed.financialSourceId ?? provider.financialSourceId),
       merchant: Value(parsed.merchant),
       source: const Value('sms'),
       sourceReference: Value(parsed.sourceReference),
@@ -226,8 +233,45 @@ class SmsSyncService {
       updatedAt: now,
     );
 
-    final id = await transactionDao.insertSmsTransactionIfNew(companion);
+    final id = await db.transactionDao.insertSmsTransactionIfNew(companion);
     return id != null;
+  }
+
+  /// Tries the user's custom templates in order and returns the first parse
+  /// that succeeds. Templates pointing at a deleted or inactive account are
+  /// skipped.
+  Future<ParsedSmsTransaction?> _parseWithTemplates({
+    required AppDatabase db,
+    required String body,
+    required String sender,
+    required DateTime receivedAt,
+  }) async {
+    final raw = await db.appSettingsDao.getValue(smsTemplatesSettingKey);
+    final templates = decodeSmsTemplates(raw);
+
+    if (templates.isEmpty) return null;
+
+    Set<int>? activeIds;
+
+    for (final template in templates) {
+      final targetId = template.financialSourceId;
+
+      activeIds ??=
+          (await db.financialSourceDao.getActiveSources()).map((s) => s.id).toSet();
+
+      if (!activeIds.contains(targetId)) continue;
+
+      final parsed = SmsTemplateEngine.parse(
+        template: template,
+        body: body,
+        sender: sender,
+        receivedAt: receivedAt,
+      );
+
+      if (parsed != null) return parsed;
+    }
+
+    return null;
   }
 }
 
@@ -237,52 +281,14 @@ Future<void> smsBackgroundMessageHandler(SmsMessage message) async {
 
   if (!(prefs.getBool(smsAutoSyncKey) ?? false)) return;
 
-  final sender = message.address?.trim();
-
-  if (sender == null || sender.isEmpty) return;
-
   final db = AppDatabase();
 
   try {
-    final now = DateTime.now();
-
-    final provider = await db.smsProviderDao.recordProvider(
-      senderId: sender,
-      displayName: sender,
-      now: now,
-    );
-
-    final body = message.body;
-
-    if (body == null || body.trim().isEmpty) return;
-
-    final timestamp = message.date;
-    final receivedAt = timestamp == null
-        ? now
-        : DateTime.fromMillisecondsSinceEpoch(timestamp);
-
-    final parsed = SmsTransactionParser.parse(
-      body: body,
-      sender: sender,
-      receivedAt: receivedAt,
-    );
-
-    if (parsed == null) return;
-
-    await db.transactionDao.insertSmsTransactionIfNew(
-      TransactionsCompanion.insert(
-        type: parsed.type,
-        amountMinor: parsed.amountMinor,
-        transactionDate: parsed.transactionDate,
-        financialSourceId: Value(provider.financialSourceId),
-        merchant: Value(parsed.merchant),
-        source: const Value('sms'),
-        sourceReference: Value(parsed.sourceReference),
-        rawMessage: Value(parsed.rawMessage),
-        isConfirmed: const Value(true),
-        createdAt: now,
-        updatedAt: now,
-      ),
+    await SmsSyncService.instance._importMessage(
+      db: db,
+      body: message.body,
+      sender: message.address,
+      timestamp: message.date,
     );
   } finally {
     await db.close();
