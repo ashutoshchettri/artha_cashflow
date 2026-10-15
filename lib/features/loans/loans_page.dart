@@ -40,7 +40,6 @@ class _LoansPageState extends ConsumerState<LoansPage> {
 
     final surface = isDark ? scheme.surface : AppColors.neutral;
     final card = isDark ? scheme.surfaceContainerHigh : Colors.white;
-    final sheetBg = isDark ? scheme.surfaceContainerHigh : Colors.white;
     final ink = scheme.onSurface;
     final muted = scheme.onSurfaceVariant;
     final primary = scheme.primary;
@@ -151,7 +150,6 @@ class _LoansPageState extends ConsumerState<LoansPage> {
                         muted: muted,
                         primary: primary,
                         secondary: secondary,
-                        sheetBg: sheetBg,
                       ),
                     ))
                         .toList(),
@@ -311,7 +309,6 @@ class _LoansPageState extends ConsumerState<LoansPage> {
         required Color muted,
         required Color primary,
         required Color secondary,
-        required Color sheetBg,
       }) {
     final isLent = loan.type == 'lent';
     final accent = isLent ? primary : secondary;
@@ -339,7 +336,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
           showModalBottomSheet<void>(
             context: context,
             isScrollControlled: true,
-            backgroundColor: sheetBg,
+            backgroundColor: isDark ? const Color(0xFF000000) : Colors.white,
             shape: const RoundedRectangleBorder(
               borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
             ),
@@ -561,7 +558,6 @@ class _LoansPageState extends ConsumerState<LoansPage> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    final sheetBg = isDark ? scheme.surfaceContainerHigh : Colors.white;
     final ink = scheme.onSurface;
     final primary = scheme.primary;
     final currency = ref.read(selectedCurrencyProvider);
@@ -569,7 +565,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
     final result = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: sheetBg,
+      backgroundColor: isDark ? const Color(0xFF000000) : Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
