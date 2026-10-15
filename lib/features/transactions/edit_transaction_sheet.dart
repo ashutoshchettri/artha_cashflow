@@ -225,47 +225,70 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              Text(
-                'Edit transaction',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Fix anything that was recorded wrong.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Edit transaction',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Fix anything that was recorded wrong.',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                    style: IconButton.styleFrom(
+                      backgroundColor:
+                          colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 20),
 
               // Expense / income
-              SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(
-                    value: 'expense',
-                    label: Text('Expense'),
-                    icon: Icon(Icons.arrow_upward_rounded),
-                  ),
-                  ButtonSegment(
-                    value: 'income',
-                    label: Text('Income'),
-                    icon: Icon(Icons.arrow_downward_rounded),
-                  ),
-                ],
-                selected: {_type},
-                showSelectedIcon: false,
-                onSelectionChanged: (selection) {
-                  FocusManager.instance.primaryFocus?.unfocus();
-                  setState(() {
-                    _type = selection.first;
-                    // Categories belong to one side, so a switch invalidates
-                    // the current pick.
-                    _selectedCategoryId = null;
-                  });
-                },
+              SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(
+                      value: 'expense',
+                      label: Text('Expense'),
+                      icon: Icon(Icons.arrow_upward_rounded),
+                    ),
+                    ButtonSegment(
+                      value: 'income',
+                      label: Text('Income'),
+                      icon: Icon(Icons.arrow_downward_rounded),
+                    ),
+                  ],
+                  selected: {_type},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (selection) {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    setState(() {
+                      _type = selection.first;
+                      // Categories belong to one side, so a switch invalidates
+                      // the current pick.
+                      _selectedCategoryId = null;
+                    });
+                  },
+                ),
               ),
               const SizedBox(height: 20),
 
