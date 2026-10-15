@@ -54,11 +54,27 @@ class SettingsPage extends ConsumerWidget {
           children: [
             const SizedBox(height: 12),
             _SettingsSection(
-              title: 'Manage',
+              title: 'Accounts & Categories',
               card: card,
               primary: primary,
               isDark: isDark,
               children: [
+                _SettingsTile(
+                  icon: Icons.account_balance_rounded,
+                  title: 'Accounts',
+                  subtitle: 'Manage bank accounts',
+                  ink: ink,
+                  muted: muted,
+                  primary: primary,
+                  isDark: isDark,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const AccountsPage(),
+                      ),
+                    );
+                  },
+                ),
                 _SettingsTile(
                   icon: Icons.category_outlined,
                   title: 'Categories',
@@ -75,11 +91,27 @@ class SettingsPage extends ConsumerWidget {
                     );
                   },
                 ),
+                _SettingsTile(
+                  icon: Icons.notifications_active_outlined,
+                  title: 'Wallet Notifications',
+                  subtitle: 'Record payments from wallet apps',
+                  ink: ink,
+                  muted: muted,
+                  primary: primary,
+                  isDark: isDark,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const WalletNotificationsPage(),
+                      ),
+                    );
+                  },
+                ),
               ],
             ),
             const SizedBox(height: 24),
             _SettingsSection(
-              title: 'Messages and Accounts',
+              title: 'Automatic Import',
               card: card,
               primary: primary,
               isDark: isDark,
@@ -117,38 +149,6 @@ class SettingsPage extends ConsumerWidget {
                   },
                 ),
                 _SettingsTile(
-                  icon: Icons.notifications_active_outlined,
-                  title: 'Wallet Notifications',
-                  subtitle: 'Record payments from wallet apps',
-                  ink: ink,
-                  muted: muted,
-                  primary: primary,
-                  isDark: isDark,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const WalletNotificationsPage(),
-                      ),
-                    );
-                  },
-                ),
-                _SettingsTile(
-                  icon: Icons.account_balance_rounded,
-                  title: 'Accounts',
-                  subtitle: 'Manage bank accounts',
-                  ink: ink,
-                  muted: muted,
-                  primary: primary,
-                  isDark: isDark,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const AccountsPage(),
-                      ),
-                    );
-                  },
-                ),
-                _SettingsTile(
                   icon: Icons.shield_outlined,
                   title: 'Permissions',
                   subtitle: 'Manage SMS, notification and storage access',
@@ -168,7 +168,7 @@ class SettingsPage extends ConsumerWidget {
             ),
             const SizedBox(height: 24),
             _SettingsSection(
-              title: 'Preferences',
+              title: 'Appearance',
               card: card,
               primary: primary,
               isDark: isDark,
@@ -253,6 +253,15 @@ class SettingsPage extends ConsumerWidget {
                     );
                   },
                 ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            _SettingsSection(
+              title: 'Privacy & Security',
+              card: card,
+              primary: primary,
+              isDark: isDark,
+              children: [
                 _SettingsTile(
                   icon: Icons.fingerprint_rounded,
                   title: 'App Lock',
@@ -273,7 +282,7 @@ class SettingsPage extends ConsumerWidget {
             ),
             const SizedBox(height: 24),
             _SettingsSection(
-              title: 'Data & Backup',
+              title: 'Data',
               card: card,
               primary: primary,
               isDark: isDark,
@@ -302,7 +311,7 @@ class SettingsPage extends ConsumerWidget {
             ),
             const SizedBox(height: 24),
             _SettingsSection(
-              title: 'App',
+              title: 'About',
               card: card,
               primary: primary,
               isDark: isDark,
@@ -330,7 +339,6 @@ class SettingsPage extends ConsumerWidget {
       ),
     );
   }
-
 }
 
 class _SettingsSection extends StatelessWidget {
