@@ -590,16 +590,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
           if (_providers.isEmpty)
             _buildEmptyProvidersState(context)
           else
-            ..._providers.map(
-                  (provider) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _buildProviderCard(
-                  context,
-                  provider: provider,
-                  isDark: isDark,
-                ),
-              ),
-            ),
+            _buildLinkSenderPrompt(context, isDark: isDark),
         ],
       ),
     );
@@ -972,6 +963,111 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     );
   }
 
+  Widget _buildLinkSenderPrompt(BuildContext context, {required bool isDark}) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Material(
+      color: isDark ? scheme.surfaceContainerHigh : Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: () => _showAllSendersSheet(context),
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: scheme.outlineVariant.withValues(alpha: 0.4),
+              width: 1,
+            ),
+            boxShadow: isDark
+                ? null
+                : [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: isDark ? 0.20 : 0.10),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.link_rounded,
+                  color: scheme.primary,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Link a sender',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${_providers.length} sender(s) discovered · tap to map',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: scheme.onSurfaceVariant,
+                size: 20,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showAllSendersSheet(BuildContext context) async {
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: const Color(0xFF000000),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.only(bottom: bottomInset),
+          child: _AllSendersSheet(
+            providers: _providers,
+            assignments: _assignments,
+            unassignedValue: _unassigned,
+            financialSources: _financialSources,
+            savingProviderIds: _savingProviderIds,
+            onLink: (provider) => _showLinkSheet(provider),
+          ),
+        ),
+      ),
+    );
+  }
+
   Color _sheetColor(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -1100,6 +1196,403 @@ class _SheetHandle extends StatelessWidget {
           borderRadius: BorderRadius.circular(2),
         ),
       ),
+    );
+  }
+}
+
+class _AllSendersSheet extends StatefulWidget {
+  final List<dynamic> providers;
+  final Map<int, int> assignments;
+  final int unassignedValue;
+  final List<dynamic> financialSources;
+  final Set<int> savingProviderIds;
+  final ValueChanged<dynamic> onLink;
+
+  const _AllSendersSheet({
+    required this.providers,
+    required this.assignments,
+    required this.unassignedValue,
+    required this.financialSources,
+    required this.savingProviderIds,
+    required this.onLink,
+  });
+
+  @override
+  State<_AllSendersSheet> createState() => _AllSendersSheetState();
+}
+
+class _AllSendersSheetState extends State<_AllSendersSheet> {
+  final _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<dynamic> get _filteredProviders {
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isEmpty) return widget.providers;
+
+    return widget.providers.where((provider) {
+      final displayName = (provider.displayName as String).toLowerCase();
+      final senderId = (provider.senderId as String).toLowerCase();
+      return displayName.contains(query) || senderId.contains(query);
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final maxHeight = MediaQuery.of(context).size.height * 0.7;
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 12),
+          _SheetHandle(scheme: scheme, isDark: isDark),
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Link SMS senders',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.4,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${_filteredProviders.length} of ${widget.providers.length} senders',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: TextField(
+              controller: _searchController,
+              onChanged: (_) => setState(() {}),
+              style: TextStyle(color: scheme.onSurface),
+              decoration: InputDecoration(
+                hintText: 'Search by sender name or ID',
+                hintStyle: TextStyle(color: scheme.onSurfaceVariant),
+                prefixIcon: Icon(
+                  Icons.search_rounded,
+                  color: scheme.onSurfaceVariant,
+                ),
+                suffixIcon: _searchController.text.isNotEmpty
+                    ? IconButton(
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() {});
+                      },
+                    )
+                    : null,
+                filled: true,
+                fillColor: isDark
+                    ? const Color(0xFF1A1A1A)
+                    : const Color(0xFFF8FAFC),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(
+                    color: scheme.outlineVariant.withValues(alpha: 0.4),
+                  ),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(
+                    color: scheme.outlineVariant.withValues(alpha: 0.4),
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(
+                    color: scheme.primary,
+                    width: 1.5,
+                  ),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 13,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Flexible(
+            child: _filteredProviders.isEmpty
+                ? _buildEmptySearchState(scheme, isDark)
+                : ListView.builder(
+              shrinkWrap: true,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              itemCount: _filteredProviders.length,
+              itemBuilder: (context, index) {
+                final provider = _filteredProviders[index];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _AllSenderCard(
+                    provider: provider,
+                    selectedSourceId: widget.assignments[provider.id as int] ?? widget.unassignedValue,
+                    financialSources: widget.financialSources,
+                    savingProviderIds: widget.savingProviderIds,
+                    unassignedValue: widget.unassignedValue,
+                    scheme: scheme,
+                    isDark: isDark,
+                    onTap: () => widget.onLink(provider),
+                  ),
+                );
+              },
+            ),
+          ),
+          SizedBox(height: MediaQuery.of(context).padding.bottom + 8),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptySearchState(ColorScheme scheme, bool isDark) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: scheme.outlineVariant.withValues(alpha: 0.25),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.search_off_rounded,
+              color: scheme.onSurfaceVariant,
+              size: 24,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            _searchController.text.isNotEmpty
+                ? 'No matching senders'
+                : 'No senders discovered yet',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: scheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            _searchController.text.isNotEmpty
+                ? 'Try a different search term.'
+                : 'Run SMS inbox sync to discover senders.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AllSenderCard extends StatelessWidget {
+  final dynamic provider;
+  final int selectedSourceId;
+  final List<dynamic> financialSources;
+  final Set<int> savingProviderIds;
+  final int unassignedValue;
+  final ColorScheme scheme;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  const _AllSenderCard({
+    required this.provider,
+    required this.selectedSourceId,
+    required this.financialSources,
+    required this.savingProviderIds,
+    required this.unassignedValue,
+    required this.scheme,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final providerId = provider.id as int;
+    final isSaving = savingProviderIds.contains(providerId);
+
+    dynamic linkedSource;
+    if (selectedSourceId != unassignedValue) {
+      for (final s in financialSources) {
+        if (s.id == selectedSourceId) {
+          linkedSource = s;
+          break;
+        }
+      }
+    }
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: isSaving ? null : onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+                borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isDark
+                  ? scheme.outlineVariant.withValues(alpha: 0.5)
+                  : scheme.outlineVariant.withValues(alpha: 0.25),
+              width: 1,
+            ),
+            boxShadow: isDark
+                ? null
+                : [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(
+                        alpha: isDark ? 0.25 : 0.10,
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      Icons.sms_outlined,
+                      color: scheme.primary,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          provider.displayName as String,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          provider.senderId as String,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Spacer(),
+                  if (isSaving)
+                    SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: scheme.primary,
+                      ),
+                    )
+                  else
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: scheme.onSurfaceVariant,
+                      size: 22,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              _SenderMetaRow(
+                linkedSource: linkedSource,
+                scheme: scheme,
+                isDark: isDark,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SenderMetaRow extends StatelessWidget {
+  final dynamic linkedSource;
+  final ColorScheme scheme;
+  final bool isDark;
+
+  const _SenderMetaRow({
+    required this.linkedSource,
+    required this.scheme,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isLinked = linkedSource != null;
+
+    return Row(
+      children: [
+        Icon(
+          isLinked ? Icons.link_rounded : Icons.link_off_rounded,
+          size: 14,
+          color: isLinked ? scheme.primary : scheme.onSurfaceVariant,
+        ),
+        const SizedBox(width: 6),
+        Text(
+          isLinked
+              ? 'Linked to ${linkedSource.name as String}'
+              : 'Not linked to any account',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: isLinked ? scheme.primary : scheme.onSurfaceVariant,
+          ),
+        ),
+      ],
     );
   }
 }
