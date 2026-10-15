@@ -315,31 +315,21 @@ class _AppLockGateState extends State<AppLockGate>
                   SizedBox(
                     width: double.infinity,
                     height: 54,
-                    child: FilledButton.icon(
+                    child: FilledButton(
                       onPressed:
                       _isAuthenticating ? null : _authenticate,
-                      icon: _isAuthenticating
-                          ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
+                      style: FilledButton.styleFrom(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
                         ),
-                      )
-                          : const Icon(Icons.lock_open_rounded),
-                      label: Text(
+                      ),
+                      child: Text(
                         _isAuthenticating
                             ? 'Authenticating...'
                             : 'Unlock',
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      style: FilledButton.styleFrom(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
                         ),
                       ),
                     ),
