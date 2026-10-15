@@ -6,7 +6,9 @@ import '../../core/database/app_database.dart';
 import '../../core/widgets/app_app_bar.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/currency_provider.dart';
+import '../../providers/financial_source_provider.dart';
 import '../../providers/transaction_controller.dart';
+import '../../core/widgets/installed_app_icon.dart';
 import 'widgets/amount_field.dart';
 import 'widgets/category_selector_field.dart';
 import 'widgets/transaction_date_field.dart';
@@ -34,6 +36,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
   final _noteController = TextEditingController();
 
   int? _selectedCategoryId;
+  int? _selectedFinancialSourceId;
   DateTime _selectedDate = DateTime.now();
   bool _isSaving = false;
 
@@ -75,6 +78,9 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
         note: _noteController.text.trim().isEmpty
             ? const drift.Value(null)
             : drift.Value(_noteController.text.trim()),
+        financialSourceId: _selectedFinancialSourceId == null
+            ? const drift.Value(null)
+            : drift.Value(_selectedFinancialSourceId!),
         transactionDate: drift.Value(_selectedDate),
         source: const drift.Value('manual'),
         isConfirmed: const drift.Value(true),
@@ -210,6 +216,58 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
 
               const SizedBox(height: 20),
 
+              // Account
+              Text(
+                'Account',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+              ),
+              const SizedBox(height: 8),
+              Consumer(
+                builder: (context, ref, _) {
+                  final sources = ref.watch(activeFinancialSourcesProvider);
+                  return sources.when(
+                    loading: () => Container(
+                      height: 56,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        color: colorScheme.surfaceContainerHighest
+                            .withValues(alpha: 0.4),
+                      ),
+                      child: const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                    error: (_, _) => Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        color: colorScheme.errorContainer.withValues(alpha: 0.4),
+                      ),
+                      child: Text(
+                        'Unable to load accounts.',
+                        style: TextStyle(color: colorScheme.error),
+                      ),
+                    ),
+                    data: (items) => _AccountSelectorField(
+                      sources: items,
+                      selectedSourceId: _selectedFinancialSourceId,
+                      onSourceSelected: (sourceId) {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        setState(() => _selectedFinancialSourceId = sourceId);
+                      },
+                    ),
+                  );
+                },
+              ),
+
+              const SizedBox(height: 20),
+
               // Merchant
               Text(
                 'Merchant / Payee',
@@ -279,9 +337,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
                   fillColor:
                       colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
                 ),
-              ),
-
-              const SizedBox(height: 32),
+              ),              const SizedBox(height: 32),
 
               // Submit
               SizedBox(
@@ -322,5 +378,161 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
         ),
       ),
     );
+  }
+}
+
+class _AccountSelectorField extends StatelessWidget {
+  final List<FinancialSource> sources;
+  final int? selectedSourceId;
+  final ValueChanged<int?> onSourceSelected;
+
+  const _AccountSelectorField({
+    required this.sources,
+    required this.selectedSourceId,
+    required this.onSourceSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      height: 56,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+        border: Border.all(
+          color: colorScheme.outline.withValues(alpha: 0.2),
+        ),
+      ),
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        children: [
+          _OptionChip(
+            label: 'Manual entry',
+            isSelected: selectedSourceId == null,
+            onTap: () => onSourceSelected(null),
+            colorScheme: colorScheme,
+            source: FinancialSource(
+              id: 0,
+              name: 'Manual entry',
+              type: 'cash',
+              logoPath: null,
+              senderId: null,
+              parserId: null,
+              isActive: false,
+              createdAt: DateTime.now(),
+              updatedAt: DateTime.now(),
+            ),
+          ),
+          const SizedBox(width: 8),
+          ...sources.map((source) => Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: _OptionChip(
+                  label: source.name,
+                  isSelected: source.id == selectedSourceId,
+                  onTap: () => onSourceSelected(source.id),
+                  colorScheme: colorScheme,
+                  source: source,
+                ),
+              )),
+        ],
+      ),
+    );
+  }
+}
+
+class _OptionChip extends StatelessWidget {
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+  final ColorScheme colorScheme;
+  final FinancialSource source;
+
+  const _OptionChip({
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+    required this.colorScheme,
+    required this.source,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final logoWidget = _logoWidget();
+
+    return Material(
+      color: isSelected
+          ? colorScheme.primaryContainer
+          : Colors.transparent,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 22,
+                height: 22,
+                child: logoWidget,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: isSelected
+                      ? colorScheme.onPrimaryContainer
+                      : colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _logoWidget() {
+    final packageName = _packageFromLogoPath(source.logoPath);
+
+    if (packageName != null) {
+      return InstalledAppIcon(
+        packageName: packageName,
+        size: 22,
+        borderRadius: BorderRadius.circular(6),
+        fallback: _typedIcon(source.type),
+      );
+    }
+
+    return _typedIcon(source.type);
+  }
+
+  Widget _typedIcon(String type) {
+    final icon = switch (type) {
+      'bank' => Icons.account_balance_rounded,
+      'wallet' => Icons.account_balance_wallet_rounded,
+      'cash' => Icons.payments_rounded,
+      _ => Icons.account_balance_outlined,
+    };
+
+    return Icon(
+      icon,
+      size: 20,
+      color: isSelected
+          ? colorScheme.onPrimaryContainer
+          : colorScheme.onSurfaceVariant,
+    );
+  }
+
+  static String? _packageFromLogoPath(String? logoPath) {
+    const prefix = 'app://';
+    if (logoPath == null || !logoPath.startsWith(prefix)) return null;
+    final packageName = logoPath.substring(prefix.length);
+    return packageName.isEmpty ? null : packageName;
   }
 }
