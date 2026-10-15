@@ -196,257 +196,283 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
     final accentColor = _isExpense ? colorScheme.error : colorScheme.primary;
 
     return Padding(
+      // Lifts the whole sheet above the keyboard.
       padding: EdgeInsets.only(
         bottom: MediaQuery.viewInsetsOf(context).bottom,
       ),
       child: Form(
         key: _formKey,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // ---------- Pinned header (drag handle + title) ----------
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Edit transaction',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Fix anything that was recorded wrong.',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
+                  Center(
+                    child: Container(
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: colorScheme.onSurfaceVariant
+                            .withValues(alpha: 0.3),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded),
-                    style: IconButton.styleFrom(
-                      backgroundColor:
-                      colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
-                    ),
+                  const SizedBox(height: 12),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Edit transaction',
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Fix anything that was recorded wrong.',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(Icons.close_rounded),
+                        style: IconButton.styleFrom(
+                          backgroundColor: colorScheme.surfaceContainerHighest
+                              .withValues(alpha: 0.4),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment(
-                      value: 'expense',
-                      label: Text('Expense'),
-                      icon: Icon(Icons.arrow_upward_rounded),
-                    ),
-                    ButtonSegment(
-                      value: 'income',
-                      label: Text('Income'),
-                      icon: Icon(Icons.arrow_downward_rounded),
-                    ),
-                  ],
-                  selected: {_type},
-                  showSelectedIcon: false,
-                  onSelectionChanged: (selection) {
-                    FocusManager.instance.primaryFocus?.unfocus();
-                    setState(() {
-                      _type = selection.first;
-                      _selectedCategoryId = null;
-                    });
-                  },
-                ),
-              ),
-              const SizedBox(height: 14),
-              AmountField(
-                controller: _amountController,
-                color: accentColor,
-              ),
-              const SizedBox(height: 16),
-              _FieldLabel(text: 'Category', colorScheme: colorScheme),
-              const SizedBox(height: 8),
-              categories.when(
-                loading: () => Container(
-                  height: 56,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    color: colorScheme.surfaceContainerHighest
-                        .withValues(alpha: 0.4),
-                  ),
-                  child: const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                ),
-                error: (_, _) => Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    color: colorScheme.errorContainer.withValues(alpha: 0.4),
-                  ),
-                  child: Text(
-                    'Unable to load categories.',
-                    style: TextStyle(color: colorScheme.error),
-                  ),
-                ),
-                data: (items) => CategorySelectorField(
-                  categories: items,
-                  selectedCategoryId: _selectedCategoryId,
-                  onCategorySelected: (categoryId) {
-                    FocusManager.instance.primaryFocus?.unfocus();
-                    setState(() => _selectedCategoryId = categoryId);
-                  },
-                ),
-              ),
-              const SizedBox(height: 14),
-              _FieldLabel(text: 'Account', colorScheme: colorScheme),
-              const SizedBox(height: 8),
-              Consumer(
-                builder: (context, ref, _) {
-                  final sources = ref.watch(activeFinancialSourcesProvider);
-                  return sources.when(
-                    loading: () => Container(
-                      height: 56,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        color: colorScheme.surfaceContainerHighest
-                            .withValues(alpha: 0.4),
-                      ),
-                      child: const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+
+            // ---------- Scrollable form body ----------
+            Flexible(
+              child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: double.infinity,
+                      child: SegmentedButton<String>(
+                        segments: const [
+                          ButtonSegment(
+                            value: 'expense',
+                            label: Text('Expense'),
+                            icon: Icon(Icons.arrow_upward_rounded),
+                          ),
+                          ButtonSegment(
+                            value: 'income',
+                            label: Text('Income'),
+                            icon: Icon(Icons.arrow_downward_rounded),
+                          ),
+                        ],
+                        selected: {_type},
+                        showSelectedIcon: false,
+                        onSelectionChanged: (selection) {
+                          FocusManager.instance.primaryFocus?.unfocus();
+                          setState(() {
+                            _type = selection.first;
+                            _selectedCategoryId = null;
+                          });
+                        },
                       ),
                     ),
-                    error: (_, _) => Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        color: colorScheme.errorContainer.withValues(alpha: 0.4),
+                    const SizedBox(height: 14),
+                    AmountField(
+                      controller: _amountController,
+                      color: accentColor,
+                    ),
+                    const SizedBox(height: 16),
+                    _FieldLabel(text: 'Category', colorScheme: colorScheme),
+                    const SizedBox(height: 8),
+                    categories.when(
+                      loading: () => Container(
+                        height: 56,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          color: colorScheme.surfaceContainerHighest
+                              .withValues(alpha: 0.4),
+                        ),
+                        child: const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
                       ),
-                      child: Text(
-                        'Unable to load accounts.',
-                        style: TextStyle(color: colorScheme.error),
+                      error: (_, _) => Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          color:
+                          colorScheme.errorContainer.withValues(alpha: 0.4),
+                        ),
+                        child: Text(
+                          'Unable to load categories.',
+                          style: TextStyle(color: colorScheme.error),
+                        ),
+                      ),
+                      data: (items) => CategorySelectorField(
+                        categories: items,
+                        selectedCategoryId: _selectedCategoryId,
+                        onCategorySelected: (categoryId) {
+                          FocusManager.instance.primaryFocus?.unfocus();
+                          setState(() => _selectedCategoryId = categoryId);
+                        },
                       ),
                     ),
-                    data: (items) => _AccountSelectorField(
-                      sources: items,
-                      selectedSourceId: _selectedFinancialSourceId,
-                      onSourceSelected: (sourceId) {
-                        FocusManager.instance.primaryFocus?.unfocus();
-                        setState(() => _selectedFinancialSourceId = sourceId);
+                    const SizedBox(height: 14),
+                    _FieldLabel(text: 'Account', colorScheme: colorScheme),
+                    const SizedBox(height: 8),
+                    Consumer(
+                      builder: (context, ref, _) {
+                        final sources =
+                        ref.watch(activeFinancialSourcesProvider);
+                        return sources.when(
+                          loading: () => Container(
+                            height: 56,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(16),
+                              color: colorScheme.surfaceContainerHighest
+                                  .withValues(alpha: 0.4),
+                            ),
+                            child: const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          ),
+                          error: (_, _) => Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(16),
+                              color: colorScheme.errorContainer
+                                  .withValues(alpha: 0.4),
+                            ),
+                            child: Text(
+                              'Unable to load accounts.',
+                              style: TextStyle(color: colorScheme.error),
+                            ),
+                          ),
+                          data: (items) => _AccountSelectorField(
+                            sources: items,
+                            selectedSourceId: _selectedFinancialSourceId,
+                            onSourceSelected: (sourceId) {
+                              FocusManager.instance.primaryFocus?.unfocus();
+                              setState(
+                                      () => _selectedFinancialSourceId = sourceId);
+                            },
+                          ),
+                        );
                       },
                     ),
-                  );
-                },
-              ),
-
-              const SizedBox(height: 14),
-              _FieldLabel(text: 'Merchant / Payee', colorScheme: colorScheme),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _merchantController,
-                textInputAction: TextInputAction.next,
-                decoration: InputDecoration(
-                  hintText: 'e.g. Starbucks, Amazon (Optional)',
-                  prefixIcon: const Icon(Icons.storefront_outlined),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  filled: true,
-                  fillColor:
-                  colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                    const SizedBox(height: 14),
+                    _FieldLabel(
+                        text: 'Merchant / Payee', colorScheme: colorScheme),
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      controller: _merchantController,
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(
+                        hintText: 'e.g. Starbucks, Amazon (Optional)',
+                        prefixIcon: const Icon(Icons.storefront_outlined),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        filled: true,
+                        fillColor: colorScheme.surfaceContainerHighest
+                            .withValues(alpha: 0.3),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    _FieldLabel(text: 'Date', colorScheme: colorScheme),
+                    const SizedBox(height: 8),
+                    TransactionDateField(
+                      selectedDate: _selectedDate,
+                      onTap: _selectDate,
+                    ),
+                    const SizedBox(height: 14),
+                    _FieldLabel(text: 'Note', colorScheme: colorScheme),
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      controller: _noteController,
+                      maxLines: 2,
+                      textInputAction: TextInputAction.done,
+                      decoration: InputDecoration(
+                        hintText: 'Add extra details (Optional)',
+                        alignLabelWithHint: true,
+                        prefixIcon: const Padding(
+                          padding: EdgeInsets.only(bottom: 24),
+                          child: Icon(Icons.notes_outlined),
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        filled: true,
+                        fillColor: colorScheme.surfaceContainerHighest
+                            .withValues(alpha: 0.3),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      height: 54,
+                      child: FilledButton(
+                        onPressed: _isSaving
+                            ? null
+                            : () {
+                          FocusManager.instance.primaryFocus?.unfocus();
+                          _save();
+                        },
+                        style: FilledButton.styleFrom(
+                          backgroundColor: accentColor,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        child: _isSaving
+                            ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                            : const Text(
+                          'Save changes',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 14),
-              _FieldLabel(text: 'Date', colorScheme: colorScheme),
-              const SizedBox(height: 8),
-              TransactionDateField(
-                selectedDate: _selectedDate,
-                onTap: _selectDate,
-              ),
-              const SizedBox(height: 14),
-              _FieldLabel(text: 'Note', colorScheme: colorScheme),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _noteController,
-                maxLines: 2,
-                textInputAction: TextInputAction.done,
-                decoration: InputDecoration(
-                  hintText: 'Add extra details (Optional)',
-                  alignLabelWithHint: true,
-                  prefixIcon: const Padding(
-                    padding: EdgeInsets.only(bottom: 24),
-                    child: Icon(Icons.notes_outlined),
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  filled: true,
-                  fillColor:
-                  colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-                ),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                height: 54,
-                child: FilledButton(
-                  onPressed: _isSaving
-                      ? null
-                      : () {
-                    FocusManager.instance.primaryFocus?.unfocus();
-                    _save();
-                  },
-                  style: FilledButton.styleFrom(
-                    backgroundColor: accentColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  child: _isSaving
-                      ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                      : const Text(
-                    'Save changes',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -500,15 +526,15 @@ class _AccountSelectorField extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           ...sources.map((source) => Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: _OptionChip(
-                  label: source.name,
-                  isSelected: source.id == selectedSourceId,
-                  onTap: () => onSourceSelected(source.id),
-                  colorScheme: colorScheme,
-                  source: source,
-                ),
-              )),
+            padding: const EdgeInsets.only(right: 8),
+            child: _OptionChip(
+              label: source.name,
+              isSelected: source.id == selectedSourceId,
+              onTap: () => onSourceSelected(source.id),
+              colorScheme: colorScheme,
+              source: source,
+            ),
+          )),
         ],
       ),
     );
@@ -535,9 +561,7 @@ class _OptionChip extends StatelessWidget {
     final logoWidget = _logoWidget();
 
     return Material(
-      color: isSelected
-          ? colorScheme.primaryContainer
-          : Colors.transparent,
+      color: isSelected ? colorScheme.primaryContainer : Colors.transparent,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
