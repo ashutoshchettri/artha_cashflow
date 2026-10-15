@@ -245,12 +245,12 @@ class _LinePlan {
 
     final points = <Offset>[
       Offset(-w * 0.06, h * 0.60),
-      Offset(w * 0.12, h * 0.545),
-      Offset(w * 0.26, h * 0.57),
-      Offset(w * 0.38, h * 0.465),
+      Offset(w * 0.12, h * 0.56),
+      Offset(w * 0.26, h * 0.52),
+      Offset(w * 0.38, h * 0.43),
       center,
-      Offset(w * 0.62, h * 0.40),
-      Offset(w * 0.76, h * 0.30),
+      Offset(w * 0.62, h * 0.33),
+      Offset(w * 0.76, h * 0.29),
       Offset(w * 0.90, h * 0.245),
       Offset(w * 1.06, h * 0.14),
     ];
