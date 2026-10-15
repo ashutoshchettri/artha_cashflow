@@ -6,8 +6,8 @@ import '../../core/widgets/app_app_bar.dart';
 import '../../providers/home_provider.dart';
 import 'widgets/date_filter_strip.dart';
 import 'widgets/overview_card.dart';
-import 'widgets/quick_actions.dart';
 import 'widgets/recent_transactions_section.dart';
+import 'widgets/add_transaction_sheet.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -193,15 +193,44 @@ class _HomePageState extends ConsumerState<HomePage>
     await ref.read(homeOverviewProvider(range).future);
   }
 
+  Widget _addTransactionButton({required Color primary}) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 12),
+      child: Material(
+        color: primary,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: _showAddTransactionSheet,
+          child: const SizedBox(
+            width: 40,
+            height: 40,
+            child: Icon(Icons.add_rounded, color: Colors.white, size: 22),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showAddTransactionSheet() async {
+    await showAddTransactionSheet(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
 
     final range = _getDateRange();
     final overview = ref.watch(homeOverviewProvider(range));
+    final primary = Theme.of(context).colorScheme.primary;
 
     return Scaffold(
-      appBar: const AppAppBar(title: 'Ledger'),
+      appBar: AppAppBar(
+        title: 'Ledger',
+        actions: [
+          _addTransactionButton(primary: primary),
+        ],
+      ),
       body: SafeArea(
         top: false,
         bottom: false,
@@ -230,14 +259,6 @@ class _HomePageState extends ConsumerState<HomePage>
                     ),
 
                     const SizedBox(height: 28),
-
-                    const SectionTitle(title: 'Quick actions'),
-
-                    const SizedBox(height: 12),
-
-                    const QuickActions(),
-
-                    const SizedBox(height: 32),
 
                     RecentTransactionsSection(transactions: overview),
                   ]),

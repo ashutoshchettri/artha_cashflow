@@ -13,7 +13,7 @@ import 'widgets/amount_field.dart';
 import 'widgets/category_selector_field.dart';
 import 'widgets/transaction_date_field.dart';
 
-class AddTransactionPage extends ConsumerStatefulWidget {
+class AddTransactionPage extends StatelessWidget {
   final String type;
 
   const AddTransactionPage({
@@ -21,14 +21,39 @@ class AddTransactionPage extends ConsumerStatefulWidget {
     required this.type,
   });
 
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppAppBar(
+        title: type == 'expense' ? 'Add Expense' : 'Add Income',
+      ),
+      body: AddTransactionForm(
+        type: type,
+        onSaved: () => Navigator.of(context).pop(true),
+      ),
+    );
+  }
+}
+
+class AddTransactionForm extends ConsumerStatefulWidget {
+  final String type;
+  final VoidCallback onSaved;
+
+  const AddTransactionForm({
+    super.key,
+    required this.type,
+    required this.onSaved,
+  });
+
   bool get isExpense => type == 'expense';
 
   @override
-  ConsumerState<AddTransactionPage> createState() =>
-      _AddTransactionPageState();
+  ConsumerState<AddTransactionForm> createState() =>
+      _AddTransactionFormState();
 }
 
-class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
+class _AddTransactionFormState extends ConsumerState<AddTransactionForm>
+    with AutomaticKeepAliveClientMixin {
   final _formKey = GlobalKey<FormState>();
 
   final _amountController = TextEditingController();
@@ -39,6 +64,9 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
   int? _selectedFinancialSourceId;
   DateTime _selectedDate = DateTime.now();
   bool _isSaving = false;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void dispose() {
@@ -92,13 +120,12 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
           .read(transactionControllerProvider)
           .addTransaction(transaction);
 
-      // Refresh the home screen data.
       ref.invalidate(homeOverviewProvider);
       ref.invalidate(todayTransactionsProvider);
 
       if (!mounted) return;
 
-      Navigator.of(context).pop(true);
+      widget.onSaved();
     } catch (e) {
       if (!mounted) return;
       _showError('Failed to save transaction.');
@@ -144,237 +171,221 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
+
     final categories = ref.watch(
       widget.isExpense ? expenseCategoriesProvider : incomeCategoriesProvider,
     );
 
     final colorScheme = Theme.of(context).colorScheme;
     final accentColor =
-        widget.isExpense ? colorScheme.primary : colorScheme.tertiary;
+    widget.isExpense ? colorScheme.primary : colorScheme.tertiary;
     final title = widget.isExpense ? 'Add Expense' : 'Add Income';
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-      child: Scaffold(
-        appBar: AppAppBar(title: title),
-        body: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            children: [
-              AmountField(
-                controller: _amountController,
-                color: accentColor,
+      child: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          children: [
+            AmountField(
+              controller: _amountController,
+              color: accentColor,
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'Category',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colorScheme.onSurfaceVariant,
               ),
-              const SizedBox(height: 24),
-
-              // Category
-              Text(
-                'Category',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-              ),
-              const SizedBox(height: 8),
-              categories.when(
-                loading: () => Container(
-                  height: 56,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    color: colorScheme.surfaceContainerHighest
-                        .withValues(alpha: 0.4),
-                  ),
-                  child: const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
+            ),
+            const SizedBox(height: 8),
+            categories.when(
+              loading: () => Container(
+                height: 56,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  color: colorScheme.surfaceContainerHighest
+                      .withValues(alpha: 0.4),
                 ),
-                error: (_, _) => Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    color: colorScheme.errorContainer.withValues(alpha: 0.4),
-                  ),
-                  child: Text(
-                    'Unable to load categories.',
-                    style: TextStyle(color: colorScheme.error),
-                  ),
-                ),
-                data: (items) => CategorySelectorField(
-                  categories: items,
-                  selectedCategoryId: _selectedCategoryId,
-                  onCategorySelected: (categoryId) {
-                    FocusManager.instance.primaryFocus?.unfocus();
-                    setState(() => _selectedCategoryId = categoryId);
-                  },
+                child: const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2),
                 ),
               ),
-
-              const SizedBox(height: 20),
-
-              // Account
-              Text(
-                'Account',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
+              error: (_, _) => Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  color: colorScheme.errorContainer.withValues(alpha: 0.4),
+                ),
+                child: Text(
+                  'Unable to load categories.',
+                  style: TextStyle(color: colorScheme.error),
+                ),
               ),
-              const SizedBox(height: 8),
-              Consumer(
-                builder: (context, ref, _) {
-                  final sources = ref.watch(activeFinancialSourcesProvider);
-                  return sources.when(
-                    loading: () => Container(
-                      height: 56,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        color: colorScheme.surfaceContainerHighest
-                            .withValues(alpha: 0.4),
-                      ),
-                      child: const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    ),
-                    error: (_, _) => Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        color: colorScheme.errorContainer.withValues(alpha: 0.4),
-                      ),
-                      child: Text(
-                        'Unable to load accounts.',
-                        style: TextStyle(color: colorScheme.error),
-                      ),
-                    ),
-                    data: (items) => _AccountSelectorField(
-                      sources: items,
-                      selectedSourceId: _selectedFinancialSourceId,
-                      onSourceSelected: (sourceId) {
-                        FocusManager.instance.primaryFocus?.unfocus();
-                        setState(() => _selectedFinancialSourceId = sourceId);
-                      },
-                    ),
-                  );
+              data: (items) => CategorySelectorField(
+                categories: items,
+                selectedCategoryId: _selectedCategoryId,
+                onCategorySelected: (categoryId) {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  setState(() => _selectedCategoryId = categoryId);
                 },
               ),
-
-              const SizedBox(height: 20),
-
-              // Merchant
-              Text(
-                'Merchant / Payee',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'Account',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colorScheme.onSurfaceVariant,
               ),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _merchantController,
-                textInputAction: TextInputAction.next,
-                decoration: InputDecoration(
-                  hintText: 'e.g. Starbucks, Amazon (Optional)',
-                  prefixIcon: const Icon(Icons.storefront_outlined),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  filled: true,
-                  fillColor:
-                      colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              // Date
-              Text(
-                'Date',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-              ),
-              const SizedBox(height: 8),
-              TransactionDateField(
-                selectedDate: _selectedDate,
-                onTap: _selectDate,
-              ),
-
-              const SizedBox(height: 20),
-
-              // Note
-              Text(
-                'Note',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-              ),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _noteController,
-                maxLines: 3,
-                textInputAction: TextInputAction.done,
-                decoration: InputDecoration(
-                  hintText: 'Add extra details (Optional)',
-                  alignLabelWithHint: true,
-                  prefixIcon: const Padding(
-                    padding: EdgeInsets.only(bottom: 40),
-                    child: Icon(Icons.notes_outlined),
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  filled: true,
-                  fillColor:
-                      colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-                ),
-              ),              const SizedBox(height: 32),
-
-              // Submit
-              SizedBox(
-                height: 54,
-                child: FilledButton(
-                  onPressed: _isSaving
-                      ? null
-                      : () {
-                          FocusManager.instance.primaryFocus?.unfocus();
-                          _saveTransaction();
-                        },
-                  style: FilledButton.styleFrom(
-                    backgroundColor: accentColor,
-                    shape: RoundedRectangleBorder(
+            ),
+            const SizedBox(height: 8),
+            Consumer(
+              builder: (context, ref, _) {
+                final sources = ref.watch(activeFinancialSourcesProvider);
+                return sources.when(
+                  loading: () => Container(
+                    height: 56,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(16),
+                      color: colorScheme.surfaceContainerHighest
+                          .withValues(alpha: 0.4),
+                    ),
+                    child: const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                   ),
-                  child: _isSaving
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(
-                          title,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                  error: (_, _) => Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      color: colorScheme.errorContainer.withValues(alpha: 0.4),
+                    ),
+                    child: Text(
+                      'Unable to load accounts.',
+                      style: TextStyle(color: colorScheme.error),
+                    ),
+                  ),
+                  data: (items) => _AccountSelectorField(
+                    sources: items,
+                    selectedSourceId: _selectedFinancialSourceId,
+                    onSourceSelected: (sourceId) {
+                      FocusManager.instance.primaryFocus?.unfocus();
+                      setState(() => _selectedFinancialSourceId = sourceId);
+                    },
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'Merchant / Payee',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextFormField(
+              controller: _merchantController,
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(
+                hintText: 'e.g. Starbucks, Amazon (Optional)',
+                prefixIcon: const Icon(Icons.storefront_outlined),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                filled: true,
+                fillColor:
+                colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'Date',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            TransactionDateField(
+              selectedDate: _selectedDate,
+              onTap: _selectDate,
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'Note',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextFormField(
+              controller: _noteController,
+              maxLines: 3,
+              textInputAction: TextInputAction.done,
+              decoration: InputDecoration(
+                hintText: 'Add extra details (Optional)',
+                alignLabelWithHint: true,
+                prefixIcon: const Padding(
+                  padding: EdgeInsets.only(bottom: 40),
+                  child: Icon(Icons.notes_outlined),
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                filled: true,
+                fillColor:
+                colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+              ),
+            ),
+            const SizedBox(height: 32),
+            SizedBox(
+              height: 54,
+              child: FilledButton(
+                onPressed: _isSaving
+                    ? null
+                    : () {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  _saveTransaction();
+                },
+                style: FilledButton.styleFrom(
+                  backgroundColor: accentColor,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: _isSaving
+                    ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+                    : Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -426,16 +437,18 @@ class _AccountSelectorField extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          ...sources.map((source) => Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: _OptionChip(
-                  label: source.name,
-                  isSelected: source.id == selectedSourceId,
-                  onTap: () => onSourceSelected(source.id),
-                  colorScheme: colorScheme,
-                  source: source,
-                ),
-              )),
+          ...sources.map(
+                (source) => Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: _OptionChip(
+                label: source.name,
+                isSelected: source.id == selectedSourceId,
+                onTap: () => onSourceSelected(source.id),
+                colorScheme: colorScheme,
+                source: source,
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -462,9 +475,7 @@ class _OptionChip extends StatelessWidget {
     final logoWidget = _logoWidget();
 
     return Material(
-      color: isSelected
-          ? colorScheme.primaryContainer
-          : Colors.transparent,
+      color: isSelected ? colorScheme.primaryContainer : Colors.transparent,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,

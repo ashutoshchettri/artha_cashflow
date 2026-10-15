@@ -53,8 +53,6 @@ class RecentTransactionsSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionTitle(title: 'Transactions'),
-        const SizedBox(height: 10),
         transactions.when(
           skipLoadingOnReload: false,
           skipLoadingOnRefresh: false,
