@@ -16,7 +16,6 @@ class AppLockPage extends StatefulWidget {
 class _AppLockPageState extends State<AppLockPage> {
   static const String _settingKey = 'app_lock_enabled';
 
-  // Remembered between visits to this page, so it opens in the right state.
   static bool? _cachedEnabled;
 
   final LocalAuthentication _auth = LocalAuthentication();
@@ -53,8 +52,6 @@ class _AppLockPageState extends State<AppLockPage> {
   Future<void> _setEnabled(bool value) async {
     if (_saving || value == _enabled) return;
 
-    // Both enabling and disabling require authentication so only the device
-    // owner can turn the lock on or off.
     final supported =
         await _auth.isDeviceSupported() || await _auth.canCheckBiometrics;
     if (!supported) {
@@ -504,6 +501,7 @@ class _CustomSwitch extends StatelessWidget {
           child: Container(
             width: knobSize,
             height: knobSize,
+            alignment: Alignment.center,
             decoration: BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
@@ -514,6 +512,15 @@ class _CustomSwitch extends StatelessWidget {
                   offset: const Offset(0, 1),
                 ),
               ],
+            ),
+            child: Icon(
+              value ? Icons.check_rounded : Icons.close_rounded,
+              size: 16,
+              color: value
+                  ? primary
+                  : (isDark
+                  ? Colors.white.withValues(alpha: 0.4)
+                  : Colors.black.withValues(alpha: 0.3)),
             ),
           ),
         ),
