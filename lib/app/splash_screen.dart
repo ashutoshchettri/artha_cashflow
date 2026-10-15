@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
@@ -42,20 +43,14 @@ class _SplashGateState extends State<SplashGate> {
   @override
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 700),
+      duration: const Duration(milliseconds: 600),
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
       transitionBuilder: (child, animation) {
         final isSplash = child.key == const ValueKey('splash');
 
         if (isSplash) {
-          return FadeTransition(
-            opacity: animation,
-            child: ScaleTransition(
-              scale: Tween<double>(begin: 1.06, end: 1).animate(animation),
-              child: child,
-            ),
-          );
+          return FadeTransition(opacity: animation, child: child);
         }
 
         return SlideTransition(
@@ -92,35 +87,23 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen>
-    with TickerProviderStateMixin {
-  static const _word = 'Artha';
+    with SingleTickerProviderStateMixin {
+  static const double _nodeBox = 164;
 
-  late final AnimationController _intro;
+  late final AnimationController _main;
 
-  late final AnimationController _ring;
-
-  late final AnimationController _drift;
-
+  _LinePlan? _plan;
+  Size? _planSize;
   bool _configured = false;
 
   @override
   void initState() {
     super.initState();
 
-    _intro = AnimationController(
+    final ms = math.max(1400, widget.duration.inMilliseconds - 200);
+    _main = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
-    );
-
-    final ringMs = math.max(900, widget.duration.inMilliseconds - 300);
-    _ring = AnimationController(
-      vsync: this,
-      duration: Duration(milliseconds: ringMs),
-    );
-
-    _drift = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 12),
+      duration: Duration(milliseconds: ms),
     );
   }
 
@@ -131,377 +114,392 @@ class _SplashScreenState extends State<SplashScreen>
     _configured = true;
 
     if (MediaQuery.disableAnimationsOf(context)) {
-      _intro.value = 1;
-      _ring.value = 1;
+      _main.value = 1;
     } else {
-      _intro.forward();
-      _ring.forward();
-      _drift.repeat();
+      _main.forward();
     }
   }
 
   @override
   void dispose() {
-    _intro.dispose();
-    _ring.dispose();
-    _drift.dispose();
+    _main.dispose();
     super.dispose();
+  }
+
+  _LinePlan _planFor(Size size) {
+    if (_plan == null || _planSize != size) {
+      _plan = _LinePlan(size);
+      _planSize = size;
+    }
+    return _plan!;
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return Scaffold(
       backgroundColor: scheme.surface,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          RepaintBoundary(
-            child: AnimatedBuilder(
-              animation: _drift,
-              builder: (context, _) => CustomPaint(
-                painter: _AuroraPainter(
-                  t: _drift.value,
-                  primary: scheme.primary,
-                  secondary: scheme.tertiary,
-                  isDark: isDark,
-                ),
-              ),
-            ),
-          ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final size = constraints.biggest;
+          final plan = _planFor(size);
 
-          Align(
-            alignment: const Alignment(0, 0.82),
-            child: IgnorePointer(
-              child: AnimatedBuilder(
-                animation: _intro,
-                builder: (context, child) {
-                  final t = const Interval(0.2, 1, curve: Curves.easeOut)
-                      .transform(_intro.value);
-                  return Opacity(opacity: t, child: child);
-                },
-                child: Text(
-                  'अर्थ',
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: 220,
-                    height: 1,
-                    fontWeight: FontWeight.w800,
-                    color: scheme.onSurface.withValues(
-                      alpha: isDark ? 0.045 : 0.05,
+          return AnimatedBuilder(
+            animation: _main,
+            builder: (context, _) {
+              final v = _main.value;
+
+              final p = const Interval(
+                0.04,
+                0.82,
+                curve: Curves.easeInOutSine,
+              ).transform(v);
+              final rules = const Interval(0, 0.35, curve: Curves.easeOut)
+                  .transform(v);
+              final bloom =
+              ((p - plan.centerFraction) / 0.08).clamp(0.0, 1.0);
+              final ripple =
+              ((p - plan.centerFraction) / 0.3).clamp(0.0, 1.0);
+              final text = const Interval(0.6, 1, curve: Curves.easeOutCubic)
+                  .transform(v);
+
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  CustomPaint(
+                    painter: _ChartPainter(
+                      plan: plan,
+                      progress: p,
+                      rules: rules,
+                      color: scheme.primary,
+                      ruleColor: scheme.outline,
                     ),
                   ),
-                ),
-              ),
-            ),
-          ),
-
-          SafeArea(
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _LogoMark(intro: _intro, ring: _ring),
-                  const SizedBox(height: 44),
-                  _Wordmark(intro: _intro, word: _word),
-                  const SizedBox(height: 14),
-                  AnimatedBuilder(
-                    animation: _intro,
-                    builder: (context, child) {
-                      final t = const Interval(
-                        0.62,
-                        1,
-                        curve: Curves.easeOutCubic,
-                      ).transform(_intro.value);
-                      return Opacity(
-                        opacity: t,
-                        child: Transform.translate(
-                          offset: Offset(0, (1 - t) * 10),
-                          child: child,
+                  Positioned(
+                    left: plan.center.dx - _nodeBox / 2,
+                    top: plan.center.dy - _nodeBox / 2,
+                    width: _nodeBox,
+                    height: _nodeBox,
+                    child: _Node(
+                      bloom: bloom,
+                      ripple: ripple,
+                      color: scheme.primary,
+                    ),
+                  ),
+                  Positioned(
+                    left: 28,
+                    right: 28,
+                    bottom: bottomInset + size.height * 0.08,
+                    child: Opacity(
+                      opacity: text,
+                      child: Transform.translate(
+                        offset: Offset(0, (1 - text) * 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Artha',
+                              style: theme.textTheme.displayLarge?.copyWith(
+                                fontSize: 68,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 10 - 12.5 * text,
+                                height: 1,
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Your money. Your clarity.',
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                          ],
                         ),
-                      );
-                    },
-                    child: Text(
-                      'Your money. Your clarity.',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        letterSpacing: 0.3,
                       ),
                     ),
                   ),
                 ],
-              ),
-            ),
-          ),
-        ],
+              );
+            },
+          );
+        },
       ),
     );
   }
 }
 
-class _LogoMark extends StatelessWidget {
-  const _LogoMark({required this.intro, required this.ring});
+class _LinePlan {
+  _LinePlan(this.size) {
+    final w = size.width;
+    final h = size.height;
 
-  final Animation<double> intro;
-  final Animation<double> ring;
+    center = Offset(w * 0.5, h * 0.38);
+    chartTop = h * 0.16;
+    baseline = h * 0.66;
 
-  static const double _box = 164;
-  static const double _icon = 112;
+    final points = <Offset>[
+      Offset(-w * 0.06, h * 0.60),
+      Offset(w * 0.12, h * 0.545),
+      Offset(w * 0.26, h * 0.57),
+      Offset(w * 0.38, h * 0.465),
+      center,
+      Offset(w * 0.62, h * 0.40),
+      Offset(w * 0.76, h * 0.30),
+      Offset(w * 0.90, h * 0.245),
+      Offset(w * 1.06, h * 0.14),
+    ];
 
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    startX = points.first.dx;
+    path = _smooth(points);
+    metric = path.computeMetrics().first;
+    length = metric.length;
 
-    return AnimatedBuilder(
-      animation: Listenable.merge([intro, ring]),
-      builder: (context, _) {
-        final fade = const Interval(0, 0.45, curve: Curves.easeOut)
-            .transform(intro.value);
-        final scale = Tween<double>(begin: 0.78, end: 1)
-            .transform(const Interval(0, 0.6, curve: Curves.easeOutBack)
-            .transform(intro.value));
+    var lo = 0.0;
+    var hi = length;
+    for (var i = 0; i < 40; i++) {
+      final mid = (lo + hi) / 2;
+      final tangent = metric.getTangentForOffset(mid);
+      if (tangent != null && tangent.position.dx < center.dx) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    centerFraction = hi / length;
+  }
 
-        return Opacity(
-          opacity: fade,
-          child: Transform.scale(
-            scale: scale,
-            child: SizedBox(
-              width: _box,
-              height: _box,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  CustomPaint(
-                    size: const Size(_box, _box),
-                    painter: _TracePainter(
-                      progress: Curves.easeInOutCubic.transform(ring.value),
-                      color: scheme.primary,
-                      track: scheme.primary.withValues(alpha: 0.12),
-                    ),
-                  ),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(30),
-                      boxShadow: [
-                        BoxShadow(
-                          color: scheme.primary.withValues(alpha: 0.30),
-                          blurRadius: 36,
-                          spreadRadius: 0,
-                          offset: const Offset(0, 16),
-                        ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(30),
-                      child: Image.asset(
-                        'assets/images/app_icon.png',
-                        width: _icon,
-                        height: _icon,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
+  final Size size;
+  late final Offset center;
+  late final double chartTop;
+  late final double baseline;
+  late final double startX;
+  late final Path path;
+  late final PathMetric metric;
+  late final double length;
+  late final double centerFraction;
+
+  static Path _smooth(List<Offset> p) {
+    final path = Path()..moveTo(p.first.dx, p.first.dy);
+
+    for (var i = 0; i < p.length - 1; i++) {
+      final p0 = i == 0 ? p[i] : p[i - 1];
+      final p1 = p[i];
+      final p2 = p[i + 1];
+      final p3 = i + 2 < p.length ? p[i + 2] : p[i + 1];
+
+      final c1 = p1 + (p2 - p0) / 6;
+      final c2 = p2 - (p3 - p1) / 6;
+
+      path.cubicTo(c1.dx, c1.dy, c2.dx, c2.dy, p2.dx, p2.dy);
+    }
+
+    return path;
   }
 }
 
-class _TracePainter extends CustomPainter {
-  _TracePainter({
+class _ChartPainter extends CustomPainter {
+  _ChartPainter({
+    required this.plan,
     required this.progress,
+    required this.rules,
     required this.color,
-    required this.track,
+    required this.ruleColor,
   });
 
+  final _LinePlan plan;
   final double progress;
+  final double rules;
   final Color color;
-  final Color track;
+  final Color ruleColor;
 
   @override
   void paint(Canvas canvas, Size size) {
-    const stroke = 3.0;
-    final rect = (Offset.zero & size).deflate(stroke * 2);
-    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(46));
+    const count = 6;
+    final span = plan.baseline - plan.chartTop;
 
-    final path = Path()
-      ..moveTo(rect.center.dx, rect.top)
-      ..lineTo(rect.right - 46, rect.top)
-      ..arcToPoint(
-        Offset(rect.right, rect.top + 46),
-        radius: const Radius.circular(46),
-      )
-      ..lineTo(rect.right, rect.bottom - 46)
-      ..arcToPoint(
-        Offset(rect.right - 46, rect.bottom),
-        radius: const Radius.circular(46),
-      )
-      ..lineTo(rect.left + 46, rect.bottom)
-      ..arcToPoint(
-        Offset(rect.left, rect.bottom - 46),
-        radius: const Radius.circular(46),
-      )
-      ..lineTo(rect.left, rect.top + 46)
-      ..arcToPoint(
-        Offset(rect.left + 46, rect.top),
-        radius: const Radius.circular(46),
-      )
-      ..close();
+    for (var i = 0; i <= count; i++) {
+      final y = plan.chartTop + span * i / count;
+      final t = Interval(
+        i * 0.07,
+        i * 0.07 + 0.5,
+        curve: Curves.easeOut,
+      ).transform(rules);
+      final a = (i == count ? 0.9 : 0.45) * t;
 
-    canvas.drawRRect(
-      rrect,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
-        ..color = track,
-    );
+      canvas.drawLine(
+        Offset(0, y),
+        Offset(size.width, y),
+        Paint()
+          ..strokeWidth = 1
+          ..shader = LinearGradient(
+            colors: [
+              ruleColor.withValues(alpha: 0),
+              ruleColor.withValues(alpha: a),
+              ruleColor.withValues(alpha: a),
+              ruleColor.withValues(alpha: 0),
+            ],
+            stops: const [0, 0.18, 0.82, 1],
+          ).createShader(Rect.fromLTWH(0, 0, size.width, 1)),
+      );
+    }
 
     if (progress <= 0) return;
 
-    final metric = path.computeMetrics().first;
-    final length = metric.length * progress;
-    final traced = metric.extractPath(0, length);
+    final length = plan.length * progress;
+    final traced = plan.metric.extractPath(0, length);
+    final tangent = plan.metric.getTangentForOffset(length);
+    if (tangent == null) return;
+    final end = tangent.position;
+
+    final fill = Path.from(traced)
+      ..lineTo(end.dx, plan.baseline)
+      ..lineTo(plan.startX, plan.baseline)
+      ..close();
+
+    canvas.drawPath(
+      fill,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            color.withValues(alpha: 0.26),
+            color.withValues(alpha: 0),
+          ],
+        ).createShader(
+          Rect.fromLTRB(0, plan.chartTop, size.width, plan.baseline),
+        ),
+    );
 
     canvas.drawPath(
       traced,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
+        ..strokeWidth = 3.5
         ..strokeCap = StrokeCap.round
-        ..color = color,
+        ..strokeJoin = StrokeJoin.round
+        ..shader = LinearGradient(
+          colors: [
+            color.withValues(alpha: 0.25),
+            color,
+            color,
+          ],
+          stops: const [0, 0.5, 1],
+        ).createShader(Rect.fromLTWH(0, 0, size.width, 1)),
     );
 
-    final headOpacity = (1 - ((progress - 0.93) / 0.07)).clamp(0.0, 1.0);
-    final tangent = metric.getTangentForOffset(length);
-    if (tangent != null && headOpacity > 0) {
+    final headOpacity = (1 - ((progress - 0.94) / 0.06)).clamp(0.0, 1.0);
+    if (headOpacity > 0) {
       canvas.drawCircle(
-        tangent.position,
-        9,
+        end,
+        10,
         Paint()
-          ..color = color.withValues(alpha: 0.55 * headOpacity)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+          ..color = color.withValues(alpha: 0.5 * headOpacity)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9),
       );
       canvas.drawCircle(
-        tangent.position,
-        4,
+        end,
+        4.5,
         Paint()..color = color.withValues(alpha: headOpacity),
       );
     }
   }
 
   @override
-  bool shouldRepaint(_TracePainter old) =>
-      old.progress != progress || old.color != color || old.track != track;
+  bool shouldRepaint(_ChartPainter old) =>
+      old.progress != progress ||
+          old.rules != rules ||
+          old.color != color ||
+          old.ruleColor != ruleColor ||
+          old.plan != plan;
 }
 
-class _Wordmark extends StatelessWidget {
-  const _Wordmark({required this.intro, required this.word});
+class _Node extends StatelessWidget {
+  const _Node({
+    required this.bloom,
+    required this.ripple,
+    required this.color,
+  });
 
-  final Animation<double> intro;
-  final String word;
+  final double bloom;
+  final double ripple;
+  final Color color;
+
+  static const double _icon = 112;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    final style = theme.textTheme.displayMedium?.copyWith(
-      fontSize: 58,
-      fontWeight: FontWeight.w800,
-      letterSpacing: -2,
-      height: 1.05,
-      color: scheme.onSurface,
-    );
-
-    return AnimatedBuilder(
-      animation: intro,
-      builder: (context, _) {
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: List.generate(word.length, (i) {
-            final start = 0.28 + i * 0.07;
-            final t = Interval(start, start + 0.38, curve: Curves.easeOutCubic)
-                .transform(intro.value);
-
-            return Opacity(
-              opacity: t,
-              child: Transform.translate(
-                offset: Offset(0, (1 - t) * 22),
-                child: Text(word[i], style: style),
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        CustomPaint(
+          size: const Size.square(164),
+          painter: _RipplePainter(t: ripple, color: color),
+        ),
+        Opacity(
+          opacity: bloom,
+          child: Transform.scale(
+            scale: Curves.easeOutBack.transform(bloom),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(30),
+                boxShadow: [
+                  BoxShadow(
+                    color: color.withValues(alpha: 0.32),
+                    blurRadius: 36,
+                    offset: const Offset(0, 16),
+                  ),
+                ],
               ),
-            );
-          }),
-        );
-      },
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(30),
+                child: Image.asset(
+                  'assets/images/app_icon.png',
+                  width: _icon,
+                  height: _icon,
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
 
-class _AuroraPainter extends CustomPainter {
-  _AuroraPainter({
-    required this.t,
-    required this.primary,
-    required this.secondary,
-    required this.isDark,
-  });
+class _RipplePainter extends CustomPainter {
+  _RipplePainter({required this.t, required this.color});
 
   final double t;
-  final Color primary;
-  final Color secondary;
-  final bool isDark;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final angle = t * 2 * math.pi;
-    final shortest = size.shortestSide;
+    if (t <= 0 || t >= 1) return;
 
-    void blob(Offset center, double radius, Color color, double alpha) {
-      final rect = Rect.fromCircle(center: center, radius: radius);
-      canvas.drawRect(
-        Offset.zero & size,
-        Paint()
-          ..shader = RadialGradient(
-            colors: [
-              color.withValues(alpha: alpha),
-              color.withValues(alpha: 0),
-            ],
-          ).createShader(rect),
-      );
-    }
-
-    blob(
-      Offset(
-        size.width * (0.25 + 0.06 * math.cos(angle)),
-        size.height * (0.20 + 0.04 * math.sin(angle)),
-      ),
-      shortest * 0.95,
-      primary,
-      isDark ? 0.26 : 0.16,
+    final grow = 24 * Curves.easeOut.transform(t);
+    final rect = Rect.fromCenter(
+      center: size.center(Offset.zero),
+      width: 112 + grow * 2,
+      height: 112 + grow * 2,
     );
 
-    blob(
-      Offset(
-        size.width * (0.85 + 0.05 * math.sin(angle)),
-        size.height * (0.78 + 0.05 * math.cos(angle)),
-      ),
-      shortest * 1.05,
-      secondary,
-      isDark ? 0.20 : 0.12,
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, Radius.circular(30 + grow)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = color.withValues(alpha: 0.5 * (1 - t)),
     );
   }
 
   @override
-  bool shouldRepaint(_AuroraPainter old) =>
-      old.t != t ||
-          old.primary != primary ||
-          old.secondary != secondary ||
-          old.isDark != isDark;
+  bool shouldRepaint(_RipplePainter old) => old.t != t || old.color != color;
 }
