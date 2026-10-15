@@ -91,4 +91,34 @@ class FinancialSourceDao extends DatabaseAccessor<AppDatabase>
       ..where((tbl) => tbl.id.equals(id)))
         .go();
   }
+
+  /// Deletes an account and clears the references that pointed at it.
+  ///
+  /// Transactions keep their history but lose the account association (so they
+  /// are no longer tied to a row that no longer exists), and SMS senders that
+  /// were mapped to this account become unlinked. The whole thing runs in a
+  /// single transaction so a failure cannot leave dangling references behind.
+  Future<void> deleteSourceAndUnlink(int id) {
+    return transaction(() async {
+      await (update(attachedDatabase.smsProviders)
+        ..where((tbl) => tbl.financialSourceId.equals(id)))
+          .write(
+        const SmsProvidersCompanion(
+          financialSourceId: Value<int?>(null),
+        ),
+      );
+
+      await (update(attachedDatabase.transactions)
+        ..where((tbl) => tbl.financialSourceId.equals(id)))
+          .write(
+        const TransactionsCompanion(
+          financialSourceId: Value<int?>(null),
+        ),
+      );
+
+      await (delete(financialSources)
+        ..where((tbl) => tbl.id.equals(id)))
+          .go();
+    });
+  }
 }

@@ -45,10 +45,12 @@ class FinancialSourceController {
     ref.invalidate(financialSourceByIdProvider(id));
   }
 
+  /// Deletes an account and unlinks the transactions and SMS senders that
+  /// referenced it, so no dangling foreign keys are left behind.
   Future<void> deleteFinancialSource(int id) async {
     final dao = ref.read(financialSourceDaoProvider);
 
-    await dao.deleteSource(id);
+    await dao.deleteSourceAndUnlink(id);
 
     _invalidateSources();
     ref.invalidate(financialSourceByIdProvider(id));

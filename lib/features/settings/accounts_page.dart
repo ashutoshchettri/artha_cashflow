@@ -9,7 +9,21 @@ import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_app_bar.dart';
 import '../../../providers/dao_providers.dart';
+import '../../../providers/financial_source_controller.dart';
 import '../../../providers/transaction_controller.dart';
+
+/// Accounts backed by an installed app store its package in the logo path,
+/// e.g. `app://com.f1soft.esewa`.
+const String _appLogoPrefix = 'app://';
+
+/// Extracts the package name encoded in an `app://` logo path, or null when
+/// the account is not backed by an installed app.
+String? _packageFromLogoPath(String? logoPath) {
+  if (logoPath == null || !logoPath.startsWith(_appLogoPrefix)) return null;
+
+  final packageName = logoPath.substring(_appLogoPrefix.length);
+  return packageName.isEmpty ? null : packageName;
+}
 
 class AccountsPage extends ConsumerStatefulWidget {
   const AccountsPage({super.key});
@@ -195,8 +209,23 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     );
   }
 
-  Future<void> _showAddAccountSheet() async {
-    final result = await showModalBottomSheet<_NewAccountData>(
+  AppInfo? _matchInstalledApp(String? logoPath) {
+    final packageName = _packageFromLogoPath(logoPath);
+    if (packageName == null) return null;
+
+    for (final app in _installedApps) {
+      if (app.packageName == packageName) return app;
+    }
+
+    return null;
+  }
+
+  /// Opens the account form. Pass [existing] to edit an account instead of
+  /// creating a new one.
+  Future<void> _showAccountSheet({dynamic existing}) async {
+    final source = existing as FinancialSource?;
+
+    final result = await showModalBottomSheet<_AccountFormData>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -204,7 +233,9 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (_) => _AddAccountSheet(
+      builder: (_) => _AccountSheet(
+        existing: source,
+        initialApp: _matchInstalledApp(source?.logoPath),
         installedApps: _installedApps,
         isLoadingApps: _isLoadingApps,
         onPickApp: _showAppPicker,
@@ -214,12 +245,18 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
 
     if (result == null || !mounted) return;
 
+    if (source == null) {
+      await _createAccount(result);
+    } else {
+      await _updateAccount(source, result);
+    }
+  }
+
+  Future<void> _createAccount(_AccountFormData result) async {
     try {
       final now = DateTime.now();
-
-      final logoPath = result.app == null
-          ? null
-          : 'app://${result.app!.packageName}';
+      final logoPath = result.logoPath;
+      final packageName = _packageFromLogoPath(logoPath);
 
       final sourceId = await ref.read(financialSourceDaoProvider).insertSource(
         FinancialSourcesCompanion.insert(
@@ -234,9 +271,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
       // Link wallet notifications that were imported before this app was
       // attached to an account, so they show up immediately instead of staying
       // hidden forever. Mirrors the SMS sender relink below.
-      if (logoPath != null) {
-        final packageName = logoPath.substring('app://'.length);
-
+      if (packageName != null) {
         await ref.read(transactionDaoProvider).linkNotificationTransactionsForPackage(
           packageName: packageName,
           financialSourceId: sourceId,
@@ -253,6 +288,106 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     } catch (e) {
       if (!mounted) return;
       _snack(context, 'Could not create account: $e', isError: true);
+    }
+  }
+
+  Future<void> _updateAccount(
+    FinancialSource existing,
+    _AccountFormData result,
+  ) async {
+    try {
+      final previousPackage = _packageFromLogoPath(existing.logoPath);
+      final newPackage = _packageFromLogoPath(result.logoPath);
+
+      final updated = existing.copyWithCompanion(
+        FinancialSourcesCompanion(
+          name: Value(result.name),
+          type: Value(result.type),
+          logoPath: Value(result.logoPath),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+
+      await ref
+          .read(financialSourceControllerProvider)
+          .updateFinancialSource(updated.toCompanion(false));
+
+      // When the account is pointed at a different app, link that app's wallet
+      // notifications so they show up immediately, matching the add flow.
+      if (newPackage != null && newPackage != previousPackage) {
+        await ref.read(transactionDaoProvider).linkNotificationTransactionsForPackage(
+          packageName: newPackage,
+          financialSourceId: existing.id,
+        );
+      }
+
+      if (!mounted) return;
+
+      await _loadData();
+
+      if (!mounted) return;
+
+      _snack(context, '${result.name} account updated.');
+    } catch (e) {
+      if (!mounted) return;
+      _snack(context, 'Could not update account: $e', isError: true);
+    }
+  }
+
+  Future<void> _deleteAccount(dynamic source) async {
+    final account = source as FinancialSource;
+    final scheme = Theme.of(context).colorScheme;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: Icon(
+          Icons.delete_outline_rounded,
+          size: 30,
+          color: scheme.error,
+        ),
+        title: const Text(
+          'Delete account?',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+        content: Text(
+          '"${account.name}" will be removed. Its transactions are kept but '
+              'will no longer appear in lists, and SMS senders linked to it '
+              'become unassigned.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: scheme.error),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    try {
+      await ref
+          .read(financialSourceControllerProvider)
+          .deleteFinancialSource(account.id);
+
+      ref.read(transactionControllerProvider).refreshTransactionProviders();
+
+      if (!mounted) return;
+
+      await _loadData();
+
+      if (!mounted) return;
+
+      _snack(context, '${account.name} account deleted.');
+    } catch (e) {
+      if (!mounted) return;
+      _snack(context, 'Could not delete account: $e', isError: true);
     }
   }
 
@@ -380,7 +515,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showAddAccountSheet,
+        onPressed: () => _showAccountSheet(),
         backgroundColor: scheme.primary,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add_rounded),
@@ -507,63 +642,103 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
       bool isDark,
       ) {
     final scheme = Theme.of(context).colorScheme;
+    final account = source as FinancialSource;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDark ? scheme.surfaceContainerHigh : Colors.white,
+    return Material(
+      color: isDark ? scheme.surfaceContainerHigh : Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
         borderRadius: BorderRadius.circular(20),
-        boxShadow: isDark
-            ? null
-            : [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
+        onTap: () => _showAccountSheet(existing: account),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: isDark
+                ? null
+                : [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Row(
-        children: [
-          _buildAccountIcon(source),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  source.name as String,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.onSurface,
-                  ),
+          child: Row(
+            children: [
+              _buildAccountIcon(account),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      account.name,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      _accountTypeLabel(account.type),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  _accountTypeLabel(source.type as String),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: scheme.onSurfaceVariant,
-                  ),
+              ),
+              PopupMenuButton<_AccountAction>(
+                tooltip: 'Account options',
+                icon: Icon(
+                  Icons.more_vert_rounded,
+                  color: scheme.onSurfaceVariant,
+                  size: 20,
                 ),
-              ],
-            ),
+                onSelected: (action) {
+                  switch (action) {
+                    case _AccountAction.edit:
+                      _showAccountSheet(existing: account);
+                    case _AccountAction.delete:
+                      _deleteAccount(account);
+                  }
+                },
+                itemBuilder: (context) => [
+                  const PopupMenuItem(
+                    value: _AccountAction.edit,
+                    child: Row(
+                      children: [
+                        Icon(Icons.edit_outlined, size: 20),
+                        SizedBox(width: 12),
+                        Text('Edit'),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: _AccountAction.delete,
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.delete_outline_rounded,
+                          size: 20,
+                          color: scheme.error,
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          'Delete',
+                          style: TextStyle(color: scheme.error),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-          Container(
-            width: 24,
-            height: 24,
-            decoration: BoxDecoration(
-              color: scheme.primary.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.check_rounded,
-              size: 14,
-              color: scheme.primary,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -786,7 +961,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
           ),
           const SizedBox(height: 18),
           FilledButton.icon(
-            onPressed: _showAddAccountSheet,
+            onPressed: () => _showAccountSheet(),
             icon: const Icon(Icons.add_rounded),
             label: const Text('Create account'),
           ),
@@ -878,15 +1053,17 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
   }
 }
 
-class _NewAccountData {
+enum _AccountAction { edit, delete }
+
+class _AccountFormData {
   final String name;
   final String type;
-  final AppInfo? app;
+  final String? logoPath;
 
-  const _NewAccountData({
+  const _AccountFormData({
     required this.name,
     required this.type,
-    required this.app,
+    required this.logoPath,
   });
 }
 
@@ -1152,13 +1329,17 @@ class _LinkOption extends StatelessWidget {
   }
 }
 
-class _AddAccountSheet extends StatefulWidget {
+class _AccountSheet extends StatefulWidget {
+  final FinancialSource? existing;
+  final AppInfo? initialApp;
   final List<AppInfo> installedApps;
   final bool isLoadingApps;
   final Future<AppInfo?> Function() onPickApp;
   final Widget Function(Uint8List?, {double size}) buildAppIcon;
 
-  const _AddAccountSheet({
+  const _AccountSheet({
+    required this.existing,
+    required this.initialApp,
     required this.installedApps,
     required this.isLoadingApps,
     required this.onPickApp,
@@ -1166,15 +1347,30 @@ class _AddAccountSheet extends StatefulWidget {
   });
 
   @override
-  State<_AddAccountSheet> createState() => _AddAccountSheetState();
+  State<_AccountSheet> createState() => _AccountSheetState();
 }
 
-class _AddAccountSheetState extends State<_AddAccountSheet> {
-  final _nameController = TextEditingController();
+class _AccountSheetState extends State<_AccountSheet> {
+  late final TextEditingController _nameController;
   final _formKey = GlobalKey<FormState>();
 
-  String _type = 'bank';
+  late String _type;
   AppInfo? _selectedApp;
+  String? _logoPath;
+
+  bool get _isEditing => widget.existing != null;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final existing = widget.existing;
+
+    _nameController = TextEditingController(text: existing?.name ?? '');
+    _type = existing?.type ?? 'bank';
+    _selectedApp = widget.initialApp;
+    _logoPath = existing?.logoPath;
+  }
 
   @override
   void dispose() {
@@ -1205,7 +1401,7 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
                 _SheetHandle(scheme: scheme, isDark: isDark),
                 const SizedBox(height: 20),
                 Text(
-                  'Add account',
+                  _isEditing ? 'Edit account' : 'Add account',
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
@@ -1215,7 +1411,9 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Set up a bank, wallet, or cash account',
+                  _isEditing
+                      ? 'Update this account\'s details'
+                      : 'Set up a bank, wallet, or cash account',
                   style: TextStyle(
                     fontSize: 13,
                     color: scheme.onSurfaceVariant,
@@ -1226,7 +1424,7 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _nameController,
-                  autofocus: true,
+                  autofocus: !_isEditing,
                   textCapitalization: TextCapitalization.words,
                   decoration: InputDecoration(
                     hintText: 'e.g. Nabil Bank',
@@ -1260,13 +1458,19 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
                 const SizedBox(height: 8),
                 _AppPickerTile(
                   app: _selectedApp,
+                  uninstalledPackageName: _selectedApp == null
+                      ? _packageFromLogoPath(_logoPath)
+                      : null,
                   buildAppIcon: widget.buildAppIcon,
                   scheme: scheme,
                   isDark: isDark,
                   onTap: () async {
                     final app = await widget.onPickApp();
                     if (app != null && mounted) {
-                      setState(() => _selectedApp = app);
+                      setState(() {
+                        _selectedApp = app;
+                        _logoPath = '$_appLogoPrefix${app.packageName}';
+                      });
                     }
                   },
                 ),
@@ -1300,9 +1504,9 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text(
-                      'Create account',
-                      style: TextStyle(
+                    child: Text(
+                      _isEditing ? 'Save changes' : 'Create account',
+                      style: const TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 15,
                       ),
@@ -1324,10 +1528,10 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
     if (!_formKey.currentState!.validate()) return;
 
     Navigator.of(context).pop(
-      _NewAccountData(
+      _AccountFormData(
         name: _nameController.text.trim(),
         type: _type,
-        app: _selectedApp,
+        logoPath: _logoPath,
       ),
     );
   }
@@ -1582,6 +1786,11 @@ class _TypeSelector extends StatelessWidget {
 
 class _AppPickerTile extends StatelessWidget {
   final AppInfo? app;
+
+  /// Package name of an account's saved app when it is no longer installed,
+  /// so the edit form can still show which app the account was linked to.
+  final String? uninstalledPackageName;
+
   final Widget Function(Uint8List?, {double size}) buildAppIcon;
   final ColorScheme scheme;
   final bool isDark;
@@ -1589,6 +1798,7 @@ class _AppPickerTile extends StatelessWidget {
 
   const _AppPickerTile({
     required this.app,
+    this.uninstalledPackageName,
     required this.buildAppIcon,
     required this.scheme,
     required this.isDark,
@@ -1622,7 +1832,8 @@ class _AppPickerTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      app?.name ?? 'Choose app',
+                      app?.name ??
+                          (uninstalledPackageName ?? 'Choose app'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1633,7 +1844,10 @@ class _AppPickerTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      app?.packageName ?? 'No app selected',
+                      app?.packageName ??
+                          (uninstalledPackageName != null
+                              ? 'App not installed'
+                              : 'No app selected'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
