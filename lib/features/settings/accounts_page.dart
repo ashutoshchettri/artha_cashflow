@@ -1042,27 +1042,22 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
   }
 
   Future<void> _showAllSendersSheet(BuildContext context) async {
-    final bottomInset = MediaQuery.of(context).padding.bottom;
-
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: const Color(0xFF000000),
+      backgroundColor: _sheetColor(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (_) => SafeArea(
-        child: Padding(
-          padding: EdgeInsets.only(bottom: bottomInset),
-          child: _AllSendersSheet(
-            providers: _providers,
-            assignments: _assignments,
-            unassignedValue: _unassigned,
-            financialSources: _financialSources,
-            savingProviderIds: _savingProviderIds,
-            onLink: (provider) => _showLinkSheet(provider),
-          ),
+        child: _AllSendersSheet(
+          providers: _providers,
+          assignments: _assignments,
+          unassignedValue: _unassigned,
+          financialSources: _financialSources,
+          savingProviderIds: _savingProviderIds,
+          onLink: (provider) => _showLinkSheet(provider),
         ),
       ),
     );
@@ -1246,13 +1241,20 @@ class _AllSendersSheetState extends State<_AllSendersSheet> {
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final maxHeight = MediaQuery.of(context).size.height * 0.7;
+    final media = MediaQuery.of(context);
+    final bottomInset = media.viewInsets.bottom;
+    final maxHeight = (media.size.height * 0.7 - bottomInset).clamp(
+      200.0,
+      media.size.height,
+    );
 
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
           const SizedBox(height: 12),
           _SheetHandle(scheme: scheme, isDark: isDark),
           const SizedBox(height: 16),
@@ -1372,6 +1374,7 @@ class _AllSendersSheetState extends State<_AllSendersSheet> {
           ),
           SizedBox(height: MediaQuery.of(context).padding.bottom + 8),
         ],
+      ),
       ),
     );
   }
