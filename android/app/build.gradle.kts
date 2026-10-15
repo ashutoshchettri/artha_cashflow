@@ -34,6 +34,15 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+
+            // R8 strips unused Java/Kotlin plugin code and shrinkResources
+            // drops unused plugin resources; without these every release
+            // build ships the full unshrunk classpath. Flutter's engine ships
+            // its own proguard rules and the wrapped plugins (local_auth,
+            // telephony, shared_preferences) carry consumer rules, so no
+            // extra keep rules are needed.
+            isMinifyEnabled = true
+            isShrinkResources = true
         }
     }
 }

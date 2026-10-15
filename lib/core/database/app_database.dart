@@ -45,6 +45,27 @@ part 'app_database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
+  /// Indexes that mirror the access patterns of the transaction DAO. Without
+  /// them every home/insights query and each incoming-message de-dup check
+  /// does a full table scan of a table that only ever grows — that CPU shows
+  /// up as jank, heat and battery drain as the transaction history builds up:
+  ///
+  /// - `transaction_date`: range queries and the descending list sort.
+  /// - `(type, transaction_date)`: expense/income totals and per-category sums.
+  /// - `(amount_minor, type, transaction_date)`: the transfer-counterpart
+  ///   lookup matching an amount within a time window.
+  /// - `source_reference`: the de-dup check on every imported SMS/notification.
+  static const _transactionsIndexes = [
+    'CREATE INDEX IF NOT EXISTS idx_transactions_date '
+        'ON transactions (transaction_date)',
+    'CREATE INDEX IF NOT EXISTS idx_transactions_type_date '
+        'ON transactions (type, transaction_date)',
+    'CREATE INDEX IF NOT EXISTS idx_transactions_amount_type_date '
+        'ON transactions (amount_minor, type, transaction_date)',
+    'CREATE INDEX IF NOT EXISTS idx_transactions_source_reference '
+        'ON transactions (source_reference)',
+  ];
+
   AppDatabase() : super(_openConnection());
 
   /// Creates a database backed by [executor]. Used by tests to run against
@@ -52,12 +73,16 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
+
+      for (final sql in _transactionsIndexes) {
+        await customStatement(sql);
+      }
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
@@ -112,6 +137,13 @@ class AppDatabase extends _$AppDatabase {
         );
 
         await m.createTable(smsProviders);
+      }
+
+      // v2 databases predate the transaction indexes.
+      if (from < 3) {
+        for (final sql in _transactionsIndexes) {
+          await customStatement(sql);
+        }
       }
     },
   );

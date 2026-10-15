@@ -32,24 +32,31 @@ class Currency {
 /// The currency the app uses until the user picks another one.
 const defaultCurrency = Currency('NPR', 'Nepalese Rupee', 'NPR');
 
+final _currenciesByCode = Map<String, Currency>.fromIterables(
+  worldCurrencies.map((c) => c.code),
+  worldCurrencies,
+);
+
 /// Looks up a currency by its ISO 4217 [code], falling back to
-/// [defaultCurrency] for `null` or unknown values.
+/// [defaultCurrency] for `null` or unknown values. Map-backed: the list scan
+/// ran per incoming SMS and per list row.
 Currency currencyFromCode(String? code) {
   if (code == null) return defaultCurrency;
 
-  for (final currency in worldCurrencies) {
-    if (currency.code == code) return currency;
-  }
-
-  return defaultCurrency;
+  return _currenciesByCode[code] ?? defaultCurrency;
 }
+
+/// Constructing a `NumberFormat` is surprisingly costly, and this runs for
+/// every rendered transaction row. The format is locale- and currency-
+/// independent ('#,##0.00' with the symbol appended outside), so a single
+/// cached instance serves all currencies.
+final NumberFormat _moneyFormat = NumberFormat('#,##0.00', 'en');
 
 /// Formats [amountMinor] (stored in 2-decimal minor units) with [currency]'s
 /// symbol, e.g. `NPR 1,234.00` or `$1,234.00`.
 String formatMoney(int amountMinor, Currency currency) {
   final negative = amountMinor < 0;
-  final amount = amountMinor.abs() / 100;
-  final number = NumberFormat('#,##0.00', 'en').format(amount);
+  final number = _moneyFormat.format(amountMinor.abs() / 100);
 
   return '${negative ? '-' : ''}${moneySymbol(currency)}$number';
 }
@@ -327,6 +334,11 @@ Set<String> currencyTokens(Currency currency) {
   return tokens;
 }
 
+/// Compiled amount patterns per currency code. `syncInbox` parses the whole
+/// inbox in one pass and recompiled these two Regexps per message before.
+final _amountPatternCache = <String, RegExp>{};
+final _postfixPatternCache = <String, RegExp>{};
+
 /// Builds a regular expression that matches currency amounts for [currency],
 /// capturing the numeric portion in group 1.
 ///
@@ -334,6 +346,13 @@ Set<String> currencyTokens(Currency currency) {
 /// word boundaries and non-word glyph symbols (e.g. `$`, `€`, `£`, `₹`, `৳`)
 /// using non-word lookbehinds.
 RegExp amountPatternForCurrency(Currency currency) {
+  return _amountPatternCache.putIfAbsent(
+    currency.code,
+    () => _buildAmountPattern(currency),
+  );
+}
+
+RegExp _buildAmountPattern(Currency currency) {
   final tokens = currencyTokens(currency).toList()
     ..sort((a, b) => b.length.compareTo(a.length));
 
@@ -367,6 +386,13 @@ RegExp amountPatternForCurrency(Currency currency) {
 /// Builds a regular expression that matches postfix currency amounts
 /// (e.g. `1,500.00 USD` or `50.00 €`), capturing the numeric portion in group 1.
 RegExp postfixAmountPatternForCurrency(Currency currency) {
+  return _postfixPatternCache.putIfAbsent(
+    currency.code,
+    () => _buildPostfixAmountPattern(currency),
+  );
+}
+
+RegExp _buildPostfixAmountPattern(Currency currency) {
   final tokens = currencyTokens(currency).toList()
     ..sort((a, b) => b.length.compareTo(a.length));
 

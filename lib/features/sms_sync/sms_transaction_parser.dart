@@ -27,6 +27,16 @@ class ParsedSmsTransaction {
 }
 
 class SmsTransactionParser {
+  // Precompiled word patterns; building these per message shows up when the
+  // whole inbox is walked on sync.
+  static final RegExp _expensePattern = RegExp(
+    r'\b(withdrawn|debited|debit|spent|purchase|paid)\b',
+  );
+
+  static final RegExp _incomePattern = RegExp(
+    r'\b(deposited|credited|credit|received)\b',
+  );
+
   static final RegExp _datePattern = RegExp(
     r'(\d{1,2}/\d{1,2}/\d{4})\s+(\d{1,2}:\d{2}:\d{2})',
   );
@@ -35,6 +45,8 @@ class SmsTransactionParser {
     r'Remarks\s*:\s*(.+)',
     caseSensitive: false,
   );
+
+  static final RegExp _lineSepPattern = RegExp(r'[\r\n]');
 
   static ParsedSmsTransaction? parse({
     required String body,
@@ -59,13 +71,9 @@ class SmsTransactionParser {
 
     final lower = normalized.toLowerCase();
 
-    final isExpense = RegExp(
-      r'\b(withdrawn|debited|debit|spent|purchase|paid)\b',
-    ).hasMatch(lower);
+    final isExpense = _expensePattern.hasMatch(lower);
 
-    final isIncome = RegExp(
-      r'\b(deposited|credited|credit|received)\b',
-    ).hasMatch(lower);
+    final isIncome = _incomePattern.hasMatch(lower);
 
     // Ambiguous messages must not be imported.
     if (isExpense == isIncome) return null;
@@ -107,7 +115,7 @@ class SmsTransactionParser {
 
     if (remarksMatch != null) {
       merchant = remarksMatch.group(1)!
-          .split(RegExp(r'[\r\n]'))
+          .split(_lineSepPattern)
           .first
           .trim();
 
