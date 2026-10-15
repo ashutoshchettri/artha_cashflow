@@ -30,6 +30,7 @@ class _AppLockGateState extends State<AppLockGate>
   bool _isAuthenticating = false;
   bool _isInitialized = false;
   bool _lockEnabled = false;
+  bool _splashDone = false;
   String? _errorMessage;
 
   @override
@@ -62,6 +63,19 @@ class _AppLockGateState extends State<AppLockGate>
     return prefs.getBool(_settingKey) ?? false;
   }
 
+  void _scheduleAuthenticate() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _authenticate();
+    });
+  }
+
+  void _onSplashFinished() {
+    _splashDone = true;
+    if (_isInitialized && _lockEnabled && !_isUnlocked) {
+      _scheduleAuthenticate();
+    }
+  }
+
   Future<void> _initialize() async {
     try {
       final enabled = await _isLockEnabled();
@@ -74,11 +88,7 @@ class _AppLockGateState extends State<AppLockGate>
         _isUnlocked = !enabled;
       });
 
-      if (enabled) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _authenticate();
-        });
-      }
+      if (enabled && _splashDone) _scheduleAuthenticate();
     } catch (_) {
       if (!mounted) return;
 
@@ -134,10 +144,8 @@ class _AppLockGateState extends State<AppLockGate>
         return;
       }
 
-      if (!_isUnlocked && !_isAuthenticating) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _authenticate();
-        });
+      if (!_isUnlocked && !_isAuthenticating && _splashDone) {
+        _scheduleAuthenticate();
       }
     } catch (_) {
       if (!mounted) return;
@@ -223,27 +231,39 @@ class _AppLockGateState extends State<AppLockGate>
 
   @override
   Widget build(BuildContext context) {
+    return SplashGate(
+      onFinished: _onSplashFinished,
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 350),
+        child: _buildContent(context),
+      ),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
     if (!_isInitialized) {
       return Scaffold(
+        key: const ValueKey('loading'),
         backgroundColor: scheme.surface,
         body: const SizedBox.expand(),
       );
     }
 
     if (_isUnlocked) {
-      if (_lockEnabled) {
-        return widget.child;
-      }
-      return SplashGate(child: widget.child);
+      return KeyedSubtree(
+        key: const ValueKey('app'),
+        child: widget.child,
+      );
     }
 
     final surface = isDark ? scheme.surface : const Color(0xFFF8FAFC);
 
     return Scaffold(
+      key: const ValueKey('lock'),
       backgroundColor: surface,
       body: SafeArea(
         child: Padding(
@@ -316,17 +336,14 @@ class _AppLockGateState extends State<AppLockGate>
                     width: double.infinity,
                     height: 54,
                     child: FilledButton(
-                      onPressed:
-                      _isAuthenticating ? null : _authenticate,
+                      onPressed: _isAuthenticating ? null : _authenticate,
                       style: FilledButton.styleFrom(
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
                       ),
                       child: Text(
-                        _isAuthenticating
-                            ? 'Authenticating...'
-                            : 'Unlock',
+                        _isAuthenticating ? 'Authenticating...' : 'Unlock',
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,

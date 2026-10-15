@@ -1,26 +1,19 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// Shows the branded [SplashScreen] on every launch, then reveals [child].
-///
-/// The splash renders inside the app's [MaterialApp], so it picks up the
-/// user's theme (accent colour, font, light/dark mode) instead of a fixed
-/// colour. It is deliberately a plain timer: nothing is awaited on the boot
-/// path, so a slow platform channel can never leave the native launch screen
-/// stuck on screen.
 class SplashGate extends StatefulWidget {
   const SplashGate({
     super.key,
     required this.child,
-    this.duration = const Duration(milliseconds: 1800),
+    this.duration = const Duration(milliseconds: 2200),
+    this.onFinished,
   });
 
-  /// The app UI shown once the splash has finished.
   final Widget child;
-
-  /// How long the splash stays on screen before [child] is revealed.
   final Duration duration;
+  final VoidCallback? onFinished;
 
   @override
   State<SplashGate> createState() => _SplashGateState();
@@ -34,9 +27,9 @@ class _SplashGateState extends State<SplashGate> {
   void initState() {
     super.initState();
     _timer = Timer(widget.duration, () {
-      if (mounted) {
-        setState(() => _showSplash = false);
-      }
+      if (!mounted) return;
+      setState(() => _showSplash = false);
+      widget.onFinished?.call();
     });
   }
 
@@ -49,75 +42,109 @@ class _SplashGateState extends State<SplashGate> {
   @override
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 450),
+      duration: const Duration(milliseconds: 700),
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
-      child: _showSplash
-          ? const SplashScreen(key: ValueKey('splash'))
-          : KeyedSubtree(
-              key: const ValueKey('app'),
-              child: widget.child,
+      transitionBuilder: (child, animation) {
+        final isSplash = child.key == const ValueKey('splash');
+
+        if (isSplash) {
+          return FadeTransition(
+            opacity: animation,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 1.06, end: 1).animate(animation),
+              child: child,
             ),
+          );
+        }
+
+        return SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.04),
+            end: Offset.zero,
+          ).animate(animation),
+          child: FadeTransition(opacity: animation, child: child),
+        );
+      },
+      child: _showSplash
+          ? SplashScreen(
+        key: const ValueKey('splash'),
+        duration: widget.duration,
+      )
+          : KeyedSubtree(
+        key: const ValueKey('app'),
+        child: widget.child,
+      ),
     );
   }
 }
 
-/// The branded launch screen: app icon, name and tagline over the current
-/// theme's background, with a short entrance animation.
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+  const SplashScreen({
+    super.key,
+    this.duration = const Duration(milliseconds: 2200),
+  });
+
+  final Duration duration;
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
 class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _logoFade;
-  late final Animation<double> _logoScale;
-  late final Animation<double> _textFade;
-  late final Animation<Offset> _textSlide;
+    with TickerProviderStateMixin {
+  static const _word = 'Artha';
+
+  late final AnimationController _intro;
+
+  late final AnimationController _ring;
+
+  late final AnimationController _drift;
+
+  bool _configured = false;
 
   @override
   void initState() {
     super.initState();
 
-    _controller = AnimationController(
+    _intro = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 900),
+      duration: const Duration(milliseconds: 1500),
     );
 
-    _logoFade = CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(0, 0.6, curve: Curves.easeOut),
-    );
-    _logoScale = Tween<double>(begin: 0.82, end: 1).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0, 0.7, curve: Curves.easeOutBack),
-      ),
-    );
-    _textFade = CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(0.35, 1, curve: Curves.easeOut),
-    );
-    _textSlide = Tween<Offset>(
-      begin: const Offset(0, 0.18),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.35, 1, curve: Curves.easeOutCubic),
-      ),
+    final ringMs = math.max(900, widget.duration.inMilliseconds - 300);
+    _ring = AnimationController(
+      vsync: this,
+      duration: Duration(milliseconds: ringMs),
     );
 
-    _controller.forward();
+    _drift = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 12),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_configured) return;
+    _configured = true;
+
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _intro.value = 1;
+      _ring.value = 1;
+    } else {
+      _intro.forward();
+      _ring.forward();
+      _drift.repeat();
+    }
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _intro.dispose();
+    _ring.dispose();
+    _drift.dispose();
     super.dispose();
   }
 
@@ -125,127 +152,88 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              scheme.surface,
-              Color.alphaBlend(
-                scheme.primary.withValues(alpha: 0.08),
-                scheme.surface,
-              ),
-            ],
-          ),
-        ),
-        // Scaffold lays its body out with loose width constraints, so a bare
-        // Column shrink-wraps to its widest child and ends up pinned to the
-        // left. Expanding it gives the cross-axis centring below the full
-        // width to work with.
-        child: SafeArea(
-          child: SizedBox.expand(
-            child: Column(
-              children: [
-                const Spacer(),
-                FadeTransition(
-                  opacity: _logoFade,
-                  child: ScaleTransition(
-                    scale: _logoScale,
-                    child: const _SplashLogo(),
-                  ),
-                ),
-                const SizedBox(height: 28),
-                FadeTransition(
-                  opacity: _textFade,
-                  child: SlideTransition(
-                    position: _textSlide,
-                    child: Column(
-                      children: [
-                        Text(
-                          'Artha',
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -1,
-                            color: scheme.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Your money. Your clarity.',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const Spacer(),
-                FadeTransition(
-                  opacity: _textFade,
-                  child: SizedBox(
-                    width: 26,
-                    height: 26,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: scheme.primary,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 48),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The app icon with a soft accent glow behind it.
-class _SplashLogo extends StatelessWidget {
-  const _SplashLogo();
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
-    return SizedBox(
-      width: 160,
-      height: 160,
-      child: Stack(
-        alignment: Alignment.center,
+      backgroundColor: scheme.surface,
+      body: Stack(
+        fit: StackFit.expand,
         children: [
-          Container(
-            width: 150,
-            height: 150,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: scheme.primary.withValues(alpha: 0.10),
+          RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: _drift,
+              builder: (context, _) => CustomPaint(
+                painter: _AuroraPainter(
+                  t: _drift.value,
+                  primary: scheme.primary,
+                  secondary: scheme.tertiary,
+                  isDark: isDark,
+                ),
+              ),
             ),
           ),
-          Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(30),
-              boxShadow: [
-                BoxShadow(
-                  color: scheme.primary.withValues(alpha: 0.28),
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
+
+          Align(
+            alignment: const Alignment(0, 0.82),
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _intro,
+                builder: (context, child) {
+                  final t = const Interval(0.2, 1, curve: Curves.easeOut)
+                      .transform(_intro.value);
+                  return Opacity(opacity: t, child: child);
+                },
+                child: Text(
+                  'अर्थ',
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 220,
+                    height: 1,
+                    fontWeight: FontWeight.w800,
+                    color: scheme.onSurface.withValues(
+                      alpha: isDark ? 0.045 : 0.05,
+                    ),
+                  ),
                 ),
-              ],
+              ),
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(30),
-              child: Image.asset(
-                'assets/images/app_icon.png',
-                width: 108,
-                height: 108,
-                fit: BoxFit.cover,
+          ),
+
+          SafeArea(
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _LogoMark(intro: _intro, ring: _ring),
+                  const SizedBox(height: 44),
+                  _Wordmark(intro: _intro, word: _word),
+                  const SizedBox(height: 14),
+                  AnimatedBuilder(
+                    animation: _intro,
+                    builder: (context, child) {
+                      final t = const Interval(
+                        0.62,
+                        1,
+                        curve: Curves.easeOutCubic,
+                      ).transform(_intro.value);
+                      return Opacity(
+                        opacity: t,
+                        child: Transform.translate(
+                          offset: Offset(0, (1 - t) * 10),
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: Text(
+                      'Your money. Your clarity.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -253,4 +241,267 @@ class _SplashLogo extends StatelessWidget {
       ),
     );
   }
+}
+
+class _LogoMark extends StatelessWidget {
+  const _LogoMark({required this.intro, required this.ring});
+
+  final Animation<double> intro;
+  final Animation<double> ring;
+
+  static const double _box = 164;
+  static const double _icon = 112;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return AnimatedBuilder(
+      animation: Listenable.merge([intro, ring]),
+      builder: (context, _) {
+        final fade = const Interval(0, 0.45, curve: Curves.easeOut)
+            .transform(intro.value);
+        final scale = Tween<double>(begin: 0.78, end: 1)
+            .transform(const Interval(0, 0.6, curve: Curves.easeOutBack)
+            .transform(intro.value));
+
+        return Opacity(
+          opacity: fade,
+          child: Transform.scale(
+            scale: scale,
+            child: SizedBox(
+              width: _box,
+              height: _box,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  CustomPaint(
+                    size: const Size(_box, _box),
+                    painter: _TracePainter(
+                      progress: Curves.easeInOutCubic.transform(ring.value),
+                      color: scheme.primary,
+                      track: scheme.primary.withValues(alpha: 0.12),
+                    ),
+                  ),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(30),
+                      boxShadow: [
+                        BoxShadow(
+                          color: scheme.primary.withValues(alpha: 0.30),
+                          blurRadius: 36,
+                          spreadRadius: 0,
+                          offset: const Offset(0, 16),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(30),
+                      child: Image.asset(
+                        'assets/images/app_icon.png',
+                        width: _icon,
+                        height: _icon,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _TracePainter extends CustomPainter {
+  _TracePainter({
+    required this.progress,
+    required this.color,
+    required this.track,
+  });
+
+  final double progress;
+  final Color color;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stroke = 3.0;
+    final rect = (Offset.zero & size).deflate(stroke * 2);
+    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(46));
+
+    final path = Path()
+      ..moveTo(rect.center.dx, rect.top)
+      ..lineTo(rect.right - 46, rect.top)
+      ..arcToPoint(
+        Offset(rect.right, rect.top + 46),
+        radius: const Radius.circular(46),
+      )
+      ..lineTo(rect.right, rect.bottom - 46)
+      ..arcToPoint(
+        Offset(rect.right - 46, rect.bottom),
+        radius: const Radius.circular(46),
+      )
+      ..lineTo(rect.left + 46, rect.bottom)
+      ..arcToPoint(
+        Offset(rect.left, rect.bottom - 46),
+        radius: const Radius.circular(46),
+      )
+      ..lineTo(rect.left, rect.top + 46)
+      ..arcToPoint(
+        Offset(rect.left + 46, rect.top),
+        radius: const Radius.circular(46),
+      )
+      ..close();
+
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..color = track,
+    );
+
+    if (progress <= 0) return;
+
+    final metric = path.computeMetrics().first;
+    final length = metric.length * progress;
+    final traced = metric.extractPath(0, length);
+
+    canvas.drawPath(
+      traced,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.round
+        ..color = color,
+    );
+
+    final headOpacity = (1 - ((progress - 0.93) / 0.07)).clamp(0.0, 1.0);
+    final tangent = metric.getTangentForOffset(length);
+    if (tangent != null && headOpacity > 0) {
+      canvas.drawCircle(
+        tangent.position,
+        9,
+        Paint()
+          ..color = color.withValues(alpha: 0.55 * headOpacity)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+      );
+      canvas.drawCircle(
+        tangent.position,
+        4,
+        Paint()..color = color.withValues(alpha: headOpacity),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TracePainter old) =>
+      old.progress != progress || old.color != color || old.track != track;
+}
+
+class _Wordmark extends StatelessWidget {
+  const _Wordmark({required this.intro, required this.word});
+
+  final Animation<double> intro;
+  final String word;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    final style = theme.textTheme.displayMedium?.copyWith(
+      fontSize: 58,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -2,
+      height: 1.05,
+      color: scheme.onSurface,
+    );
+
+    return AnimatedBuilder(
+      animation: intro,
+      builder: (context, _) {
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(word.length, (i) {
+            final start = 0.28 + i * 0.07;
+            final t = Interval(start, start + 0.38, curve: Curves.easeOutCubic)
+                .transform(intro.value);
+
+            return Opacity(
+              opacity: t,
+              child: Transform.translate(
+                offset: Offset(0, (1 - t) * 22),
+                child: Text(word[i], style: style),
+              ),
+            );
+          }),
+        );
+      },
+    );
+  }
+}
+
+class _AuroraPainter extends CustomPainter {
+  _AuroraPainter({
+    required this.t,
+    required this.primary,
+    required this.secondary,
+    required this.isDark,
+  });
+
+  final double t;
+  final Color primary;
+  final Color secondary;
+  final bool isDark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final angle = t * 2 * math.pi;
+    final shortest = size.shortestSide;
+
+    void blob(Offset center, double radius, Color color, double alpha) {
+      final rect = Rect.fromCircle(center: center, radius: radius);
+      canvas.drawRect(
+        Offset.zero & size,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              color.withValues(alpha: alpha),
+              color.withValues(alpha: 0),
+            ],
+          ).createShader(rect),
+      );
+    }
+
+    blob(
+      Offset(
+        size.width * (0.25 + 0.06 * math.cos(angle)),
+        size.height * (0.20 + 0.04 * math.sin(angle)),
+      ),
+      shortest * 0.95,
+      primary,
+      isDark ? 0.26 : 0.16,
+    );
+
+    blob(
+      Offset(
+        size.width * (0.85 + 0.05 * math.sin(angle)),
+        size.height * (0.78 + 0.05 * math.cos(angle)),
+      ),
+      shortest * 1.05,
+      secondary,
+      isDark ? 0.20 : 0.12,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_AuroraPainter old) =>
+      old.t != t ||
+          old.primary != primary ||
+          old.secondary != secondary ||
+          old.isDark != isDark;
 }

@@ -1,101 +1,70 @@
+// ignore_for_file: constant_identifier_names
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-// ignore: constant_identifier_names, camel_case_types
-// Font family names are proper nouns and intentionally not camelCased.
 enum AppFont {
-  /// The device's default system font — no bundled font is applied.
-  // ignore: constant_identifier_names
   systemDefault,
-
-  /// Humanist sans with a warm, readable personality.
-  // ignore: constant_identifier_names
   Marope,
-
-  /// Compact, geometric sans often used in display settings.
-  // ignore: constant_identifier_names
   FFCocon,
-
-  /// Clean, neutral sans used across Google products.
-  // ignore: constant_identifier_names
   GoogleSans,
-
-  /// Rounded variant of Google Sans for a softer feel.
-  // ignore: constant_identifier_names
   GoogleSansRounded,
-
-  /// Geometric sans with a classic, balanced look.
-  // ignore: constant_identifier_names
   Montserrat,
-
-  /// Modern, friendly sans with a slightly condensed proportion.
-  // ignore: constant_identifier_names
   PlusJakartaSans,
-
-  /// Geometric sans with a contemporary, clean feel.
-  // ignore: constant_identifier_names
   Poppins,
-
-  /// Monospaced geometric sans with a technical look.
-  // ignore: constant_identifier_names
   SpaceGrotesk,
-
-  /// Humanist sans designed for screen readability.
-  // ignore: constant_identifier_names
   WorkSans,
 }
 
 extension AppFontX on AppFont {
-  /// The font family string used in [ThemeData.fontFamily].
-  /// For the system default, an empty string keeps the platform default.
   String get family => switch (this) {
-        AppFont.systemDefault => '',
-        AppFont.Marope => 'Marope',
-        AppFont.FFCocon => 'FFCocon',
-        AppFont.GoogleSans => 'GoogleSans',
-        AppFont.GoogleSansRounded => 'GoogleSansRounded',
-        AppFont.Montserrat => 'Montserrat',
-        AppFont.PlusJakartaSans => 'PlusJakartaSans',
-        AppFont.Poppins => 'Poppins',
-        AppFont.SpaceGrotesk => 'SpaceGrotesk',
-        AppFont.WorkSans => 'WorkSans',
-      };
+    AppFont.systemDefault => '',
+    AppFont.Marope => 'Marope',
+    AppFont.FFCocon => 'FFCocon',
+    AppFont.GoogleSans => 'GoogleSans',
+    AppFont.GoogleSansRounded => 'GoogleSansRounded',
+    AppFont.Montserrat => 'Montserrat',
+    AppFont.PlusJakartaSans => 'PlusJakartaSans',
+    AppFont.Poppins => 'Poppins',
+    AppFont.SpaceGrotesk => 'SpaceGrotesk',
+    AppFont.WorkSans => 'WorkSans',
+  };
 
-  /// Human-readable label shown in the Settings picker.
   String get label => switch (this) {
-        AppFont.systemDefault => 'System default',
-        AppFont.Marope => 'Marope',
-        AppFont.FFCocon => 'FFCocon',
-        AppFont.GoogleSans => 'Google Sans',
-        AppFont.GoogleSansRounded => 'Google Sans Rounded',
-        AppFont.Montserrat => 'Montserrat',
-        AppFont.PlusJakartaSans => 'Plus Jakarta Sans',
-        AppFont.Poppins => 'Poppins',
-        AppFont.SpaceGrotesk => 'Space Grotesk',
-        AppFont.WorkSans => 'Work Sans',
-      };
+    AppFont.systemDefault => 'System default',
+    AppFont.Marope => 'Marope',
+    AppFont.FFCocon => 'FFCocon',
+    AppFont.GoogleSans => 'Google Sans',
+    AppFont.GoogleSansRounded => 'Google Sans Rounded',
+    AppFont.Montserrat => 'Montserrat',
+    AppFont.PlusJakartaSans => 'Plus Jakarta Sans',
+    AppFont.Poppins => 'Poppins',
+    AppFont.SpaceGrotesk => 'Space Grotesk',
+    AppFont.WorkSans => 'Work Sans',
+  };
 
-  /// Whether this font is a bundled (non-system) font.
   bool get isBundled => this != AppFont.systemDefault;
 
-  /// Persisted string key for this font.
   String get key => name;
 
-  /// Parses a persisted font key; unknown values fall back to the system
-  /// default font.
   static AppFont fromString(String? value) {
     if (value == null) return AppFont.systemDefault;
 
     return AppFont.values.firstWhere(
-      (f) => f.name == value,
+          (f) => f.name == value,
       orElse: () => AppFont.systemDefault,
     );
   }
 }
 
-/// Bundled app font. Registered under this family in pubspec.yaml and applied
-/// to every text style through [AppTheme] when the user has not switched to
-/// the system default.
 const String appFontFamily = 'Marope';
+
+const List<Color> _systemSurfaces = [
+  Color(0xFF050607),
+  Color(0xFF0A0C0E),
+  Color(0xFF0F1215),
+  Color(0xFF151A1E),
+  Color(0xFF1D242A),
+];
 
 class AppColors {
   static const primary = Color(0xFF0F766E);
@@ -110,43 +79,39 @@ class AppColors {
   static const amoledSurfaceHighest = Color(0xFF1C1C1C);
   static const amoledOutline = Color(0xFF2A2A2A);
 
-  // Text colours. `ink` is for primary content, `muted` for secondary text.
-  // Both stay high-contrast so labels never look washed out. On the AMOLED
-  // surfaces the muted tone is a light slate rather than a true grey: a grey
-  // secondary text is the classic "invisible in dark mode" mistake.
+  static const lightSurfaceLowest = Color(0xFFFFFFFF);
+  static const lightSurfaceLow = Color(0xFFF1F5F9);
+  static const lightSurface = Color(0xFFE9EEF4);
+  static const lightSurfaceHigh = Color(0xFFE2E8F0);
+  static const lightSurfaceHighest = Color(0xFFD6DEE8);
+  static const lightOutline = Color(0xFFCBD5E1);
+  static const lightOutlineVariant = Color(0xFFE2E8F0);
+
   static const inkLight = Color(0xFF0F172A);
   static const mutedLight = Color(0xFF475569);
   static const inkDark = Color(0xFFF1F5F9);
   static const mutedDark = Color(0xFFCBD5E1);
 
-  /// Accent used for income sections and amounts in dark mode. The light
-  /// value ([tertiary]) is near-black and disappears on the AMOLED
-  /// surfaces, so dark mode swaps in the matching light slate.
   static const tertiaryDark = Color(0xFFE2E8F0);
 
-  /// Accent colours offered in Settings › Theme. The first entry is the
-  /// default. A custom colour picked by the user is applied on top of these.
   static const List<Color> accentPresets = [
-    Color(0xFF0F766E), // Teal (default)
-    Color(0xFF0D9488), // Teal
-    Color(0xFF0891B2), // Cyan
-    Color(0xFF2563EB), // Blue
-    Color(0xFF4F46E5), // Indigo
-    Color(0xFF7C3AED), // Violet
-    Color(0xFFDB2777), // Pink
-    Color(0xFFDC2626), // Red
-    Color(0xFFEA580C), // Orange
-    Color(0xFFD97706), // Amber
-    Color(0xFF16A34A), // Green
-    Color(0xFF475569), // Slate
+    Color(0xFF0F766E),
+    Color(0xFF059669),
+    Color(0xFF0891B2),
+    Color(0xFF2563EB),
+    Color(0xFF4F46E5),
+    Color(0xFF7C3AED),
+    Color(0xFFDB2777),
+    Color(0xFFDC2626),
+    Color(0xFFEA580C),
+    Color(0xFFD97706),
+    Color(0xFF16A34A),
+    Color(0xFF475569),
   ];
 
   const AppColors._();
 }
 
-/// Built-in surface palettes the user can choose from Settings › Theme.
-/// The default, [system], mirrors the current hardcoded dark surfaces so
-/// existing themes keep looking identical once the palette setting is added.
 enum BackgroundPalette {
   system,
   amoled,
@@ -156,92 +121,68 @@ enum BackgroundPalette {
 }
 
 extension BackgroundPaletteX on BackgroundPalette {
-  /// Human label shown in the Settings picker.
   String get label => switch (this) {
-        BackgroundPalette.system => 'System default',
-        BackgroundPalette.amoled => 'AMOLED black',
-        BackgroundPalette.charcoal => 'Charcoal',
-        BackgroundPalette.darkGray => 'Dark gray',
-        BackgroundPalette.navy => 'Navy',
-      };
+    BackgroundPalette.system => 'System default',
+    BackgroundPalette.amoled => 'AMOLED black',
+    BackgroundPalette.charcoal => 'Charcoal',
+    BackgroundPalette.darkGray => 'Dark gray',
+    BackgroundPalette.navy => 'Navy',
+  };
 
-  /// All dark-mode surfaces this palette paints, from the scaffold up to the
-  /// brightest card. The theme keeps working because every surface tier is
-  /// declared explicitly on the dark [ColorScheme].
   List<Color> get darkSurfaces => switch (this) {
-        BackgroundPalette.system => const [
-            AppColors.amoledBlack,
-            AppColors.amoledSurfaceLow,
-            AppColors.amoledSurface,
-            AppColors.amoledSurfaceHigh,
-            AppColors.amoledSurfaceHighest,
-          ],
-        BackgroundPalette.amoled => const [
-            Color(0xFF000000),
-            Color(0xFF050505),
-            Color(0xFF0A0A0A),
-            Color(0xFF111111),
-            Color(0xFF181818),
-          ],
-        BackgroundPalette.charcoal => const [
-            Color(0xFF101214),
-            Color(0xFF14161A),
-            Color(0xFF181B21),
-            Color(0xFF1E2128),
-            Color(0xFF272B34),
-          ],
-        BackgroundPalette.darkGray => const [
-            Color(0xFF121212),
-            Color(0xFF161616),
-            Color(0xFF1E1E1E),
-            Color(0xFF252525),
-            Color(0xFF2D2D2D),
-          ],
-        BackgroundPalette.navy => const [
-            Color(0xFF070B12),
-            Color(0xFF0A101C),
-            Color(0xFF121A2A),
-            Color(0xFF18223B),
-            Color(0xFF212C48),
-          ],
-      };
+    BackgroundPalette.system => _systemSurfaces,
+    BackgroundPalette.amoled => const [
+      Color(0xFF000000),
+      Color(0xFF060606),
+      Color(0xFF0C0C0C),
+      Color(0xFF131313),
+      Color(0xFF1B1B1B),
+    ],
+    BackgroundPalette.charcoal => const [
+      Color(0xFF0F1114),
+      Color(0xFF14171B),
+      Color(0xFF1A1E23),
+      Color(0xFF21262C),
+      Color(0xFF2A3037),
+    ],
+    BackgroundPalette.darkGray => const [
+      Color(0xFF121212),
+      Color(0xFF181818),
+      Color(0xFF1F1F1F),
+      Color(0xFF272727),
+      Color(0xFF303030),
+    ],
+    BackgroundPalette.navy => const [
+      Color(0xFF060A14),
+      Color(0xFF0A1020),
+      Color(0xFF0F1830),
+      Color(0xFF16223F),
+      Color(0xFF1F2E52),
+    ],
+  };
 
-  /// Outline colour that stays visible against all surfaces in this palette.
   Color outline() => switch (this) {
-        BackgroundPalette.navy => const Color(0xFF2A3550),
-        BackgroundPalette.charcoal => const Color(0xFF333A47),
-        _ => const Color(0xFF2A2A2A),
-      };
+    BackgroundPalette.system => const Color(0xFF242B32),
+    BackgroundPalette.amoled => const Color(0xFF262626),
+    BackgroundPalette.charcoal => const Color(0xFF333A44),
+    BackgroundPalette.darkGray => const Color(0xFF3A3A3A),
+    BackgroundPalette.navy => const Color(0xFF2B3A5C),
+  };
 
-  /// Light background used when the user picks a dark palette but the theme
-  /// mode is light. Falls back to the existing neutral surface so a dark
-  /// palette choice does not turn the light theme black on white.
   Color lightSurface() => AppColors.neutral;
 }
 
 class AppTheme {
-  /// Minimum relative luminance for an accent used as text or icons on the
-  /// AMOLED surfaces (scaffold `#000000` through cards `#1C1C1C`). At this
-  /// tone the accent stays at ~4.5:1 as text on every dark surface, and
-  /// [_onPrimary] flips button labels to black so they keep the same ratio
-  /// the other way round.
   static const _minDarkAccentLuminance = 0.20;
 
   static final Map<Color, Color> _darkAccentCache = {};
 
-  /// Lightens [color] toward white until it is readable on dark surfaces.
-  ///
-  /// Dark-mode accents that are tuned for white backgrounds (deep teal,
-  /// slate, indigo…) render dim and greyish as text on black. Blending keeps
-  /// the hue while lifting the tone just far enough for AA contrast.
   static Color darkAccent(Color color) {
     if (color.computeLuminance() >= _minDarkAccentLuminance) return color;
 
     return _darkAccentCache.putIfAbsent(color, () {
       var result = color;
 
-      // Small steps preserve the original hue; stop at the first tone that
-      // clears the floor so light accents pass through untouched.
       while (result.computeLuminance() < _minDarkAccentLuminance) {
         result = Color.lerp(result, Colors.white, 0.08)!;
       }
@@ -250,9 +191,6 @@ class AppTheme {
     });
   }
 
-  /// Builds the light colour scheme around [seed]. When the seed is the app's
-  /// default the original secondary/tertiary accents are kept; for any other
-  /// accent the rest of the palette is harmonised from the seed.
   static ColorScheme lightColorScheme(Color seed) {
     final generated = ColorScheme.fromSeed(
       seedColor: seed,
@@ -263,112 +201,103 @@ class AppTheme {
     return generated.copyWith(
       primary: seed,
       onPrimary: _onPrimary(seed),
+      primaryContainer: Color.alphaBlend(
+        seed.withValues(alpha: 0.12),
+        AppColors.lightSurfaceLowest,
+      ),
+      onPrimaryContainer: Color.lerp(seed, Colors.black, 0.35)!,
       secondary: isDefault ? AppColors.secondary : generated.secondary,
       tertiary: isDefault ? AppColors.tertiary : generated.tertiary,
       surface: AppColors.neutral,
-
-      // Solid, high-contrast text on light surfaces.
+      surfaceDim: AppColors.lightSurfaceHigh,
+      surfaceBright: AppColors.lightSurfaceLowest,
+      surfaceContainerLowest: AppColors.lightSurfaceLowest,
+      surfaceContainerLow: AppColors.lightSurfaceLow,
+      surfaceContainer: AppColors.lightSurface,
+      surfaceContainerHigh: AppColors.lightSurfaceHigh,
+      surfaceContainerHighest: AppColors.lightSurfaceHighest,
+      outline: AppColors.lightOutline,
+      outlineVariant: AppColors.lightOutlineVariant,
       onSurface: AppColors.inkLight,
       onSurfaceVariant: AppColors.mutedLight,
     );
   }
 
   static ColorScheme darkColorScheme(
-    Color seed, [
-    List<Color> surfaces = const [
-      AppColors.amoledBlack,
-      AppColors.amoledSurfaceLow,
-      AppColors.amoledSurface,
-      AppColors.amoledSurfaceHigh,
-      AppColors.amoledSurfaceHighest,
-    ],
-  ]) {
+      Color seed, [
+        List<Color> surfaces = _systemSurfaces,
+        Color? outlineColor,
+      ]) {
     final generated = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: Brightness.dark,
     );
     final isDefault = seed == AppColors.primary;
 
-    // Accents double as text colour (amounts, labels, links), so in dark
-    // mode they are lifted to a tone that stays readable on black. Buttons
-    // and tinted surfaces follow automatically through [darkAccent]/
-    // [_onPrimary].
     final primary = darkAccent(seed);
-    final outline = generated.outline.withValues(alpha: 0.6);
+    final outline =
+        outlineColor ?? generated.outline.withValues(alpha: 0.6);
 
     return generated.copyWith(
       brightness: Brightness.dark,
       primary: primary,
       onPrimary: _onPrimary(primary),
+      primaryContainer: Color.alphaBlend(
+        primary.withValues(alpha: 0.18),
+        surfaces[2],
+      ),
+      onPrimaryContainer: primary,
       secondary: isDefault ? AppColors.secondary : generated.secondary,
       tertiary: isDefault
           ? AppColors.tertiaryDark
           : darkAccent(generated.tertiary),
-
-      // Surface tiers, from scaffold to brightest card.
       surface: surfaces[0],
+      surfaceDim: surfaces[0],
+      surfaceBright: surfaces[4],
       surfaceContainerLowest: surfaces[0],
       surfaceContainerLow: surfaces[1],
       surfaceContainer: surfaces[2],
       surfaceContainerHigh: surfaces[3],
       surfaceContainerHighest: surfaces[4],
-
-      // Outlines
       outline: outline,
-      outlineVariant: outline,
-
-      // Solid, high-contrast text on dark surfaces.
+      outlineVariant: Color.lerp(outline, surfaces[0], 0.4)!,
       onSurface: AppColors.inkDark,
       onSurfaceVariant: AppColors.mutedDark,
     );
   }
 
-  /// Labels on the accent. The threshold is the luminance where white-on-
-  /// accent and black-on-accent cross, so whichever colour is picked lands at
-  /// 4.5:1 or better instead of the old 0.5 cut-off that left mid-tone
-  /// accents (amber, cyan…) with washed-out white labels.
   static Color _onPrimary(Color seed) =>
       seed.computeLuminance() > 0.18 ? Colors.black : Colors.white;
 
-  /// Builds a light theme using [seed] for the accent and [font] for the
-  /// text font family. When [font] is [AppFont.systemDefault] the platform's
-  /// default font is used; otherwise the chosen bundled font is applied.
   static ThemeData lightTheme({
     Color seed = AppColors.primary,
     AppFont font = AppFont.systemDefault,
   }) {
     final scheme = lightColorScheme(seed);
-
     final fontFamily = font.family;
 
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor: AppColors.neutral,
+      scaffoldBackgroundColor: scheme.surface,
       fontFamily: fontFamily,
     );
 
-    return base.copyWith(
-      textTheme: base.textTheme.apply(
-        fontFamily: fontFamily,
-        bodyColor: AppColors.inkLight,
-        displayColor: AppColors.inkLight,
-      ),
-      appBarTheme: _appBarTheme(AppColors.neutral, scheme, fontFamily),
+    return _decorate(
+      base: base,
+      scheme: scheme,
+      fontFamily: fontFamily,
+      ink: AppColors.inkLight,
     );
   }
 
-  /// Builds a dark theme using [seed] for the accent, [backgroundPalette] for
-  /// the dark surface tiers, and [font] for the text font family. When [font]
-  /// is [AppFont.systemDefault] the platform's default font is used.
   static ThemeData darkTheme({
     Color seed = AppColors.primary,
     BackgroundPalette backgroundPalette = BackgroundPalette.system,
     AppFont font = AppFont.systemDefault,
   }) {
     final surfaces = backgroundPalette.darkSurfaces;
-    final scheme = darkColorScheme(seed, surfaces);
-
+    final scheme = darkColorScheme(seed, surfaces, backgroundPalette.outline());
     final fontFamily = font.family;
 
     final base = ThemeData(
@@ -379,37 +308,246 @@ class AppTheme {
       fontFamily: fontFamily,
     );
 
+    return _decorate(
+      base: base,
+      scheme: scheme,
+      fontFamily: fontFamily,
+      ink: AppColors.inkDark,
+    );
+  }
+
+  static ThemeData _decorate({
+    required ThemeData base,
+    required ColorScheme scheme,
+    required String fontFamily,
+    required Color ink,
+  }) {
+    final isDark = scheme.brightness == Brightness.dark;
+
+    final card =
+    isDark ? scheme.surfaceContainer : scheme.surfaceContainerLowest;
+    final overlay =
+    isDark ? scheme.surfaceContainerHigh : scheme.surfaceContainerLowest;
+    final field =
+    isDark ? scheme.surfaceContainerHigh : scheme.surfaceContainerLow;
+    final navBar =
+    isDark ? scheme.surfaceContainerLow : scheme.surfaceContainerLowest;
+
+    OutlineInputBorder inputBorder(Color color, [double width = 1]) {
+      return OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: color, width: width),
+      );
+    }
+
+    final buttonShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+    );
+    final buttonText = TextStyle(
+      fontFamily: fontFamily,
+      fontSize: 15,
+      fontWeight: FontWeight.w600,
+    );
+
     return base.copyWith(
+      textTheme: _refine(
+        base.textTheme.apply(
+          fontFamily: fontFamily,
+          bodyColor: ink,
+          displayColor: ink,
+        ),
+      ),
+      appBarTheme: _appBarTheme(scheme.surface, scheme, fontFamily),
+      cardTheme: CardThemeData(
+        color: card,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
+      ),
       dialogTheme: DialogThemeData(
-        backgroundColor: surfaces[3],
+        backgroundColor: overlay,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(28),
+        ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: surfaces[3],
+        backgroundColor: overlay,
         surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
       ),
-      appBarTheme: _appBarTheme(surfaces[0], scheme, fontFamily),
       dividerTheme: DividerThemeData(
-        color: backgroundPalette.outline().withValues(alpha: 0.6),
+        color: scheme.outlineVariant,
         thickness: 1,
       ),
-      textTheme: base.textTheme.apply(
-        fontFamily: fontFamily,
-        bodyColor: AppColors.inkDark,
-        displayColor: AppColors.inkDark,
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: field,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 18,
+          vertical: 16,
+        ),
+        border: inputBorder(scheme.outlineVariant),
+        enabledBorder: inputBorder(scheme.outlineVariant),
+        focusedBorder: inputBorder(scheme.primary, 1.8),
+        errorBorder: inputBorder(scheme.error),
+        focusedErrorBorder: inputBorder(scheme.error, 1.8),
+        labelStyle: TextStyle(color: scheme.onSurfaceVariant),
+        hintStyle: TextStyle(
+          color: scheme.onSurfaceVariant.withValues(alpha: 0.75),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          shape: buttonShape,
+          textStyle: buttonText,
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          elevation: 0,
+          backgroundColor: scheme.primary,
+          foregroundColor: scheme.onPrimary,
+          shape: buttonShape,
+          textStyle: buttonText,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: scheme.onSurface,
+          side: BorderSide(color: scheme.outline),
+          shape: buttonShape,
+          textStyle: buttonText,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: scheme.primary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: buttonText,
+        ),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        elevation: 1,
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: navBar,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        indicatorColor: scheme.primaryContainer,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            color:
+            selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+          );
+        }),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: field,
+        selectedColor: scheme.primaryContainer,
+        checkmarkColor: scheme.onPrimaryContainer,
+        side: BorderSide(color: scheme.outlineVariant),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        labelStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: scheme.onSurface,
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor:
+        isDark ? scheme.surfaceContainerHighest : AppColors.inkLight,
+        contentTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          color: isDark ? AppColors.inkDark : Colors.white,
+        ),
+        actionTextColor: isDark ? scheme.primary : scheme.inversePrimary,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
       ),
     );
   }
 
+  static TextTheme _refine(TextTheme t) {
+    return t.copyWith(
+      displayLarge: t.displayLarge?.copyWith(
+        fontWeight: FontWeight.w800,
+        letterSpacing: -1.5,
+      ),
+      displayMedium: t.displayMedium?.copyWith(
+        fontWeight: FontWeight.w800,
+        letterSpacing: -1.2,
+      ),
+      displaySmall: t.displaySmall?.copyWith(
+        fontWeight: FontWeight.w800,
+        letterSpacing: -1,
+      ),
+      headlineLarge: t.headlineLarge?.copyWith(
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.8,
+      ),
+      headlineMedium: t.headlineMedium?.copyWith(
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.6,
+      ),
+      headlineSmall: t.headlineSmall?.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.4,
+      ),
+      titleLarge: t.titleLarge?.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.3,
+      ),
+      titleMedium: t.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+      titleSmall: t.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+      labelLarge: t.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+      labelMedium: t.labelMedium?.copyWith(fontWeight: FontWeight.w600),
+    );
+  }
+
   static AppBarTheme _appBarTheme(
-    Color background,
-    ColorScheme scheme,
-    String fontFamily,
-  ) {
+      Color background,
+      ColorScheme scheme,
+      String fontFamily,
+      ) {
+    final isDark = scheme.brightness == Brightness.dark;
+
     return AppBarTheme(
       backgroundColor: background,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
+      systemOverlayStyle: (isDark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark)
+          .copyWith(statusBarColor: Colors.transparent),
       iconTheme: IconThemeData(color: scheme.onSurface),
       actionsIconTheme: IconThemeData(color: scheme.onSurface),
       titleTextStyle: TextStyle(
