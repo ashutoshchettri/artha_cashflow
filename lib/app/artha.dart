@@ -28,7 +28,12 @@ class _ArthaAppState extends ConsumerState<ArthaApp>
   /// is in the foreground. The Android listener queues notifications with no
   /// way to call into Dart, so a notification that arrives while the user is
   /// inside the app would otherwise sit unimported until the next resume.
-  static const _foregroundSyncInterval = Duration(seconds: 15);
+  ///
+  /// Deliberately unhurried: each tick costs a platform-channel round trip and
+  /// a queue read, and the import only matters for a notification the user just
+  /// received. A minute is imperceptible in practice while being four times
+  /// cheaper than the old 15-second poll.
+  static const _foregroundSyncInterval = Duration(seconds: 60);
 
   Timer? _foregroundSyncTimer;
 

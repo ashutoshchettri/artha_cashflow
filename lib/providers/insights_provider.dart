@@ -3,8 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/database/app_database.dart';
 import 'dao_providers.dart';
 
+// Every provider here is keyed by the month or range the Insights page is
+// showing. They are `autoDispose` so browsing through months does not pin one
+// cached transaction list per month visited for the rest of the session — that
+// is unbounded memory growth, and the resulting garbage collection is CPU and
+// battery spent for data the user has already scrolled past.
+
 final insightsTransactionsProvider =
-FutureProvider.family<List<Transaction>, DateRange>(
+FutureProvider.autoDispose.family<List<Transaction>, DateRange>(
       (ref, range) {
     final dao = ref.watch(transactionDaoProvider);
 
@@ -16,7 +22,7 @@ FutureProvider.family<List<Transaction>, DateRange>(
 );
 
 final expenseTransactionsForRangeProvider =
-FutureProvider.family<List<Transaction>, DateRange>(
+FutureProvider.autoDispose.family<List<Transaction>, DateRange>(
       (ref, range) {
     final dao = ref.watch(transactionDaoProvider);
 
@@ -28,7 +34,7 @@ FutureProvider.family<List<Transaction>, DateRange>(
 );
 
 final incomeTransactionsForRangeProvider =
-FutureProvider.family<List<Transaction>, DateRange>(
+FutureProvider.autoDispose.family<List<Transaction>, DateRange>(
       (ref, range) {
     final dao = ref.watch(transactionDaoProvider);
 
@@ -40,7 +46,7 @@ FutureProvider.family<List<Transaction>, DateRange>(
 );
 
 final monthlyExpenseProvider =
-FutureProvider.family<int, DateRange>(
+FutureProvider.autoDispose.family<int, DateRange>(
       (ref, range) async {
     final dao = ref.watch(transactionDaoProvider);
 
@@ -52,7 +58,7 @@ FutureProvider.family<int, DateRange>(
 );
 
 final monthlyIncomeProvider =
-FutureProvider.family<int, DateRange>(
+FutureProvider.autoDispose.family<int, DateRange>(
       (ref, range) async {
     final dao = ref.watch(transactionDaoProvider);
 
@@ -64,7 +70,7 @@ FutureProvider.family<int, DateRange>(
 );
 
 final expensesByCategoryProvider =
-FutureProvider.family<Map<int, int>, DateRange>(
+FutureProvider.autoDispose.family<Map<int, int>, DateRange>(
       (ref, range) {
     final dao = ref.watch(transactionDaoProvider);
 
@@ -76,7 +82,7 @@ FutureProvider.family<Map<int, int>, DateRange>(
 );
 
 final incomeByCategoryProvider =
-FutureProvider.family<Map<int, int>, DateRange>(
+FutureProvider.autoDispose.family<Map<int, int>, DateRange>(
       (ref, range) {
     final dao = ref.watch(transactionDaoProvider);
 
@@ -88,7 +94,7 @@ FutureProvider.family<Map<int, int>, DateRange>(
 );
 
 final monthlyNetProvider =
-FutureProvider.family<int, DateRange>(
+FutureProvider.autoDispose.family<int, DateRange>(
       (ref, range) async {
     final income = await ref.watch(
       monthlyIncomeProvider(range).future,

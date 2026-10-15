@@ -1,13 +1,11 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:installed_apps/installed_apps.dart';
 
 import '../../../core/calendar/nepali_date.dart';
 import '../../../core/currency/currency.dart';
 import '../../../core/database/app_database.dart';
+import '../../../core/widgets/installed_app_icon.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/currency_provider.dart';
 import '../../transactions/transaction_details_sheet.dart';
@@ -273,7 +271,12 @@ class TransactionWithAccountIcon extends ConsumerWidget {
           currency: currency,
           appIcon: logoPath != null &&
               logoPath.startsWith('app://')
-              ? _AccountAppIcon(packageName: logoPath.substring(6))
+              ? InstalledAppIcon(
+                  packageName: logoPath.substring(6),
+                  size: 46,
+                  borderRadius: BorderRadius.circular(13),
+                  fallback: const _FallbackTransactionIcon(),
+                )
               : null,
           onTap: () => showTransactionDetails(context, transaction),
         ),
@@ -285,59 +288,6 @@ class TransactionWithAccountIcon extends ConsumerWidget {
             color: colorScheme.outline.withValues(alpha: 0.12),
           ),
       ],
-    );
-  }
-}
-
-class _AccountAppIcon extends StatelessWidget {
-  final String packageName;
-
-  const _AccountAppIcon({
-    required this.packageName,
-  });
-
-  static Future<List<dynamic>>? _installedAppsFuture;
-
-  static Future<List<dynamic>> _getInstalledApps() {
-    return _installedAppsFuture ??= InstalledApps.getInstalledApps(
-      excludeSystemApps: true,
-      excludeNonLaunchableApps: true,
-      withIcon: true,
-      detectPlatformType: false,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<List<dynamic>>(
-      future: _getInstalledApps(),
-      builder: (context, snapshot) {
-        if (snapshot.hasData) {
-          for (final app in snapshot.data!) {
-            if (app.packageName == packageName) {
-              final icon = app.icon;
-
-              if (icon is Uint8List && icon.isNotEmpty) {
-                return ClipRRect(
-                  borderRadius: BorderRadius.circular(13),
-                  child: Image.memory(
-                    icon,
-                    width: 46,
-                    height: 46,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) =>
-                    const _FallbackTransactionIcon(),
-                  ),
-                );
-              }
-
-              break;
-            }
-          }
-        }
-
-        return const _FallbackTransactionIcon();
-      },
     );
   }
 }

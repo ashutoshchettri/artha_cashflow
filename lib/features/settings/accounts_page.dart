@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +6,7 @@ import 'package:installed_apps/installed_apps.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_app_bar.dart';
+import '../../../core/widgets/installed_app_icon.dart';
 import '../../../providers/dao_providers.dart';
 import '../../../providers/financial_source_controller.dart';
 import '../../../providers/transaction_controller.dart';
@@ -98,10 +97,13 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     }
 
     try {
+      // Names and packages only. Icons are fetched per package by
+      // [InstalledAppIcon] when a row is actually drawn, because decoding
+      // every installed app's icon up front is a heavy CPU and memory spike.
       final apps = await InstalledApps.getInstalledApps(
         excludeSystemApps: true,
         excludeNonLaunchableApps: true,
-        withIcon: true,
+        withIcon: false,
         detectPlatformType: false,
       );
 
@@ -236,10 +238,8 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
       builder: (_) => _AccountSheet(
         existing: source,
         initialApp: _matchInstalledApp(source?.logoPath),
-        installedApps: _installedApps,
         isLoadingApps: _isLoadingApps,
         onPickApp: _showAppPicker,
-        buildAppIcon: _buildAppIcon,
       ),
     );
 
@@ -412,61 +412,30 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
       ),
       builder: (_) => _AppPickerSheet(
         installedApps: _installedApps,
-        buildAppIcon: _buildAppIcon,
       ),
     );
 
     return selected;
   }
 
-  Widget _buildAppIcon(Uint8List? bytes, {double size = 42}) {
-    if (bytes == null || bytes.isEmpty) {
-      final scheme = Theme.of(context).colorScheme;
-      return Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Icon(
-          Icons.account_balance_outlined,
-          size: size * 0.55,
-          color: scheme.onSurfaceVariant,
-        ),
+  Widget _buildAccountIcon(dynamic source, {double size = 48}) {
+    final packageName = _packageFromLogoPath(source.logoPath as String?);
+
+    // Resolved per package and cached, instead of walking the installed-app
+    // list and decoding its icons just to draw a single row.
+    if (packageName != null) {
+      return InstalledAppIcon(
+        packageName: packageName,
+        size: size,
+        borderRadius: BorderRadius.circular(14),
+        fallback: _typedAccountIcon(source.type as String, size: size),
       );
     }
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: Image.memory(
-        bytes,
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Icon(
-          Icons.account_balance_outlined,
-          size: size,
-        ),
-      ),
-    );
+    return _typedAccountIcon(source.type as String, size: size);
   }
 
-  Widget _buildAccountIcon(dynamic source, {double size = 48}) {
-    final logoPath = source.logoPath as String?;
-    final prefix = 'app://';
-
-    if (logoPath != null && logoPath.startsWith(prefix)) {
-      final packageName = logoPath.substring(prefix.length);
-
-      for (final app in _installedApps) {
-        if (app.packageName == packageName && app.icon != null) {
-          return _buildAppIcon(app.icon, size: size);
-        }
-      }
-    }
-
-    final type = source.type as String;
+  Widget _typedAccountIcon(String type, {required double size}) {
     final scheme = Theme.of(context).colorScheme;
 
     final icon = switch (type) {
@@ -1332,18 +1301,14 @@ class _LinkOption extends StatelessWidget {
 class _AccountSheet extends StatefulWidget {
   final FinancialSource? existing;
   final AppInfo? initialApp;
-  final List<AppInfo> installedApps;
   final bool isLoadingApps;
   final Future<AppInfo?> Function() onPickApp;
-  final Widget Function(Uint8List?, {double size}) buildAppIcon;
 
   const _AccountSheet({
     required this.existing,
     required this.initialApp,
-    required this.installedApps,
     required this.isLoadingApps,
     required this.onPickApp,
-    required this.buildAppIcon,
   });
 
   @override
@@ -1461,7 +1426,6 @@ class _AccountSheetState extends State<_AccountSheet> {
                   uninstalledPackageName: _selectedApp == null
                       ? _packageFromLogoPath(_logoPath)
                       : null,
-                  buildAppIcon: widget.buildAppIcon,
                   scheme: scheme,
                   isDark: isDark,
                   onTap: () async {
@@ -1539,11 +1503,9 @@ class _AccountSheetState extends State<_AccountSheet> {
 
 class _AppPickerSheet extends StatefulWidget {
   final List<AppInfo> installedApps;
-  final Widget Function(Uint8List?, {double size}) buildAppIcon;
 
   const _AppPickerSheet({
     required this.installedApps,
-    required this.buildAppIcon,
   });
 
   @override
@@ -1640,7 +1602,10 @@ class _AppPickerSheetState extends State<_AppPickerSheet> {
               itemBuilder: (context, index) {
                 final app = filteredApps[index];
                 return ListTile(
-                  leading: widget.buildAppIcon(app.icon, size: 40),
+                  leading: InstalledAppIcon(
+                    packageName: app.packageName,
+                    size: 40,
+                  ),
                   title: Text(
                     app.name,
                     maxLines: 1,
@@ -1791,7 +1756,6 @@ class _AppPickerTile extends StatelessWidget {
   /// so the edit form can still show which app the account was linked to.
   final String? uninstalledPackageName;
 
-  final Widget Function(Uint8List?, {double size}) buildAppIcon;
   final ColorScheme scheme;
   final bool isDark;
   final VoidCallback onTap;
@@ -1799,7 +1763,6 @@ class _AppPickerTile extends StatelessWidget {
   const _AppPickerTile({
     required this.app,
     this.uninstalledPackageName,
-    required this.buildAppIcon,
     required this.scheme,
     required this.isDark,
     required this.onTap,
@@ -1825,7 +1788,7 @@ class _AppPickerTile extends StatelessWidget {
           ),
           child: Row(
             children: [
-              buildAppIcon(app?.icon, size: 42),
+              InstalledAppIcon(packageName: app?.packageName ?? '', size: 42),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
