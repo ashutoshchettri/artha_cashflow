@@ -9,14 +9,10 @@ import 'widgets/amount_field.dart';
 import 'widgets/category_selector_field.dart';
 import 'widgets/transaction_date_field.dart';
 
-/// Opens the edit sheet for [transaction].
-///
-/// Resolves to `true` when the transaction was saved, so the caller can close
-/// any sheet it opened on top of.
 Future<bool?> showEditTransactionSheet(
-  BuildContext context,
-  Transaction transaction,
-) {
+    BuildContext context,
+    Transaction transaction,
+    ) {
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -29,8 +25,6 @@ Future<bool?> showEditTransactionSheet(
   );
 }
 
-/// Lets the user correct a wrongly recorded transaction: its amount, whether
-/// it was an expense or income, its category, payee, note and date.
 class EditTransactionSheet extends ConsumerStatefulWidget {
   final Transaction transaction;
 
@@ -64,8 +58,6 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
 
     final transaction = widget.transaction;
 
-    // A transfer has no expense/income direction, so the picker starts from
-    // expense when one is edited.
     _type = transaction.type == 'income' ? 'income' : 'expense';
     _selectedCategoryId = transaction.categoryId;
     _selectedDate = transaction.transactionDate;
@@ -89,8 +81,6 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
     super.dispose();
   }
 
-  /// Seeds the amount field with the stored minor units, dropping the decimals
-  /// when the amount is a whole number so the field reads `100`, not `100.00`.
   String _amountInput(int amountMinor) {
     return amountMinor % 100 == 0
         ? (amountMinor ~/ 100).toString()
@@ -155,8 +145,6 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
     final merchant = _merchantController.text.trim();
     final note = _noteController.text.trim();
 
-    // Every column is included so the replace() in the DAO rewrites the full
-    // row — id, source and timestamps are preserved rather than defaulted.
     final companion = TransactionsCompanion(
       id: drift.Value(transaction.id),
       categoryId: drift.Value(_selectedCategoryId),
@@ -205,15 +193,13 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
       padding: EdgeInsets.only(
         bottom: MediaQuery.viewInsetsOf(context).bottom,
       ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.92,
-        ),
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+      child: Form(
+        key: _formKey,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Center(
                 child: Container(
@@ -254,14 +240,12 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                     icon: const Icon(Icons.close_rounded),
                     style: IconButton.styleFrom(
                       backgroundColor:
-                          colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                      colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
-
-              // Expense / income
+              const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
                 child: SegmentedButton<String>(
@@ -283,22 +267,17 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                     FocusManager.instance.primaryFocus?.unfocus();
                     setState(() {
                       _type = selection.first;
-                      // Categories belong to one side, so a switch invalidates
-                      // the current pick.
                       _selectedCategoryId = null;
                     });
                   },
                 ),
               ),
-              const SizedBox(height: 20),
-
+              const SizedBox(height: 14),
               AmountField(
                 controller: _amountController,
                 color: accentColor,
               ),
-              const SizedBox(height: 24),
-
-              // Category
+              const SizedBox(height: 16),
               _FieldLabel(text: 'Category', colorScheme: colorScheme),
               const SizedBox(height: 8),
               categories.when(
@@ -336,9 +315,7 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                   },
                 ),
               ),
-              const SizedBox(height: 20),
-
-              // Merchant
+              const SizedBox(height: 14),
               _FieldLabel(text: 'Merchant / Payee', colorScheme: colorScheme),
               const SizedBox(height: 8),
               TextFormField(
@@ -352,32 +329,28 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                   ),
                   filled: true,
                   fillColor:
-                      colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                  colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
                 ),
               ),
-              const SizedBox(height: 20),
-
-              // Date
+              const SizedBox(height: 14),
               _FieldLabel(text: 'Date', colorScheme: colorScheme),
               const SizedBox(height: 8),
               TransactionDateField(
                 selectedDate: _selectedDate,
                 onTap: _selectDate,
               ),
-              const SizedBox(height: 20),
-
-              // Note
+              const SizedBox(height: 14),
               _FieldLabel(text: 'Note', colorScheme: colorScheme),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _noteController,
-                maxLines: 3,
+                maxLines: 2,
                 textInputAction: TextInputAction.done,
                 decoration: InputDecoration(
                   hintText: 'Add extra details (Optional)',
                   alignLabelWithHint: true,
                   prefixIcon: const Padding(
-                    padding: EdgeInsets.only(bottom: 40),
+                    padding: EdgeInsets.only(bottom: 24),
                     child: Icon(Icons.notes_outlined),
                   ),
                   border: OutlineInputBorder(
@@ -385,20 +358,19 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                   ),
                   filled: true,
                   fillColor:
-                      colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                  colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
                 ),
               ),
-              const SizedBox(height: 28),
-
+              const SizedBox(height: 20),
               SizedBox(
                 height: 54,
                 child: FilledButton(
                   onPressed: _isSaving
                       ? null
                       : () {
-                          FocusManager.instance.primaryFocus?.unfocus();
-                          _save();
-                        },
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    _save();
+                  },
                   style: FilledButton.styleFrom(
                     backgroundColor: accentColor,
                     shape: RoundedRectangleBorder(
@@ -407,20 +379,20 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                   ),
                   child: _isSaving
                       ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
                       : const Text(
-                          'Save changes',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                    'Save changes',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -445,9 +417,9 @@ class _FieldLabel extends StatelessWidget {
     return Text(
       text,
       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w600,
-            color: colorScheme.onSurfaceVariant,
-          ),
+        fontWeight: FontWeight.w600,
+        color: colorScheme.onSurfaceVariant,
+      ),
     );
   }
 }
