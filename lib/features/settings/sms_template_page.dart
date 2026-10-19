@@ -1,9 +1,8 @@
- import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/currency/currency.dart';
 import '../../core/database/app_database.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_app_bar.dart';
 import '../../providers/currency_provider.dart';
 import '../../providers/dao_providers.dart';
@@ -77,10 +76,8 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (_) => _TemplateEditorSheet(
-        sources: _sources,
-        existing: existing,
-      ),
+      builder: (_) =>
+          _TemplateEditorSheet(sources: _sources, existing: existing),
     );
 
     if (updated == null || !mounted) return;
@@ -168,7 +165,7 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    final surface = isDark ? scheme.surface : AppColors.neutral;
+    final surface = scheme.surface;
     final cardColor = scheme.surfaceContainerHigh;
 
     return Scaffold(
@@ -179,7 +176,7 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
           : FloatingActionButton.extended(
               onPressed: () => _openEditor(),
               backgroundColor: scheme.primary,
-              foregroundColor: Colors.white,
+              foregroundColor: scheme.onPrimary,
               icon: const Icon(Icons.add_rounded),
               label: const Text(
                 'Add template',
@@ -205,8 +202,7 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.error_outline_rounded,
-                  size: 44, color: scheme.error),
+              Icon(Icons.error_outline_rounded, size: 44, color: scheme.error),
               const SizedBox(height: 12),
               Text(
                 'Could not load templates',
@@ -220,10 +216,7 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
               Text(
                 _error!,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: scheme.onSurfaceVariant,
-                ),
+                style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 16),
               FilledButton.icon(
@@ -304,10 +297,10 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
           const SizedBox(height: 8),
           Text(
             'Some banks send messages the built-in parser does not understand. '
-                'Paste one real example message and Artha figures out where the '
-                'amount, date and remarks are, and whether it is an expense or '
-                'an income. New messages in the same format are imported '
-                'straight into the account you choose here.',
+            'Paste one real example message and Artha figures out where the '
+            'amount, date and remarks are, and whether it is an expense or '
+            'an income. New messages in the same format are imported '
+            'straight into the account you choose here.',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
               height: 1.45,
@@ -319,10 +312,10 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
   }
 
   Widget _buildNoAccountsCard(
-      BuildContext context,
-      Color cardColor,
-      bool isDark,
-      ) {
+    BuildContext context,
+    Color cardColor,
+    bool isDark,
+  ) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
@@ -337,8 +330,7 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
         children: [
           Row(
             children: [
-              Icon(Icons.info_outline_rounded,
-                  size: 20, color: scheme.error),
+              Icon(Icons.info_outline_rounded, size: 20, color: scheme.error),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -353,7 +345,7 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
           const SizedBox(height: 8),
           Text(
             'A template imports messages into an account. Create an account '
-                'on the Accounts page first, then come back.',
+            'on the Accounts page first, then come back.',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
               height: 1.45,
@@ -365,10 +357,10 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
   }
 
   Widget _buildEmptyTemplatesCard(
-      BuildContext context,
-      Color cardColor,
-      bool isDark,
-      ) {
+    BuildContext context,
+    Color cardColor,
+    bool isDark,
+  ) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
@@ -387,11 +379,7 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
               color: scheme.primary.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
-            child: Icon(
-              Icons.rule_outlined,
-              color: scheme.primary,
-              size: 24,
-            ),
+            child: Icon(Icons.rule_outlined, color: scheme.primary, size: 24),
           ),
           const SizedBox(height: 14),
           Text(
@@ -403,7 +391,7 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
           const SizedBox(height: 6),
           Text(
             'Add an example message from a bank the automatic parser '
-                'does not recognize.',
+            'does not recognize.',
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
@@ -416,11 +404,11 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
   }
 
   Widget _buildTemplateCard(
-      BuildContext context, {
-      required SmsCustomTemplate template,
-      required Color cardColor,
-      required bool isDark,
-      }) {
+    BuildContext context, {
+    required SmsCustomTemplate template,
+    required Color cardColor,
+    required bool isDark,
+  }) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final currency = ref.watch(selectedCurrencyProvider);
@@ -445,12 +433,12 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
             boxShadow: isDark
                 ? null
                 : [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
-                blurRadius: 14,
-                offset: const Offset(0, 4),
-              ),
-            ],
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -514,8 +502,8 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
                         : 'Needs attention',
                     color: analysis.isValid
                         ? (analysis.type == 'income'
-                        ? scheme.tertiary
-                        : scheme.error)
+                              ? scheme.tertiary
+                              : scheme.error)
                         : scheme.error,
                   ),
                   if (analysis.isValid && analysis.amountMinor != null)
@@ -527,9 +515,7 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
                   _DetectedChip(
                     icon: Icons.account_balance_wallet_outlined,
                     label: accountName ?? 'Account was deleted',
-                    color: accountName != null
-                        ? scheme.primary
-                        : scheme.error,
+                    color: accountName != null ? scheme.primary : scheme.error,
                   ),
                 ],
               ),
@@ -541,9 +527,7 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
   }
 
   Color _sheetColor(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return isDark ? scheme.surfaceContainerHigh : Colors.white;
+    return Theme.of(context).colorScheme.surfaceContainerLow;
   }
 
   void _snack(BuildContext context, String message, {bool isError = false}) {
@@ -556,13 +540,16 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
           content: Text(
             message,
             style: TextStyle(
-              color: isError ? scheme.onErrorContainer : scheme.onPrimaryContainer,
+              color: isError
+                  ? scheme.onErrorContainer
+                  : scheme.onPrimaryContainer,
               fontWeight: FontWeight.w500,
             ),
           ),
           behavior: SnackBarBehavior.floating,
-          backgroundColor:
-              isError ? scheme.errorContainer : scheme.primaryContainer,
+          backgroundColor: isError
+              ? scheme.errorContainer
+              : scheme.primaryContainer,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
@@ -614,10 +601,7 @@ class _TemplateEditorSheet extends ConsumerStatefulWidget {
   final List<FinancialSource> sources;
   final SmsCustomTemplate? existing;
 
-  const _TemplateEditorSheet({
-    required this.sources,
-    required this.existing,
-  });
+  const _TemplateEditorSheet({required this.sources, required this.existing});
 
   @override
   ConsumerState<_TemplateEditorSheet> createState() =>
@@ -634,7 +618,8 @@ class _TemplateEditorSheetState extends ConsumerState<_TemplateEditorSheet> {
     _exampleController = TextEditingController(
       text: widget.existing?.exampleSms ?? '',
     );
-    _selectedSourceId = widget.existing?.financialSourceId ??
+    _selectedSourceId =
+        widget.existing?.financialSourceId ??
         (widget.sources.length == 1 ? widget.sources.first.id : null);
   }
 
@@ -653,7 +638,8 @@ class _TemplateEditorSheetState extends ConsumerState<_TemplateEditorSheet> {
 
     Navigator.of(context).pop(
       SmsCustomTemplate(
-        id: widget.existing?.id ??
+        id:
+            widget.existing?.id ??
             'tpl_${DateTime.now().microsecondsSinceEpoch}',
         exampleSms: example,
         financialSourceId: _selectedSourceId!,
@@ -707,10 +693,7 @@ class _TemplateEditorSheetState extends ConsumerState<_TemplateEditorSheet> {
               const SizedBox(height: 4),
               Text(
                 'Paste one real message from your bank',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: scheme.onSurfaceVariant,
-                ),
+                style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 20),
               TextField(
@@ -719,7 +702,8 @@ class _TemplateEditorSheetState extends ConsumerState<_TemplateEditorSheet> {
                 minLines: 3,
                 maxLines: 6,
                 decoration: InputDecoration(
-                  hintText: 'e.g. Rs. 1500.00 debited from A/C 1234 on '
+                  hintText:
+                      'e.g. Rs. 1500.00 debited from A/C 1234 on '
                       '14/10/2026 10:30:22. Remarks: KFC Payment',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -759,8 +743,7 @@ class _TemplateEditorSheetState extends ConsumerState<_TemplateEditorSheet> {
                       child: Text('${source.name} · ${source.type}'),
                     ),
                 ],
-                onChanged: (value) =>
-                    setState(() => _selectedSourceId = value),
+                onChanged: (value) => setState(() => _selectedSourceId = value),
               ),
               const SizedBox(height: 24),
               SizedBox(
@@ -775,11 +758,13 @@ class _TemplateEditorSheetState extends ConsumerState<_TemplateEditorSheet> {
                     ),
                   ),
                   child: Text(
-                    widget.existing == null ? 'Save template' : 'Update template',
+                    widget.existing == null
+                        ? 'Save template'
+                        : 'Update template',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
-                      color: canSave ? Colors.white : null,
+                      color: canSave ? scheme.onPrimary : null,
                     ),
                   ),
                 ),
@@ -793,11 +778,11 @@ class _TemplateEditorSheetState extends ConsumerState<_TemplateEditorSheet> {
   }
 
   Widget _buildAnalysisPanel(
-      ThemeData theme,
-      ColorScheme scheme,
-      Currency currency,
-      SmsTemplateAnalysis analysis,
-      ) {
+    ThemeData theme,
+    ColorScheme scheme,
+    Currency currency,
+    SmsTemplateAnalysis analysis,
+  ) {
     if (_exampleController.text.trim().isEmpty) {
       return const SizedBox.shrink();
     }
@@ -840,8 +825,11 @@ class _TemplateEditorSheetState extends ConsumerState<_TemplateEditorSheet> {
         children: [
           Row(
             children: [
-              Icon(Icons.check_circle_rounded,
-                  size: 18, color: scheme.tertiary),
+              Icon(
+                Icons.check_circle_rounded,
+                size: 18,
+                color: scheme.tertiary,
+              ),
               const SizedBox(width: 8),
               Text(
                 'Detected from your example',
@@ -907,10 +895,7 @@ class _AnalysisRow extends StatelessWidget {
         children: [
           SizedBox(
             width: 92,
-            child: Text(
-              label,
-              style: TextStyle(fontSize: 12.5, color: muted),
-            ),
+            child: Text(label, style: TextStyle(fontSize: 12.5, color: muted)),
           ),
           Expanded(
             child: Text(

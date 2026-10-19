@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_app_bar.dart';
 
 class AppLockPage extends StatefulWidget {
@@ -88,11 +87,7 @@ class _AppLockPageState extends State<AppLockPage> {
       }
     } catch (error) {
       if (!mounted) return;
-      _snack(
-        context,
-        _messageForError(error),
-        isError: true,
-      );
+      _snack(context, _messageForError(error), isError: true);
       setState(() => _saving = false);
       return;
     }
@@ -151,8 +146,8 @@ class _AppLockPageState extends State<AppLockPage> {
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    final surface = isDark ? scheme.surface : AppColors.neutral;
-    final card = isDark ? scheme.surfaceContainerHigh : Colors.white;
+    final surface = scheme.surface;
+    final card = scheme.surfaceContainerLow;
     final ink = scheme.onSurface;
     final muted = scheme.onSurfaceVariant;
     final primary = scheme.primary;
@@ -194,21 +189,13 @@ class _AppLockPageState extends State<AppLockPage> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    Icons.info_outline_rounded,
-                    size: 16,
-                    color: muted,
-                  ),
+                  Icon(Icons.info_outline_rounded, size: 16, color: muted),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       'Uses supported device authentication, such as your '
-                          'fingerprint, face authentication, or device credentials.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        height: 1.5,
-                        color: muted,
-                      ),
+                      'fingerprint, face authentication, or device credentials.',
+                      style: TextStyle(fontSize: 12, height: 1.5, color: muted),
                     ),
                   ),
                 ],
@@ -253,8 +240,9 @@ class _AppLockPageState extends State<AppLockPage> {
             ],
           ),
           behavior: SnackBarBehavior.floating,
-          backgroundColor:
-          isError ? scheme.errorContainer : scheme.primaryContainer,
+          backgroundColor: isError
+              ? scheme.errorContainer
+              : scheme.primaryContainer,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
@@ -289,12 +277,12 @@ class _HeroCard extends StatelessWidget {
         boxShadow: isDark
             ? null
             : [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       child: Column(
         children: [
@@ -305,11 +293,7 @@ class _HeroCard extends StatelessWidget {
               color: primary.withValues(alpha: isDark ? 0.18 : 0.10),
               borderRadius: BorderRadius.circular(22),
             ),
-            child: Icon(
-              Icons.fingerprint_rounded,
-              size: 38,
-              color: primary,
-            ),
+            child: Icon(Icons.fingerprint_rounded, size: 38, color: primary),
           ),
           const SizedBox(height: 20),
           Text(
@@ -325,12 +309,8 @@ class _HeroCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             'Require device authentication to open Artha after the '
-                'app has been moved to the background.',
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.5,
-              color: muted,
-            ),
+            'app has been moved to the background.',
+            style: TextStyle(fontSize: 13, height: 1.5, color: muted),
             textAlign: TextAlign.center,
           ),
         ],
@@ -379,12 +359,12 @@ class _ToggleCard extends StatelessWidget {
             boxShadow: isDark
                 ? null
                 : [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
-                blurRadius: 14,
-                offset: const Offset(0, 4),
-              ),
-            ],
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
           ),
           child: Row(
             children: [
@@ -397,8 +377,8 @@ class _ToggleCard extends StatelessWidget {
                   color: enabled
                       ? primary.withValues(alpha: isDark ? 0.20 : 0.10)
                       : (isDark
-                      ? Colors.white.withValues(alpha: 0.05)
-                      : const Color(0xFFF1F5F9)),
+                            ? Colors.white.withValues(alpha: 0.05)
+                            : const Color(0xFFF1F5F9)),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
@@ -463,8 +443,9 @@ class _CustomSwitch extends StatelessWidget {
     final onTrackStart = primary;
     final onTrackEnd = Color.lerp(primary, Colors.black, 0.15)!;
 
-    final trackColor =
-    value ? null : (disabled ? offTrack.withValues(alpha: 0.6) : offTrack);
+    final trackColor = value
+        ? null
+        : (disabled ? offTrack.withValues(alpha: 0.6) : offTrack);
 
     return GestureDetector(
       onTap: disabled ? null : () => onChanged(!value),
@@ -479,18 +460,18 @@ class _CustomSwitch extends StatelessWidget {
           color: trackColor,
           gradient: value
               ? LinearGradient(
-            colors: [onTrackStart, onTrackEnd],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          )
+                  colors: [onTrackStart, onTrackEnd],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                )
               : null,
           borderRadius: BorderRadius.circular(height / 2),
           border: Border.all(
             color: value
                 ? Colors.white.withValues(alpha: 0.08)
                 : (isDark
-                ? Colors.white.withValues(alpha: 0.06)
-                : Colors.black.withValues(alpha: 0.04)),
+                      ? Colors.white.withValues(alpha: 0.06)
+                      : Colors.black.withValues(alpha: 0.04)),
             width: 1,
           ),
         ),
@@ -519,8 +500,8 @@ class _CustomSwitch extends StatelessWidget {
               color: value
                   ? primary
                   : (isDark
-                  ? Colors.white.withValues(alpha: 0.4)
-                  : Colors.black.withValues(alpha: 0.3)),
+                        ? Colors.white.withValues(alpha: 0.4)
+                        : Colors.black.withValues(alpha: 0.3)),
             ),
           ),
         ),

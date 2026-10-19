@@ -14,19 +14,23 @@ class ThemePage extends ConsumerWidget {
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    final surface = isDark ? scheme.surface : AppColors.neutral;
-    final card = isDark ? scheme.surfaceContainerHigh : Colors.white;
+    final surface = scheme.surface;
+    final card = scheme.surfaceContainerLow;
     final ink = scheme.onSurface;
     final muted = scheme.onSurfaceVariant;
     final primary = scheme.primary;
 
-    final selectedTheme = ref.watch(themeModeProvider).when(
+    final selectedTheme = ref
+        .watch(themeModeProvider)
+        .when(
           data: (mode) => mode,
           loading: () => ThemeMode.system,
           error: (_, _) => ThemeMode.system,
         );
 
-    final selectedPalette = ref.watch(backgroundPaletteProvider).when(
+    final selectedPalette = ref
+        .watch(backgroundPaletteProvider)
+        .when(
           data: (p) => p,
           loading: () => BackgroundPalette.system,
           error: (_, _) => BackgroundPalette.system,
@@ -35,6 +39,11 @@ class ThemePage extends ConsumerWidget {
     final accentColor =
         ref.watch(accentColorProvider).value ?? AppColors.primary;
     final isPreset = AppColors.accentPresets.contains(accentColor);
+
+    final materialYouEnabled =
+        ref.watch(materialYouEnabledProvider).value ?? false;
+    final materialYouColors = ref.watch(materialYouColorsProvider);
+    final materialYouSupported = materialYouColors.value != null;
 
     Future<void> selectThemeMode(ThemeMode mode) async {
       if (mode == selectedTheme) return;
@@ -50,6 +59,12 @@ class ThemePage extends ConsumerWidget {
 
     Future<void> selectAccent(Color color) =>
         ref.read(accentColorProvider.notifier).setAccentColor(color);
+
+    Future<void> setMaterialYou(bool enabled) async {
+      if (enabled && !materialYouSupported) return;
+
+      await ref.read(materialYouEnabledProvider.notifier).setEnabled(enabled);
+    }
 
     Future<void> openCustomPicker() async {
       final picked = await showDialog<Color>(
@@ -70,13 +85,57 @@ class ThemePage extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
-            _SectionLabel(
-              title: 'Appearance',
-              color: primary,
-            ),
+            _SectionLabel(title: 'Material You', color: primary),
             _Card(
               card: card,
-              isDark: isDark,
+              child: Column(
+                children: [
+                  _ThemeOptionTile(
+                    icon: Icons.wallpaper_rounded,
+                    title: 'Wallpaper colours',
+                    subtitle: materialYouEnabled
+                        ? 'On · colours are taken from your wallpaper'
+                        : materialYouSupported
+                        ? 'Match Artha to your wallpaper'
+                        : 'Not available on this device',
+                    selected: materialYouEnabled,
+                    ink: ink,
+                    muted: muted,
+                    primary: primary,
+                    isDark: isDark,
+                    trailing: Switch.adaptive(
+                      value: materialYouEnabled,
+                      onChanged: materialYouSupported || materialYouEnabled
+                          ? setMaterialYou
+                          : null,
+                    ),
+                    onTap: materialYouSupported || materialYouEnabled
+                        ? () => setMaterialYou(!materialYouEnabled)
+                        : null,
+                  ),
+                  if (materialYouEnabled) ...[
+                    const _TileDivider(),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+                      child: Text(
+                        'Wallpaper colours replace the accent colour and the '
+                        'dark background palette while Material You is on.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.4,
+                          color: muted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 24),
+            _SectionLabel(title: 'Appearance', color: primary),
+            _Card(
+              card: card,
               child: Column(
                 children: [
                   _ThemeOptionTile(
@@ -91,7 +150,7 @@ class ThemePage extends ConsumerWidget {
                     isDark: isDark,
                     onTap: () => selectThemeMode(ThemeMode.system),
                   ),
-                  const _TileDivider(color: Color(0xFFE2E8F0)),
+                  const _TileDivider(),
                   _ThemeOptionTile(
                     icon: Icons.light_mode_outlined,
                     title: 'Light',
@@ -103,7 +162,7 @@ class ThemePage extends ConsumerWidget {
                     isDark: isDark,
                     onTap: () => selectThemeMode(ThemeMode.light),
                   ),
-                  const _TileDivider(color: Color(0xFFE2E8F0)),
+                  const _TileDivider(),
                   _ThemeOptionTile(
                     icon: Icons.dark_mode_outlined,
                     title: 'Dark',
@@ -121,139 +180,151 @@ class ThemePage extends ConsumerWidget {
 
             const SizedBox(height: 24),
             _SectionLabel(title: 'Background palette', color: primary),
-            _Card(
-              card: card,
-              isDark: isDark,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Pick the dark surface background used by cards, dialogs '
-                      'and the scaffold. Palettes are only applied in dark mode; '
-                      'light mode keeps the default light background.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        height: 1.4,
-                        color: muted,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Wrap(
-                      spacing: 14,
-                      runSpacing: 14,
+            IgnorePointer(
+              ignoring: materialYouEnabled,
+              child: Opacity(
+                opacity: materialYouEnabled ? 0.5 : 1,
+                child: _Card(
+                  card: card,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        for (final palette in BackgroundPalette.values)
-                          _PaletteSwatch(
-                            key: ValueKey('palette-${palette.name}'),
-                            palette: palette,
-                            selected: selectedPalette == palette,
-                            isDark: isDark,
-                            onTap: () => selectPalette(palette),
+                        Text(
+                          'Pick the dark surface background used by cards, '
+                          'dialogs and the scaffold. Palettes are only applied '
+                          'in dark mode; light mode keeps the default light '
+                          'background.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.4,
+                            color: muted,
                           ),
+                        ),
+                        const SizedBox(height: 16),
+                        Wrap(
+                          spacing: 14,
+                          runSpacing: 14,
+                          children: [
+                            for (final palette in BackgroundPalette.values)
+                              _PaletteSwatch(
+                                key: ValueKey('palette-${palette.name}'),
+                                palette: palette,
+                                selected: selectedPalette == palette,
+                                isDark: isDark,
+                                onTap: () => selectPalette(palette),
+                              ),
+                          ],
+                        ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
 
             const SizedBox(height: 24),
             _SectionLabel(title: 'Accent colour', color: primary),
-            _Card(
-              card: card,
-              isDark: isDark,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Pick a colour for buttons, highlights and charts. '
-                      'The whole app updates instantly.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        height: 1.4,
-                        color: muted,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Wrap(
-                      spacing: 14,
-                      runSpacing: 14,
+            IgnorePointer(
+              ignoring: materialYouEnabled,
+              child: Opacity(
+                opacity: materialYouEnabled ? 0.5 : 1,
+                child: _Card(
+                  card: card,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        for (final color in AppColors.accentPresets)
-                          _ColorSwatch(
-                            key: ValueKey('accent-${color.toARGB32()}'),
-                            color: color,
-                            selected: accentColor == color,
-                            onTap: () => selectAccent(color),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    const Divider(height: 1),
-                    const SizedBox(height: 6),
-                    Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: openCustomPicker,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 30,
-                                height: 30,
-                                decoration: BoxDecoration(
-                                  color: accentColor,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: Colors.black
-                                        .withValues(alpha: 0.08),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Custom colour',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
-                                        color: ink,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      isPreset
-                                          ? 'Choose your own colour'
-                                          : 'Using #${_toHex(accentColor)}',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: muted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Icon(
-                                Icons.tune_rounded,
-                                color: primary,
-                                size: 20,
-                              ),
-                            ],
+                        Text(
+                          'Pick a colour for buttons, highlights and charts. '
+                          'The whole app updates instantly.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.4,
+                            color: muted,
                           ),
                         ),
-                      ),
+                        const SizedBox(height: 16),
+                        Wrap(
+                          spacing: 14,
+                          runSpacing: 14,
+                          children: [
+                            for (final color in AppColors.accentPresets)
+                              _ColorSwatch(
+                                key: ValueKey('accent-${color.toARGB32()}'),
+                                color: color,
+                                selected: accentColor == color,
+                                onTap: () => selectAccent(color),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        const Divider(height: 1),
+                        const SizedBox(height: 6),
+                        Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: openCustomPicker,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 30,
+                                    height: 30,
+                                    decoration: BoxDecoration(
+                                      color: accentColor,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.black.withValues(
+                                          alpha: 0.08,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Custom colour',
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w600,
+                                            color: ink,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          isPreset
+                                              ? 'Choose your own colour'
+                                              : 'Using #${_toHex(accentColor)}',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: muted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Icon(
+                                    Icons.tune_rounded,
+                                    color: primary,
+                                    size: 20,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -289,29 +360,15 @@ class _SectionLabel extends StatelessWidget {
 class _Card extends StatelessWidget {
   final Widget child;
   final Color card;
-  final bool isDark;
 
-  const _Card({
-    required this.child,
-    required this.card,
-    required this.isDark,
-  });
+  const _Card({required this.child, required this.card});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
         color: card,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+        borderRadius: AppShapes.extraLargeRadius,
       ),
       clipBehavior: Clip.antiAlias,
       child: child,
@@ -366,12 +423,14 @@ class _ColorSwatch extends StatelessWidget {
               decoration: BoxDecoration(
                 color: color,
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.black.withValues(alpha: 0.08),
-                ),
+                border: Border.all(color: Colors.black.withValues(alpha: 0.08)),
               ),
               child: selected
-                  ? Icon(Icons.check_rounded, size: size * 0.5, color: checkColor)
+                  ? Icon(
+                      Icons.check_rounded,
+                      size: size * 0.5,
+                      color: checkColor,
+                    )
                   : null,
             ),
           ),
@@ -500,7 +559,8 @@ class _ThemeOptionTile extends StatelessWidget {
   final Color muted;
   final Color primary;
   final bool isDark;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final Widget? trailing;
 
   const _ThemeOptionTile({
     required this.icon,
@@ -512,7 +572,8 @@ class _ThemeOptionTile extends StatelessWidget {
     required this.muted,
     required this.primary,
     required this.isDark,
-    required this.onTap,
+    this.onTap,
+    this.trailing,
   });
 
   @override
@@ -524,26 +585,17 @@ class _ThemeOptionTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 18,
-            vertical: 14,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           child: Row(
             children: [
               Container(
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: primary.withValues(
-                    alpha: isDark ? 0.20 : 0.10,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
+                  color: primary.withValues(alpha: isDark ? 0.20 : 0.10),
+                  borderRadius: AppShapes.smallRadius,
                 ),
-                child: Icon(
-                  icon,
-                  color: primary,
-                  size: 21,
-                ),
+                child: Icon(icon, color: primary, size: 21),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -561,10 +613,7 @@ class _ThemeOptionTile extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       subtitle,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: muted,
-                      ),
+                      style: TextStyle(fontSize: 12, color: muted),
                     ),
                     if (subtitle2 != null) ...[
                       const SizedBox(height: 1),
@@ -582,11 +631,12 @@ class _ThemeOptionTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              _SelectionIndicator(
-                selected: selected,
-                primary: primary,
-                muted: muted,
-              ),
+              trailing ??
+                  _SelectionIndicator(
+                    selected: selected,
+                    primary: primary,
+                    muted: muted,
+                  ),
             ],
           ),
         ),
@@ -596,17 +646,11 @@ class _ThemeOptionTile extends StatelessWidget {
 }
 
 class _TileDivider extends StatelessWidget {
-  final Color color;
-
-  const _TileDivider({required this.color});
+  const _TileDivider();
 
   @override
   Widget build(BuildContext context) {
-    return const Divider(
-      height: 1,
-      thickness: 1,
-      indent: 74,
-    );
+    return const Divider(height: 1, thickness: 1, indent: 74);
   }
 }
 
@@ -637,10 +681,10 @@ class _SelectionIndicator extends StatelessWidget {
         ),
       ),
       child: selected
-          ? const Icon(
+          ? Icon(
               Icons.check_rounded,
               size: 14,
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.onPrimary,
             )
           : null,
     );
@@ -715,9 +759,7 @@ class _CustomColorDialogState extends State<_CustomColorDialog> {
                 decoration: BoxDecoration(
                   color: _color,
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: scheme.outlineVariant,
-                  ),
+                  border: Border.all(color: scheme.outlineVariant),
                 ),
                 alignment: Alignment.center,
                 child: Text(
@@ -804,10 +846,7 @@ class _Slider extends StatelessWidget {
       children: [
         SizedBox(
           width: 82,
-          child: Text(
-            label,
-            style: const TextStyle(fontSize: 12),
-          ),
+          child: Text(label, style: const TextStyle(fontSize: 12)),
         ),
         Expanded(
           child: Slider(

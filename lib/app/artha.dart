@@ -46,8 +46,7 @@ class _ArthaAppState extends ConsumerState<ArthaApp>
     SmsSyncService.onTransactionImported = () {
       if (!mounted) return;
 
-      ref.read(transactionControllerProvider)
-          .refreshTransactionProviders();
+      ref.read(transactionControllerProvider).refreshTransactionProviders();
     };
 
     _ingestWalletNotifications(refreshWhenIdle: true);
@@ -95,7 +94,9 @@ class _ArthaAppState extends ConsumerState<ArthaApp>
   /// launch/resume where a background SMS import may have landed. The
   /// foreground poll passes `false` so an empty 15-second tick does not
   /// rebuild every transaction provider.
-  Future<void> _ingestWalletNotifications({bool refreshWhenIdle = false}) async {
+  Future<void> _ingestWalletNotifications({
+    bool refreshWhenIdle = false,
+  }) async {
     var imported = 0;
 
     try {
@@ -148,8 +149,12 @@ class _ArthaAppState extends ConsumerState<ArthaApp>
         ref.watch(accentColorProvider).value ?? AppColors.primary;
     final backgroundPalette =
         ref.watch(backgroundPaletteProvider).value ?? BackgroundPalette.system;
-    final font =
-        ref.watch(fontProvider).value ?? AppFont.systemDefault;
+    final font = ref.watch(fontProvider).value ?? AppFont.systemDefault;
+    final materialYouEnabled =
+        ref.watch(materialYouEnabledProvider).value ?? false;
+    final materialYou = materialYouEnabled
+        ? ref.watch(materialYouColorsProvider).value
+        : null;
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -157,11 +162,13 @@ class _ArthaAppState extends ConsumerState<ArthaApp>
       theme: AppTheme.lightTheme(
         seed: accentColor,
         font: font,
+        dynamicScheme: materialYou?.light,
       ),
       darkTheme: AppTheme.darkTheme(
         seed: accentColor,
         backgroundPalette: backgroundPalette,
         font: font,
+        dynamicScheme: materialYou?.dark,
       ),
       themeMode: themeMode.when(
         data: (mode) => mode,
@@ -171,9 +178,7 @@ class _ArthaAppState extends ConsumerState<ArthaApp>
       // When App Lock is enabled, AppLockGate prompts for authentication
       // immediately without showing the splash screen. When App Lock is
       // disabled, it renders SplashGate on launch.
-      home: const AppLockGate(
-        child: HomeShell(),
-      ),
+      home: const AppLockGate(child: HomeShell()),
     );
   }
 }

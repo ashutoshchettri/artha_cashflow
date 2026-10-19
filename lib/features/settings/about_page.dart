@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_app_bar.dart';
 
 class AboutPage extends StatefulWidget {
@@ -69,8 +68,8 @@ class _AboutPageState extends State<AboutPage> {
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    final background = isDark ? scheme.surface : AppColors.neutral;
-    final cardColor = isDark ? scheme.surfaceContainerLow : Colors.white;
+    final background = scheme.surface;
+    final cardColor = scheme.surfaceContainerLow;
     final muted = scheme.onSurfaceVariant;
 
     return Scaffold(
@@ -107,9 +106,7 @@ class _AboutPageState extends State<AboutPage> {
                   const SizedBox(height: 6),
                   Text(
                     'Your money. Your clarity.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: muted,
-                    ),
+                    style: theme.textTheme.bodyMedium?.copyWith(color: muted),
                   ),
                   const SizedBox(height: 16),
                   Container(
@@ -147,12 +144,12 @@ class _AboutPageState extends State<AboutPage> {
                 boxShadow: isDark
                     ? null
                     : [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
-                    blurRadius: 14,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.03),
+                          blurRadius: 14,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -168,9 +165,9 @@ class _AboutPageState extends State<AboutPage> {
                   const SizedBox(height: 10),
                   Text(
                     'Artha helps you understand where your money goes '
-                        'by bringing your income and expenses together. '
-                        'Track transactions, organise spending, and see '
-                        'your financial picture more clearly.',
+                    'by bringing your income and expenses together. '
+                    'Track transactions, organise spending, and see '
+                    'your financial picture more clearly.',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       height: 1.65,
                       color: muted,
@@ -193,12 +190,12 @@ class _AboutPageState extends State<AboutPage> {
                 boxShadow: isDark
                     ? null
                     : [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
-                    blurRadius: 14,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.03),
+                          blurRadius: 14,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -231,7 +228,7 @@ class _AboutPageState extends State<AboutPage> {
                         const SizedBox(height: 6),
                         Text(
                           'Artha is designed to work offline, with your '
-                              'financial records stored locally on your device.',
+                          'financial records stored locally on your device.',
                           style: theme.textTheme.bodySmall?.copyWith(
                             height: 1.6,
                             color: muted,
@@ -257,12 +254,12 @@ class _AboutPageState extends State<AboutPage> {
                 boxShadow: isDark
                     ? null
                     : [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
-                    blurRadius: 14,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.03),
+                          blurRadius: 14,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
               ),
               child: Column(
                 children: [
@@ -350,21 +347,14 @@ class _DeveloperLink extends StatelessWidget {
 
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: Icon(
-        icon,
-        color: scheme.primary,
-        size: 22,
-      ),
+      leading: Icon(icon, color: scheme.primary, size: 22),
       title: Text(
         label,
         style: theme.textTheme.bodyMedium?.copyWith(
           fontWeight: FontWeight.w600,
         ),
       ),
-      subtitle: Text(
-        subtitle,
-        style: theme.textTheme.bodySmall,
-      ),
+      subtitle: Text(subtitle, style: theme.textTheme.bodySmall),
       trailing: Icon(
         Icons.open_in_new_rounded,
         size: 18,
@@ -379,10 +369,7 @@ class _SectionLabel extends StatelessWidget {
   final String text;
   final Color color;
 
-  const _SectionLabel({
-    required this.text,
-    required this.color,
-  });
+  const _SectionLabel({required this.text, required this.color});
 
   @override
   Widget build(BuildContext context) {

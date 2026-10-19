@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
+import '../../core/theme/app_theme.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/financial_source_provider.dart';
 import '../../providers/transaction_controller.dart';
@@ -451,12 +452,12 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                           ),
                         ),
                         child: _isSaving
-                            ? const SizedBox(
+                            ? SizedBox(
                           width: 22,
                           height: 22,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: AppTheme.onAccent(accentColor),
                           ),
                         )
                             : const Text(

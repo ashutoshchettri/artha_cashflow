@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
+
 import '../../core/database/services/backup_service.dart';
 import '../../providers/database_provider.dart';
 import '../../app/app_restart.dart';
@@ -17,10 +19,7 @@ class BackupActions {
     '/storage/emulated/0/Documents',
   ];
 
-  static Future<void> exportBackup(
-      BuildContext context,
-      WidgetRef ref,
-      ) async {
+  static Future<void> exportBackup(BuildContext context, WidgetRef ref) async {
     try {
       _showMessage(context, 'Preparing backup...');
 
@@ -54,18 +53,11 @@ class BackupActions {
     } catch (error) {
       if (!context.mounted) return;
 
-      _showMessage(
-        context,
-        'Could not export backup: $error',
-        isError: true,
-      );
+      _showMessage(context, 'Could not export backup: $error', isError: true);
     }
   }
 
-  static Future<void> importBackup(
-      BuildContext context,
-      WidgetRef ref,
-      ) async {
+  static Future<void> importBackup(BuildContext context, WidgetRef ref) async {
     final choice = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -95,11 +87,7 @@ class BackupActions {
     } catch (error) {
       if (!context.mounted) return;
 
-      _showMessage(
-        context,
-        'Could not import backup: $error',
-        isError: true,
-      );
+      _showMessage(context, 'Could not import backup: $error', isError: true);
     }
   }
 
@@ -113,7 +101,7 @@ class BackupActions {
     if (!status.isGranted) {
       throw const FormatException(
         'All files access was not granted. Enable it for Artha in '
-            'Settings, then try again.',
+        'Settings, then try again.',
       );
     }
 
@@ -136,9 +124,7 @@ class BackupActions {
       );
     }
 
-    files.sort(
-          (a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()),
-    );
+    files.sort((a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
 
     if (!context.mounted) return null;
 
@@ -166,10 +152,10 @@ class BackupActions {
   }
 
   static Future<void> _restoreFromJson(
-      BuildContext context,
-      WidgetRef ref,
-      String jsonString,
-      ) async {
+    BuildContext context,
+    WidgetRef ref,
+    String jsonString,
+  ) async {
     final db = ref.read(databaseProvider);
     final service = BackupService(db);
 
@@ -184,7 +170,8 @@ class BackupActions {
     final payments = (data['loanPayments'] as List).length;
     final settings = (data['appSettings'] as List).length;
 
-    final totalRecords = categories +
+    final totalRecords =
+        categories +
         transactions +
         sources +
         budgets +
@@ -234,9 +221,7 @@ class BackupActions {
             'Backup restored',
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
-          content: Text(
-            '$totalRecords records were restored successfully.',
-          ),
+          content: Text('$totalRecords records were restored successfully.'),
           actions: [
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
@@ -253,10 +238,10 @@ class BackupActions {
   }
 
   static void _showMessage(
-      BuildContext context,
-      String message, {
-        bool isError = false,
-      }) {
+    BuildContext context,
+    String message, {
+    bool isError = false,
+  }) {
     final scheme = Theme.of(context).colorScheme;
 
     ScaffoldMessenger.of(context)
@@ -289,8 +274,9 @@ class BackupActions {
             ],
           ),
           behavior: SnackBarBehavior.floating,
-          backgroundColor:
-          isError ? scheme.errorContainer : scheme.primaryContainer,
+          backgroundColor: isError
+              ? scheme.errorContainer
+              : scheme.primaryContainer,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
@@ -326,10 +312,7 @@ class _ImportSourceSheet extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               'Choose where your backup file is located',
-              style: TextStyle(
-                fontSize: 13,
-                color: scheme.onSurfaceVariant,
-              ),
+              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 20),
             _SourceOption(
@@ -380,7 +363,7 @@ class _SourceOption extends StatelessWidget {
         : const Color(0xFFE2E8F0);
 
     return Material(
-      color: isDark ? scheme.surfaceContainerHigh : Colors.white,
+      color: scheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onTap,
@@ -397,8 +380,7 @@ class _SourceOption extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: scheme.primary
-                      .withValues(alpha: isDark ? 0.20 : 0.10),
+                  color: scheme.primary.withValues(alpha: isDark ? 0.20 : 0.10),
                   borderRadius: BorderRadius.circular(13),
                 ),
                 child: Icon(icon, color: scheme.primary, size: 22),
@@ -467,9 +449,7 @@ class _FilePickerDialog extends StatelessWidget {
 
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxHeight: 520),
         child: Column(
@@ -630,11 +610,7 @@ class _RestoreConfirmDialog extends StatelessWidget {
           color: scheme.error.withValues(alpha: isDark ? 0.20 : 0.12),
           shape: BoxShape.circle,
         ),
-        child: Icon(
-          Icons.warning_amber_rounded,
-          size: 28,
-          color: scheme.error,
-        ),
+        child: Icon(Icons.warning_amber_rounded, size: 28, color: scheme.error),
       ),
       title: const Text(
         'Restore backup?',
@@ -648,7 +624,7 @@ class _RestoreConfirmDialog extends StatelessWidget {
           children: [
             Text(
               'This will replace your current Artha database '
-                  'with the contents of the selected backup.',
+              'with the contents of the selected backup.',
               style: TextStyle(
                 fontSize: 13,
                 height: 1.4,
@@ -659,9 +635,7 @@ class _RestoreConfirmDialog extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: isDark
-                    ? scheme.surfaceContainerHigh
-                    : const Color(0xFFF8FAFC),
+                color: scheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Column(
@@ -814,10 +788,7 @@ class _CountRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: TextStyle(
-                fontSize: 13,
-                color: scheme.onSurfaceVariant,
-              ),
+              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
             ),
           ),
           Text(

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/currency/currency.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_app_bar.dart';
 import 'widgets/loan_details_sheet.dart';
 import '../../core/database/app_database.dart';
@@ -27,7 +26,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
     final parts = (amountMinor.abs() / 100).toStringAsFixed(2).split('.');
     final whole = parts[0].replaceAllMapped(
       RegExp(r'\B(?=(\d{3})+(?!\d))'),
-          (_) => ',',
+      (_) => ',',
     );
     return '${negative ? '-' : ''}${moneySymbol(currency)}$whole.${parts[1]}';
   }
@@ -36,10 +35,9 @@ class _LoansPageState extends ConsumerState<LoansPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
 
-    final surface = isDark ? scheme.surface : AppColors.neutral;
-    final card = isDark ? scheme.surfaceContainerHigh : Colors.white;
+    final surface = scheme.surface;
+    final card = scheme.surfaceContainerLow;
     final ink = scheme.onSurface;
     final muted = scheme.onSurfaceVariant;
     final primary = scheme.primary;
@@ -106,11 +104,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
                 ),
               ),
               const SizedBox(height: 24),
-              _filterRow(
-                card: card,
-                muted: muted,
-                primary: primary,
-              ),
+              _filterRow(card: card, muted: muted, primary: primary),
               const SizedBox(height: 16),
               loansAsync.when(
                 loading: () => Padding(
@@ -125,10 +119,11 @@ class _LoansPageState extends ConsumerState<LoansPage> {
                   muted: muted,
                 ),
                 data: (loans) {
-                  final filtered = loans
-                      .where((l) => filter == 'all' || l.type == filter)
-                      .toList()
-                    ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+                  final filtered =
+                      loans
+                          .where((l) => filter == 'all' || l.type == filter)
+                          .toList()
+                        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
                   if (filtered.isEmpty) {
                     return _emptyState(
@@ -141,17 +136,19 @@ class _LoansPageState extends ConsumerState<LoansPage> {
 
                   return Column(
                     children: filtered
-                        .map((loan) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _loanCard(
-                        loan,
-                        card: card,
-                        ink: ink,
-                        muted: muted,
-                        primary: primary,
-                        secondary: secondary,
-                      ),
-                    ))
+                        .map(
+                          (loan) => Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _loanCard(
+                              loan,
+                              card: card,
+                              ink: ink,
+                              muted: muted,
+                              primary: primary,
+                              secondary: secondary,
+                            ),
+                          ),
+                        )
                         .toList(),
                   );
                 },
@@ -172,10 +169,14 @@ class _LoansPageState extends ConsumerState<LoansPage> {
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: _addLoan,
-          child: const SizedBox(
+          child: SizedBox(
             width: 40,
             height: 40,
-            child: Icon(Icons.add_rounded, color: Colors.white, size: 22),
+            child: Icon(
+              Icons.add_rounded,
+              color: Theme.of(context).colorScheme.onPrimary,
+              size: 22,
+            ),
           ),
         ),
       ),
@@ -193,19 +194,26 @@ class _LoansPageState extends ConsumerState<LoansPage> {
         const SizedBox(width: 8),
         _filterChip('Lent', 'lent', card: card, muted: muted, primary: primary),
         const SizedBox(width: 8),
-        _filterChip('Borrowed', 'borrowed', card: card, muted: muted, primary: primary),
+        _filterChip(
+          'Borrowed',
+          'borrowed',
+          card: card,
+          muted: muted,
+          primary: primary,
+        ),
       ],
     );
   }
 
   Widget _filterChip(
-      String label,
-      String value, {
-        required Color card,
-        required Color muted,
-        required Color primary,
-      }) {
+    String label,
+    String value, {
+    required Color card,
+    required Color muted,
+    required Color primary,
+  }) {
     final selected = filter == value;
+    final onPrimary = Theme.of(context).colorScheme.onPrimary;
     return GestureDetector(
       onTap: () => setState(() => filter = value),
       child: AnimatedContainer(
@@ -221,7 +229,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w500,
-            color: selected ? Colors.white : muted,
+            color: selected ? onPrimary : muted,
           ),
         ),
       ),
@@ -277,10 +285,10 @@ class _LoansPageState extends ConsumerState<LoansPage> {
   }
 
   Widget _errorState(
-      String message, {
-        required Color card,
-        required Color muted,
-      }) {
+    String message, {
+    required Color card,
+    required Color muted,
+  }) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -292,10 +300,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
           const Icon(Icons.error_outline_rounded, color: Colors.redAccent),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              message,
-              style: TextStyle(fontSize: 13, color: muted),
-            ),
+            child: Text(message, style: TextStyle(fontSize: 13, color: muted)),
           ),
         ],
       ),
@@ -303,13 +308,13 @@ class _LoansPageState extends ConsumerState<LoansPage> {
   }
 
   Widget _loanCard(
-      Loan loan, {
-        required Color card,
-        required Color ink,
-        required Color muted,
-        required Color primary,
-        required Color secondary,
-      }) {
+    Loan loan, {
+    required Color card,
+    required Color ink,
+    required Color muted,
+    required Color primary,
+    required Color secondary,
+  }) {
     final isLent = loan.type == 'lent';
     final accent = isLent ? primary : secondary;
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -336,7 +341,8 @@ class _LoansPageState extends ConsumerState<LoansPage> {
           showModalBottomSheet<void>(
             context: context,
             isScrollControlled: true,
-            backgroundColor: isDark ? const Color(0xFF000000) : Colors.white,
+            backgroundColor:
+                Theme.of(context).colorScheme.surfaceContainerLow,
             shape: const RoundedRectangleBorder(
               borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
             ),
@@ -350,12 +356,12 @@ class _LoansPageState extends ConsumerState<LoansPage> {
             boxShadow: isDark
                 ? null
                 : [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
-                blurRadius: 14,
-                offset: const Offset(0, 4),
-              ),
-            ],
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -426,9 +432,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
                             fontSize: 20,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.3,
-                            color: isPaid
-                                ? const Color(0xFF16A34A)
-                                : ink,
+                            color: isPaid ? const Color(0xFF16A34A) : ink,
                           ),
                         ),
                       ],
@@ -461,7 +465,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
                   value: progress,
                   minHeight: 5,
                   backgroundColor:
-                  isDark ? Colors.white10 : const Color(0xFFF1F5F9),
+                      Theme.of(context).colorScheme.surfaceContainerHighest,
                   valueColor: AlwaysStoppedAnimation<Color>(
                     isPaid ? const Color(0xFF16A34A) : accent,
                   ),
@@ -497,11 +501,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
                   loan.note!,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.4,
-                    color: muted,
-                  ),
+                  style: TextStyle(fontSize: 12, height: 1.4, color: muted),
                 ),
               ],
             ],
@@ -512,7 +512,11 @@ class _LoansPageState extends ConsumerState<LoansPage> {
   }
 
   Widget _statusPill(bool isPaid, bool isCancelled, {required bool isDark}) {
-    final label = isPaid ? 'Paid' : isCancelled ? 'Cancelled' : 'Active';
+    final label = isPaid
+        ? 'Paid'
+        : isCancelled
+        ? 'Cancelled'
+        : 'Active';
 
     final Color bg;
     final Color fg;
@@ -536,11 +540,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
       ),
       child: Text(
         label,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          color: fg,
-        ),
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg),
       ),
     );
   }
@@ -557,7 +557,6 @@ class _LoansPageState extends ConsumerState<LoansPage> {
 
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
     final ink = scheme.onSurface;
     final primary = scheme.primary;
     final currency = ref.read(selectedCurrencyProvider);
@@ -565,7 +564,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
     final result = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: isDark ? const Color(0xFF000000) : Colors.white,
+      backgroundColor: scheme.surfaceContainerLow,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -599,7 +598,9 @@ class _LoansPageState extends ConsumerState<LoansPage> {
                     segments: const [
                       ButtonSegment(value: 'lent', label: Text('I lent')),
                       ButtonSegment(
-                          value: 'borrowed', label: Text('I borrowed')),
+                        value: 'borrowed',
+                        label: Text('I borrowed'),
+                      ),
                     ],
                     selected: {type},
                     onSelectionChanged: (value) =>
@@ -619,16 +620,16 @@ class _LoansPageState extends ConsumerState<LoansPage> {
                       labelText: 'Person name',
                       border: OutlineInputBorder(),
                     ),
-                    validator: (value) =>
-                    value == null || value.trim().isEmpty
+                    validator: (value) => value == null || value.trim().isEmpty
                         ? 'Enter a name'
                         : null,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: amount,
-                    keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     decoration: InputDecoration(
                       labelText: 'Amount (${currency.code})',
                       prefixText: moneySymbol(currency),
@@ -685,28 +686,30 @@ class _LoansPageState extends ConsumerState<LoansPage> {
                         if (!formKey.currentState!.validate()) return;
 
                         final now = DateTime.now();
-                        final minor =
-                        (double.parse(amount.text.trim()) * 100).round();
+                        final minor = (double.parse(amount.text.trim()) * 100)
+                            .round();
 
                         try {
-                          await ref.read(loanControllerProvider).addLoan(
-                            LoansCompanion.insert(
-                              personName: name.text.trim(),
-                              type: type,
-                              principalMinor: minor,
-                              currency: Value(currency.code),
-                              startDate: startDate,
-                              dueDate: Value(dueDate),
-                              note: Value(
-                                note.text.trim().isEmpty
-                                    ? null
-                                    : note.text.trim(),
-                              ),
-                              status: const Value('active'),
-                              createdAt: now,
-                              updatedAt: now,
-                            ),
-                          );
+                          await ref
+                              .read(loanControllerProvider)
+                              .addLoan(
+                                LoansCompanion.insert(
+                                  personName: name.text.trim(),
+                                  type: type,
+                                  principalMinor: minor,
+                                  currency: Value(currency.code),
+                                  startDate: startDate,
+                                  dueDate: Value(dueDate),
+                                  note: Value(
+                                    note.text.trim().isEmpty
+                                        ? null
+                                        : note.text.trim(),
+                                  ),
+                                  status: const Value('active'),
+                                  createdAt: now,
+                                  updatedAt: now,
+                                ),
+                              );
 
                           if (sheetContext.mounted) {
                             Navigator.pop(sheetContext, true);
@@ -714,9 +717,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
                         } catch (e) {
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('Could not add loan: $e'),
-                              ),
+                              SnackBar(content: Text('Could not add loan: $e')),
                             );
                           }
                         }
@@ -783,12 +784,12 @@ class _SummaryCard extends StatelessWidget {
         boxShadow: isDark
             ? null
             : [
-          BoxShadow(
-            color: color.withValues(alpha: 0.045),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
+                BoxShadow(
+                  color: color.withValues(alpha: 0.045),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -803,11 +804,7 @@ class _SummaryCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 alignment: Alignment.center,
-                child: Icon(
-                  icon,
-                  size: 19,
-                  color: color,
-                ),
+                child: Icon(icon, size: 19, color: color),
               ),
             ],
           ),
@@ -835,9 +832,7 @@ class _SummaryCard extends StatelessWidget {
               fontWeight: FontWeight.w800,
               letterSpacing: -0.7,
               height: 1.15,
-              fontFeatures: const [
-                FontFeature.tabularFigures(),
-              ],
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],

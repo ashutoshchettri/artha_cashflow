@@ -1,5 +1,6 @@
-
 import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_theme.dart';
 
 enum DateFilterOption {
   today,
@@ -81,21 +82,21 @@ class HomeFilterChip extends StatelessWidget {
 
     return Material(
       color: isSelected
-          ? colorScheme.primary.withValues(alpha: 0.12)
+          ? colorScheme.secondaryContainer
           : colorScheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(12),
+      shape: AppShapes.pill,
       child: InkWell(
         onTap: () => onSelected(option),
-        borderRadius: BorderRadius.circular(12),
+        customBorder: AppShapes.pill,
         child: Container(
           height: 40,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: AppShapes.largeRadius,
             border: Border.all(
               color: isSelected
-                  ? colorScheme.primary
-                  : colorScheme.outline.withValues(alpha: 0.2),
+                  ? Colors.transparent
+                  : colorScheme.outlineVariant.withValues(alpha: 0.6),
             ),
           ),
           child: Row(
@@ -107,7 +108,7 @@ class HomeFilterChip extends StatelessWidget {
                   icon,
                   size: 14,
                   color: isSelected
-                      ? colorScheme.primary
+                      ? colorScheme.onSecondaryContainer
                       : colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: 4),
@@ -119,7 +120,7 @@ class HomeFilterChip extends StatelessWidget {
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
                   color: isSelected
-                      ? colorScheme.primary
+                      ? colorScheme.onSecondaryContainer
                       : colorScheme.onSurfaceVariant,
                 ),
               ),

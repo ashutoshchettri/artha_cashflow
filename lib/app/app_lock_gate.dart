@@ -6,10 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'splash_screen.dart';
 
 class AppLockGate extends StatefulWidget {
-  const AppLockGate({
-    super.key,
-    required this.child,
-  });
+  const AppLockGate({super.key, required this.child});
 
   final Widget child;
 
@@ -58,8 +55,9 @@ class _AppLockGateState extends State<AppLockGate>
   }
 
   Future<bool> _isLockEnabled() async {
-    final prefs = await SharedPreferences.getInstance()
-        .timeout(const Duration(seconds: 5));
+    final prefs = await SharedPreferences.getInstance().timeout(
+      const Duration(seconds: 5),
+    );
     return prefs.getBool(_settingKey) ?? false;
   }
 
@@ -184,7 +182,7 @@ class _AppLockGateState extends State<AppLockGate>
         _errorMessage = authenticated
             ? null
             : 'Authentication was cancelled. '
-            'Authenticate to open Artha.';
+                  'Authenticate to open Artha.';
       });
     } on PlatformException catch (error) {
       if (!mounted) return;
@@ -243,7 +241,6 @@ class _AppLockGateState extends State<AppLockGate>
   Widget _buildContent(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
 
     if (!_isInitialized) {
       return Scaffold(
@@ -254,13 +251,10 @@ class _AppLockGateState extends State<AppLockGate>
     }
 
     if (_isUnlocked) {
-      return KeyedSubtree(
-        key: const ValueKey('app'),
-        child: widget.child,
-      );
+      return KeyedSubtree(key: const ValueKey('app'), child: widget.child);
     }
 
-    final surface = isDark ? scheme.surface : const Color(0xFFF8FAFC);
+    final surface = scheme.surface;
 
     return Scaffold(
       key: const ValueKey('lock'),
@@ -279,9 +273,7 @@ class _AppLockGateState extends State<AppLockGate>
                     animation: _pulseAnimation,
                     builder: (context, child) {
                       return Transform.scale(
-                        scale: _isAuthenticating
-                            ? _pulseAnimation.value
-                            : 1.0,
+                        scale: _isAuthenticating ? _pulseAnimation.value : 1.0,
                         child: child,
                       );
                     },

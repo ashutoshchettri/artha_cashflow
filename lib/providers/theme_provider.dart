@@ -1,3 +1,4 @@
+import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,9 +8,11 @@ import 'dao_providers.dart';
 const _themeSettingKey = 'theme';
 const _accentColorSettingKey = 'accent_color';
 const _backgroundPaletteKey = 'background_palette';
+const _materialYouSettingKey = 'material_you';
 
-final themeModeProvider =
-    AsyncNotifierProvider<ThemeModeNotifier, ThemeMode>(ThemeModeNotifier.new);
+final themeModeProvider = AsyncNotifierProvider<ThemeModeNotifier, ThemeMode>(
+  ThemeModeNotifier.new,
+);
 
 class ThemeModeNotifier extends AsyncNotifier<ThemeMode> {
   @override
@@ -42,10 +45,7 @@ class ThemeModeNotifier extends AsyncNotifier<ThemeMode> {
     try {
       final dao = ref.read(appSettingsDaoProvider);
 
-      await dao.setValue(
-        _themeSettingKey,
-        value,
-      );
+      await dao.setValue(_themeSettingKey, value);
     } catch (e, stackTrace) {
       // Reload the previously stored value if saving fails.
       state = AsyncError(e, stackTrace);
@@ -59,7 +59,8 @@ class ThemeModeNotifier extends AsyncNotifier<ThemeMode> {
 /// System uses the default palette that matches the app's original surfaces.
 final backgroundPaletteProvider =
     AsyncNotifierProvider<BackgroundPaletteNotifier, BackgroundPalette>(
-        BackgroundPaletteNotifier.new);
+      BackgroundPaletteNotifier.new,
+    );
 
 class BackgroundPaletteNotifier extends AsyncNotifier<BackgroundPalette> {
   @override
@@ -77,10 +78,7 @@ class BackgroundPaletteNotifier extends AsyncNotifier<BackgroundPalette> {
     try {
       final dao = ref.read(appSettingsDaoProvider);
 
-      await dao.setValue(
-        _backgroundPaletteKey,
-        palette.name,
-      );
+      await dao.setValue(_backgroundPaletteKey, palette.name);
     } catch (e, stackTrace) {
       state = AsyncError(e, stackTrace);
       rethrow;
@@ -90,8 +88,9 @@ class BackgroundPaletteNotifier extends AsyncNotifier<BackgroundPalette> {
 
 /// The accent colour applied across the app. Changing it rebuilds the whole
 /// theme immediately; the choice is persisted in app settings.
-final accentColorProvider =
-    AsyncNotifierProvider<AccentColorNotifier, Color>(AccentColorNotifier.new);
+final accentColorProvider = AsyncNotifierProvider<AccentColorNotifier, Color>(
+  AccentColorNotifier.new,
+);
 
 class AccentColorNotifier extends AsyncNotifier<Color> {
   @override
@@ -111,15 +110,82 @@ class AccentColorNotifier extends AsyncNotifier<Color> {
     try {
       final dao = ref.read(appSettingsDaoProvider);
 
-      await dao.setValue(
-        _accentColorSettingKey,
-        color.toARGB32().toString(),
-      );
+      await dao.setValue(_accentColorSettingKey, color.toARGB32().toString());
     } catch (e, stackTrace) {
       state = AsyncError(e, stackTrace);
       rethrow;
     }
   }
+}
+
+/// Whether Material You should derive the palette from the device wallpaper
+/// instead of the user's accent colour. Persisted like the other appearance
+/// settings.
+final materialYouEnabledProvider =
+    AsyncNotifierProvider<MaterialYouEnabledNotifier, bool>(
+      MaterialYouEnabledNotifier.new,
+    );
+
+class MaterialYouEnabledNotifier extends AsyncNotifier<bool> {
+  @override
+  Future<bool> build() async {
+    final dao = ref.read(appSettingsDaoProvider);
+    final value = await dao.getValue(_materialYouSettingKey);
+
+    return value == 'true';
+  }
+
+  Future<void> setEnabled(bool enabled) async {
+    // Update the UI immediately.
+    state = AsyncData(enabled);
+
+    try {
+      final dao = ref.read(appSettingsDaoProvider);
+
+      await dao.setValue(_materialYouSettingKey, enabled.toString());
+    } catch (e, stackTrace) {
+      state = AsyncError(e, stackTrace);
+      rethrow;
+    }
+  }
+}
+
+/// The wallpaper-derived light and dark schemes, or `null` when the platform
+/// does not support dynamic colour. Android 12+ supplies a full core palette;
+/// desktop platforms supply a single system accent colour.
+final materialYouColorsProvider = FutureProvider<MaterialYouColors?>((
+  ref,
+) async {
+  try {
+    final palette = await DynamicColorPlugin.getCorePalette();
+
+    if (palette != null) {
+      return MaterialYouColors(
+        light: palette.toColorScheme(),
+        dark: palette.toColorScheme(brightness: Brightness.dark),
+      );
+    }
+
+    final accent = await DynamicColorPlugin.getAccentColor();
+
+    if (accent != null) {
+      return MaterialYouColors(
+        light: AppTheme.lightColorScheme(accent),
+        dark: AppTheme.darkColorScheme(accent),
+      );
+    }
+  } catch (_) {
+    // The platform channel is absent on unsupported platforms and in tests.
+  }
+
+  return null;
+});
+
+class MaterialYouColors {
+  const MaterialYouColors({required this.light, required this.dark});
+
+  final ColorScheme light;
+  final ColorScheme dark;
 }
 
 extension BackgroundPaletteX on BackgroundPalette {

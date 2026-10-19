@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 
 import '../../core/calendar/calendar_system.dart';
 import '../../core/calendar/nepali_date.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_app_bar.dart';
 import '../../providers/calendar_provider.dart';
 
@@ -17,13 +16,15 @@ class CalendarPage extends ConsumerWidget {
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    final surface = isDark ? scheme.surface : AppColors.neutral;
-    final card = isDark ? scheme.surfaceContainerHigh : Colors.white;
+    final surface = scheme.surface;
+    final card = scheme.surfaceContainerLow;
     final ink = scheme.onSurface;
     final muted = scheme.onSurfaceVariant;
     final primary = scheme.primary;
 
-    final selected = ref.watch(calendarSystemProvider).when(
+    final selected = ref
+        .watch(calendarSystemProvider)
+        .when(
           data: (system) => system,
           loading: () => CalendarSystem.english,
           error: (_, _) => CalendarSystem.english,
@@ -111,7 +112,7 @@ class CalendarPage extends ConsumerWidget {
                       selected == CalendarSystem.nepali
                           ? 'Transaction dates are shown in both calendars.'
                           : 'Transaction dates are shown in the Gregorian '
-                              'calendar only.',
+                                'calendar only.',
                       style: TextStyle(fontSize: 12.5, color: muted),
                     ),
                   ],
@@ -152,11 +153,7 @@ class _Card extends StatelessWidget {
   final Color card;
   final bool isDark;
 
-  const _Card({
-    required this.child,
-    required this.card,
-    required this.isDark,
-  });
+  const _Card({required this.child, required this.card, required this.isDark});
 
   @override
   Widget build(BuildContext context) {
@@ -212,26 +209,17 @@ class _CalendarOptionTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 18,
-            vertical: 14,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           child: Row(
             children: [
               Container(
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: primary.withValues(
-                    alpha: isDark ? 0.20 : 0.10,
-                  ),
+                  color: primary.withValues(alpha: isDark ? 0.20 : 0.10),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                  icon,
-                  color: primary,
-                  size: 21,
-                ),
+                child: Icon(icon, color: primary, size: 21),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -249,10 +237,7 @@ class _CalendarOptionTile extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       subtitle,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: muted,
-                      ),
+                      style: TextStyle(fontSize: 12, color: muted),
                     ),
                   ],
                 ),
@@ -298,10 +283,10 @@ class _SelectionIndicator extends StatelessWidget {
         ),
       ),
       child: selected
-          ? const Icon(
+          ? Icon(
               Icons.check_rounded,
               size: 14,
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.onPrimary,
             )
           : null,
     );

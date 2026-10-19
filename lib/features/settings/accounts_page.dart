@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:installed_apps/installed_apps.dart';
 
 import '../../../core/database/app_database.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_app_bar.dart';
 import '../../../core/widgets/installed_app_icon.dart';
 import '../../../providers/dao_providers.dart';
@@ -75,8 +74,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
         _assignments.clear();
 
         for (final provider in providers) {
-          _assignments[provider.id] =
-              provider.financialSourceId ?? _unassigned;
+          _assignments[provider.id] = provider.financialSourceId ?? _unassigned;
         }
 
         _isLoading = false;
@@ -107,9 +105,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
         detectPlatformType: false,
       );
 
-      apps.sort(
-            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-      );
+      apps.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
       if (!mounted) return;
 
@@ -137,22 +133,26 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
       _savingProviderIds.add(providerId);
     });
 
-    final financialSourceId =
-    selectedSourceId == _unassigned ? null : selectedSourceId;
+    final financialSourceId = selectedSourceId == _unassigned
+        ? null
+        : selectedSourceId;
 
     try {
-      await ref.read(smsProviderDaoProvider).assignFinancialSource(
-        providerId: providerId,
-        financialSourceId: financialSourceId,
-      );
+      await ref
+          .read(smsProviderDaoProvider)
+          .assignFinancialSource(
+            providerId: providerId,
+            financialSourceId: financialSourceId,
+          );
 
       // Link transactions that were imported before this sender was mapped so
       // the change shows up immediately instead of after the next sync.
-      final relinked =
-      await ref.read(transactionDaoProvider).linkSmsTransactionsForSender(
-        senderId: senderId,
-        financialSourceId: financialSourceId,
-      );
+      final relinked = await ref
+          .read(transactionDaoProvider)
+          .linkSmsTransactionsForSender(
+            senderId: senderId,
+            financialSourceId: financialSourceId,
+          );
 
       ref.read(transactionControllerProvider).refreshTransactionProviders();
 
@@ -180,8 +180,9 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     final providerId = provider.id as int;
     final selectedSourceId = _assignments[providerId] ?? _unassigned;
 
-    final availableSources =
-    _financialSources.where((s) => s.isActive == true).toList();
+    final availableSources = _financialSources
+        .where((s) => s.isActive == true)
+        .toList();
 
     final selected = await showModalBottomSheet<int>(
       context: context,
@@ -258,24 +259,28 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
       final logoPath = result.logoPath;
       final packageName = _packageFromLogoPath(logoPath);
 
-      final sourceId = await ref.read(financialSourceDaoProvider).insertSource(
-        FinancialSourcesCompanion.insert(
-          name: result.name,
-          type: result.type,
-          logoPath: Value(logoPath),
-          createdAt: now,
-          updatedAt: now,
-        ),
-      );
+      final sourceId = await ref
+          .read(financialSourceDaoProvider)
+          .insertSource(
+            FinancialSourcesCompanion.insert(
+              name: result.name,
+              type: result.type,
+              logoPath: Value(logoPath),
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
 
       // Link wallet notifications that were imported before this app was
       // attached to an account, so they show up immediately instead of staying
       // hidden forever. Mirrors the SMS sender relink below.
       if (packageName != null) {
-        await ref.read(transactionDaoProvider).linkNotificationTransactionsForPackage(
-          packageName: packageName,
-          financialSourceId: sourceId,
-        );
+        await ref
+            .read(transactionDaoProvider)
+            .linkNotificationTransactionsForPackage(
+              packageName: packageName,
+              financialSourceId: sourceId,
+            );
       }
 
       if (!mounted) return;
@@ -315,10 +320,12 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
       // When the account is pointed at a different app, link that app's wallet
       // notifications so they show up immediately, matching the add flow.
       if (newPackage != null && newPackage != previousPackage) {
-        await ref.read(transactionDaoProvider).linkNotificationTransactionsForPackage(
-          packageName: newPackage,
-          financialSourceId: existing.id,
-        );
+        await ref
+            .read(transactionDaoProvider)
+            .linkNotificationTransactionsForPackage(
+              packageName: newPackage,
+              financialSourceId: existing.id,
+            );
       }
 
       if (!mounted) return;
@@ -341,19 +348,15 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        icon: Icon(
-          Icons.delete_outline_rounded,
-          size: 30,
-          color: scheme.error,
-        ),
+        icon: Icon(Icons.delete_outline_rounded, size: 30, color: scheme.error),
         title: const Text(
           'Delete account?',
           style: TextStyle(fontWeight: FontWeight.w700),
         ),
         content: Text(
           '"${account.name}" will be removed. Its transactions are kept but '
-              'will no longer appear in lists, and SMS senders linked to it '
-              'become unassigned.',
+          'will no longer appear in lists, and SMS senders linked to it '
+          'become unassigned.',
         ),
         actions: [
           TextButton(
@@ -396,8 +399,11 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
       if (_isLoadingApps) {
         _snack(context, 'Installed apps are still loading.');
       } else {
-        _snack(context, 'Could not load installed apps. Try refreshing.',
-            isError: true);
+        _snack(
+          context,
+          'Could not load installed apps. Try refreshing.',
+          isError: true,
+        );
       }
       return null;
     }
@@ -410,9 +416,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (_) => _AppPickerSheet(
-        installedApps: _installedApps,
-      ),
+      builder: (_) => _AppPickerSheet(installedApps: _installedApps),
     );
 
     return selected;
@@ -468,8 +472,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surface = isDark ? scheme.surface : AppColors.neutral;
+    final surface = scheme.surface;
 
     return Scaffold(
       backgroundColor: surface,
@@ -486,7 +489,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showAccountSheet(),
         backgroundColor: scheme.primary,
-        foregroundColor: Colors.white,
+        foregroundColor: scheme.onPrimary,
         icon: const Icon(Icons.add_rounded),
         label: const Text(
           'Add account',
@@ -502,9 +505,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     if (_isLoading) {
-      return Center(
-        child: CircularProgressIndicator(color: scheme.primary),
-      );
+      return Center(child: CircularProgressIndicator(color: scheme.primary));
     }
 
     if (_error != null) {
@@ -514,8 +515,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.error_outline_rounded,
-                  size: 44, color: scheme.error),
+              Icon(Icons.error_outline_rounded, size: 44, color: scheme.error),
               const SizedBox(height: 12),
               Text(
                 'Could not load accounts',
@@ -529,10 +529,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
               Text(
                 _error!,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: scheme.onSurfaceVariant,
-                ),
+                style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 16),
               FilledButton.icon(
@@ -565,7 +562,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
             ),
             const SizedBox(height: 10),
             ..._financialSources.map(
-                  (source) => Padding(
+              (source) => Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: _buildAccountCard(context, source, isDark),
               ),
@@ -596,16 +593,12 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     );
   }
 
-  Widget _buildAccountCard(
-      BuildContext context,
-      dynamic source,
-      bool isDark,
-      ) {
+  Widget _buildAccountCard(BuildContext context, dynamic source, bool isDark) {
     final scheme = Theme.of(context).colorScheme;
     final account = source as FinancialSource;
 
     return Material(
-      color: isDark ? scheme.surfaceContainerHigh : Colors.white,
+      color: scheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -617,12 +610,12 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
             boxShadow: isDark
                 ? null
                 : [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
-                blurRadius: 14,
-                offset: const Offset(0, 4),
-              ),
-            ],
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
           ),
           child: Row(
             children: [
@@ -687,10 +680,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
                           color: scheme.error,
                         ),
                         const SizedBox(width: 12),
-                        Text(
-                          'Delete',
-                          style: TextStyle(color: scheme.error),
-                        ),
+                        Text('Delete', style: TextStyle(color: scheme.error)),
                       ],
                     ),
                   ),
@@ -703,24 +693,24 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     );
   }
 
-Widget _buildNoAccountsState(BuildContext context) {
+  Widget _buildNoAccountsState(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
       decoration: BoxDecoration(
-        color: isDark ? scheme.surfaceContainerHigh : Colors.white,
+        color: scheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(20),
         boxShadow: isDark
             ? null
             : [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       child: Column(
         children: [
@@ -750,10 +740,7 @@ Widget _buildNoAccountsState(BuildContext context) {
           Text(
             'Create your first bank, wallet, or cash account.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              color: scheme.onSurfaceVariant,
-            ),
+            style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 18),
           FilledButton.icon(
@@ -768,12 +755,11 @@ Widget _buildNoAccountsState(BuildContext context) {
 
   Widget _buildEmptyProvidersState(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? scheme.surfaceContainerHigh : Colors.white,
+        color: scheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -803,7 +789,7 @@ Widget _buildNoAccountsState(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
     return Material(
-      color: isDark ? scheme.surfaceContainerHigh : Colors.white,
+      color: scheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: () => _showAllSendersSheet(context),
@@ -819,12 +805,12 @@ Widget _buildNoAccountsState(BuildContext context) {
             boxShadow: isDark
                 ? null
                 : [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
-                blurRadius: 14,
-                offset: const Offset(0, 4),
-              ),
-            ],
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
           ),
           child: Row(
             children: [
@@ -900,9 +886,7 @@ Widget _buildNoAccountsState(BuildContext context) {
   }
 
   Color _sheetColor(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return isDark ? scheme.surfaceContainerHigh : Colors.white;
+    return Theme.of(context).colorScheme.surfaceContainerLow;
   }
 
   void _snack(BuildContext context, String message, {bool isError = false}) {
@@ -938,8 +922,9 @@ Widget _buildNoAccountsState(BuildContext context) {
             ],
           ),
           behavior: SnackBarBehavior.floating,
-          backgroundColor:
-          isError ? scheme.errorContainer : scheme.primaryContainer,
+          backgroundColor: isError
+              ? scheme.errorContainer
+              : scheme.primaryContainer,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
@@ -1091,126 +1076,123 @@ class _AllSendersSheetState extends State<_AllSendersSheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-          const SizedBox(height: 12),
-          _SheetHandle(scheme: scheme, isDark: isDark),
-          const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Link SMS senders',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.4,
-                          color: scheme.onSurface,
+            const SizedBox(height: 12),
+            _SheetHandle(scheme: scheme, isDark: isDark),
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Link SMS senders',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.4,
+                            color: scheme.onSurface,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${_filteredProviders.length} of ${widget.providers.length} senders',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: scheme.onSurfaceVariant,
+                        const SizedBox(height: 4),
+                        Text(
+                          '${_filteredProviders.length} of ${widget.providers.length} senders',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ],
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (_) => setState(() {}),
-              style: TextStyle(color: scheme.onSurface),
-              decoration: InputDecoration(
-                hintText: 'Search by sender name or ID',
-                hintStyle: TextStyle(color: scheme.onSurfaceVariant),
-                prefixIcon: Icon(
-                  Icons.search_rounded,
-                  color: scheme.onSurfaceVariant,
-                ),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() {});
-                      },
-                    )
-                    : null,
-                filled: true,
-                fillColor: isDark
-                    ? const Color(0xFF1A1A1A)
-                    : const Color(0xFFF8FAFC),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(
-                    color: scheme.outlineVariant.withValues(alpha: 0.4),
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: TextField(
+                controller: _searchController,
+                onChanged: (_) => setState(() {}),
+                style: TextStyle(color: scheme.onSurface),
+                decoration: InputDecoration(
+                  hintText: 'Search by sender name or ID',
+                  hintStyle: TextStyle(color: scheme.onSurfaceVariant),
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    color: scheme.onSurfaceVariant,
                   ),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(
-                    color: scheme.outlineVariant.withValues(alpha: 0.4),
+                  suffixIcon: _searchController.text.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() {});
+                          },
+                        )
+                      : null,
+                  filled: true,
+                  fillColor: scheme.surfaceContainerHighest,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: scheme.outlineVariant.withValues(alpha: 0.4),
+                    ),
                   ),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(
-                    color: scheme.primary,
-                    width: 1.5,
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: scheme.outlineVariant.withValues(alpha: 0.4),
+                    ),
                   ),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 13,
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: scheme.primary, width: 1.5),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 13,
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Flexible(
-            child: _filteredProviders.isEmpty
-                ? _buildEmptySearchState(scheme, isDark)
-                : ListView.builder(
-              shrinkWrap: true,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              itemCount: _filteredProviders.length,
-              itemBuilder: (context, index) {
-                final provider = _filteredProviders[index];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _AllSenderCard(
-                    provider: provider,
-                    selectedSourceId: widget.assignments[provider.id as int] ?? widget.unassignedValue,
-                    financialSources: widget.financialSources,
-                    savingProviderIds: widget.savingProviderIds,
-                    unassignedValue: widget.unassignedValue,
-                    scheme: scheme,
-                    isDark: isDark,
-                    onTap: () => widget.onLink(provider),
-                  ),
-                );
-              },
+            const SizedBox(height: 16),
+            Flexible(
+              child: _filteredProviders.isEmpty
+                  ? _buildEmptySearchState(scheme, isDark)
+                  : ListView.builder(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      itemCount: _filteredProviders.length,
+                      itemBuilder: (context, index) {
+                        final provider = _filteredProviders[index];
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _AllSenderCard(
+                            provider: provider,
+                            selectedSourceId:
+                                widget.assignments[provider.id as int] ??
+                                widget.unassignedValue,
+                            financialSources: widget.financialSources,
+                            savingProviderIds: widget.savingProviderIds,
+                            unassignedValue: widget.unassignedValue,
+                            scheme: scheme,
+                            isDark: isDark,
+                            onTap: () => widget.onLink(provider),
+                          ),
+                        );
+                      },
+                    ),
             ),
-          ),
-          SizedBox(height: MediaQuery.of(context).padding.bottom + 8),
-        ],
-      ),
+            SizedBox(height: MediaQuery.of(context).padding.bottom + 8),
+          ],
+        ),
       ),
     );
   }
@@ -1250,10 +1232,7 @@ class _AllSendersSheetState extends State<_AllSendersSheet> {
                 ? 'Try a different search term.'
                 : 'Run SMS inbox sync to discover senders.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              color: scheme.onSurfaceVariant,
-            ),
+            style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
           ),
         ],
       ),
@@ -1302,10 +1281,11 @@ class _AllSenderCard extends StatelessWidget {
       child: InkWell(
         onTap: isSaving ? null : onTap,
         borderRadius: BorderRadius.circular(20),
-        child: Container(              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
-                borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: isDark
                   ? scheme.outlineVariant.withValues(alpha: 0.5)
@@ -1315,12 +1295,12 @@ class _AllSenderCard extends StatelessWidget {
             boxShadow: isDark
                 ? null
                 : [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 12,
-                offset: const Offset(0, 3),
-              ),
-            ],
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 12,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1479,10 +1459,7 @@ class _LinkAccountSheet extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               '$providerName · $senderId',
-              style: TextStyle(
-                fontSize: 12,
-                color: scheme.onSurfaceVariant,
-              ),
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 20),
             _LinkOption(
@@ -1496,7 +1473,7 @@ class _LinkAccountSheet extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             ...sources.map(
-                  (source) => Padding(
+              (source) => Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: _LinkOption(
                   title: source.name as String,
@@ -1577,19 +1554,16 @@ class _LinkOption extends StatelessWidget {
                 height: 40,
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? scheme.primary.withValues(
-                    alpha: isDark ? 0.20 : 0.12,
-                  )
+                      ? scheme.primary.withValues(alpha: isDark ? 0.20 : 0.12)
                       : (isDark
-                      ? Colors.white.withValues(alpha: 0.05)
-                      : const Color(0xFFF1F5F9)),
+                            ? Colors.white.withValues(alpha: 0.05)
+                            : const Color(0xFFF1F5F9)),
                   borderRadius: BorderRadius.circular(11),
                 ),
                 child: Icon(
                   icon,
                   size: 20,
-                  color:
-                  isSelected ? scheme.primary : scheme.onSurfaceVariant,
+                  color: isSelected ? scheme.primary : scheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(width: 12),
@@ -1809,9 +1783,7 @@ class _AccountSheetState extends State<_AccountSheet> {
                     ),
                   ),
                 ),
-                SizedBox(
-                  height: MediaQuery.of(context).padding.bottom + 8,
-                ),
+                SizedBox(height: MediaQuery.of(context).padding.bottom + 8),
               ],
             ),
           ),
@@ -1836,9 +1808,7 @@ class _AccountSheetState extends State<_AccountSheet> {
 class _AppPickerSheet extends StatefulWidget {
   final List<AppInfo> installedApps;
 
-  const _AppPickerSheet({
-    required this.installedApps,
-  });
+  const _AppPickerSheet({required this.installedApps});
 
   @override
   State<_AppPickerSheet> createState() => _AppPickerSheetState();
@@ -1908,12 +1878,12 @@ class _AppPickerSheetState extends State<_AppPickerSheet> {
                 suffixIcon: _searchController.text.isEmpty
                     ? null
                     : IconButton(
-                  onPressed: () {
-                    _searchController.clear();
-                    setState(() {});
-                  },
-                  icon: const Icon(Icons.close_rounded),
-                ),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() {});
+                        },
+                        icon: const Icon(Icons.close_rounded),
+                      ),
                 border: const OutlineInputBorder(),
               ),
             ),
@@ -1922,39 +1892,39 @@ class _AppPickerSheetState extends State<_AppPickerSheet> {
           Flexible(
             child: filteredApps.isEmpty
                 ? Center(
-              child: Text(
-                'No matching apps.',
-                style: TextStyle(color: scheme.onSurfaceVariant),
-              ),
-            )
+                    child: Text(
+                      'No matching apps.',
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
+                  )
                 : ListView.builder(
-              shrinkWrap: true,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              itemCount: filteredApps.length,
-              itemBuilder: (context, index) {
-                final app = filteredApps[index];
-                return ListTile(
-                  leading: InstalledAppIcon(
-                    packageName: app.packageName,
-                    size: 40,
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    itemCount: filteredApps.length,
+                    itemBuilder: (context, index) {
+                      final app = filteredApps[index];
+                      return ListTile(
+                        leading: InstalledAppIcon(
+                          packageName: app.packageName,
+                          size: 40,
+                        ),
+                        title: Text(
+                          app.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          app.packageName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        onTap: () => Navigator.of(context).pop(app),
+                      );
+                    },
                   ),
-                  title: Text(
-                    app.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  subtitle: Text(
-                    app.packageName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  onTap: () => Navigator.of(context).pop(app),
-                );
-              },
-            ),
           ),
           SizedBox(height: MediaQuery.of(context).padding.bottom + 8),
         ],
@@ -1968,11 +1938,7 @@ class _FieldLabel extends StatelessWidget {
   final String? subtitle;
   final ColorScheme scheme;
 
-  const _FieldLabel({
-    required this.label,
-    this.subtitle,
-    required this.scheme,
-  });
+  const _FieldLabel({required this.label, this.subtitle, required this.scheme});
 
   @override
   Widget build(BuildContext context) {
@@ -1990,10 +1956,7 @@ class _FieldLabel extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             subtitle!,
-            style: TextStyle(
-              fontSize: 12,
-              color: scheme.onSurfaceVariant,
-            ),
+            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
           ),
         ],
       ],
@@ -2028,9 +1991,7 @@ class _TypeSelector extends StatelessWidget {
 
         return Expanded(
           child: Padding(
-            padding: EdgeInsets.only(
-              right: option.$1 == 'cash' ? 0 : 8,
-            ),
+            padding: EdgeInsets.only(right: option.$1 == 'cash' ? 0 : 8),
             child: Material(
               color: isSelected
                   ? scheme.primary.withValues(alpha: isDark ? 0.15 : 0.08)
@@ -2127,8 +2088,7 @@ class _AppPickerTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      app?.name ??
-                          (uninstalledPackageName ?? 'Choose app'),
+                      app?.name ?? (uninstalledPackageName ?? 'Choose app'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

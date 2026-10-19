@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/currency/currency.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_app_bar.dart';
 import '../../providers/currency_provider.dart';
 
@@ -42,8 +41,8 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage> {
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    final surface = isDark ? scheme.surface : AppColors.neutral;
-    final card = isDark ? scheme.surfaceContainerHigh : Colors.white;
+    final surface = scheme.surface;
+    final card = scheme.surfaceContainerLow;
     final ink = scheme.onSurface;
     final muted = scheme.onSurfaceVariant;
     final primary = scheme.primary;
@@ -86,8 +85,9 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   filled: true,
-                  fillColor:
-                      scheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                  fillColor: scheme.surfaceContainerHighest.withValues(
+                    alpha: 0.3,
+                  ),
                 ),
               ),
             ),
@@ -110,7 +110,9 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage> {
                           padding: const EdgeInsets.only(bottom: 8),
                           child: Material(
                             color: isSelected
-                                ? primary.withValues(alpha: isDark ? 0.12 : 0.06)
+                                ? primary.withValues(
+                                    alpha: isDark ? 0.12 : 0.06,
+                                  )
                                 : card,
                             borderRadius: BorderRadius.circular(16),
                             child: InkWell(

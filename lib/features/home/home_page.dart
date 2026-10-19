@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_app_bar.dart';
 import '../../providers/home_provider.dart';
 import 'widgets/date_filter_strip.dart';
@@ -37,10 +38,7 @@ class _HomePageState extends ConsumerState<HomePage>
 
       case DateFilterOption.yesterday:
         final yesterday = today.subtract(const Duration(days: 1));
-        return HomeDateRange(
-          start: yesterday,
-          end: today,
-        );
+        return HomeDateRange(start: yesterday, end: today);
 
       case DateFilterOption.last7Days:
         return HomeDateRange(
@@ -159,16 +157,8 @@ class _HomePageState extends ConsumerState<HomePage>
 
     setState(() {
       _customDateRange = DateTimeRange(
-        start: DateTime(
-          pickedStart.year,
-          pickedStart.month,
-          pickedStart.day,
-        ),
-        end: DateTime(
-          pickedEnd.year,
-          pickedEnd.month,
-          pickedEnd.day,
-        ),
+        start: DateTime(pickedStart.year, pickedStart.month, pickedStart.day),
+        end: DateTime(pickedEnd.year, pickedEnd.month, pickedEnd.day),
       );
       _selectedFilter = DateFilterOption.custom;
     });
@@ -193,19 +183,22 @@ class _HomePageState extends ConsumerState<HomePage>
     await ref.read(homeOverviewProvider(range).future);
   }
 
-  Widget _addTransactionButton({required Color primary}) {
+  Widget _addTransactionButton({
+    required Color primary,
+    required Color onPrimary,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(right: 12),
       child: Material(
         color: primary,
-        shape: const CircleBorder(),
+        shape: AppShapes.pill,
         child: InkWell(
-          customBorder: const CircleBorder(),
+          customBorder: AppShapes.pill,
           onTap: _showAddTransactionSheet,
-          child: const SizedBox(
-            width: 40,
-            height: 40,
-            child: Icon(Icons.add_rounded, color: Colors.white, size: 22),
+          child: SizedBox(
+            width: 42,
+            height: 42,
+            child: Icon(Icons.add_rounded, color: onPrimary, size: 22),
           ),
         ),
       ),
@@ -222,13 +215,16 @@ class _HomePageState extends ConsumerState<HomePage>
 
     final range = _getDateRange();
     final overview = ref.watch(homeOverviewProvider(range));
-    final primary = Theme.of(context).colorScheme.primary;
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppAppBar(
         title: 'Ledger',
         actions: [
-          _addTransactionButton(primary: primary),
+          _addTransactionButton(
+            primary: scheme.primary,
+            onPrimary: scheme.onPrimary,
+          ),
         ],
       ),
       body: SafeArea(

@@ -1,4 +1,5 @@
 // ignore_for_file: constant_identifier_names
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -50,7 +51,7 @@ extension AppFontX on AppFont {
     if (value == null) return AppFont.systemDefault;
 
     return AppFont.values.firstWhere(
-          (f) => f.name == value,
+      (f) => f.name == value,
       orElse: () => AppFont.systemDefault,
     );
   }
@@ -65,6 +66,96 @@ const List<Color> _systemSurfaces = [
   Color(0xFF151A1E),
   Color(0xFF1D242A),
 ];
+
+/// The Material 3 Expressive shape scale.
+///
+/// Expressive layouts lean on noticeably rounder containers than baseline
+/// Material 3: cards and sheets use large radii, while buttons, chips and
+/// selection indicators are fully rounded (pill) shapes.
+abstract final class AppShapes {
+  static const double extraSmall = 8;
+  static const double small = 12;
+  static const double medium = 16;
+  static const double large = 20;
+  static const double extraLarge = 24;
+  static const double huge = 28;
+  static const double sheet = 32;
+
+  static const BorderRadius extraSmallRadius = BorderRadius.all(
+    Radius.circular(extraSmall),
+  );
+  static const BorderRadius smallRadius = BorderRadius.all(
+    Radius.circular(small),
+  );
+  static const BorderRadius mediumRadius = BorderRadius.all(
+    Radius.circular(medium),
+  );
+  static const BorderRadius largeRadius = BorderRadius.all(
+    Radius.circular(large),
+  );
+  static const BorderRadius extraLargeRadius = BorderRadius.all(
+    Radius.circular(extraLarge),
+  );
+  static const BorderRadius hugeRadius = BorderRadius.all(
+    Radius.circular(huge),
+  );
+
+  static const BorderRadius sheetRadius = BorderRadius.vertical(
+    top: Radius.circular(sheet),
+  );
+
+  static const StadiumBorder pill = StadiumBorder();
+
+  static const RoundedRectangleBorder card = RoundedRectangleBorder(
+    borderRadius: extraLargeRadius,
+  );
+
+  static const RoundedRectangleBorder dialog = RoundedRectangleBorder(
+    borderRadius: hugeRadius,
+  );
+
+  static const RoundedRectangleBorder fab = RoundedRectangleBorder(
+    borderRadius: largeRadius,
+  );
+
+  static const RoundedRectangleBorder input = RoundedRectangleBorder(
+    borderRadius: largeRadius,
+  );
+
+  static const RoundedRectangleBorder menu = RoundedRectangleBorder(
+    borderRadius: mediumRadius,
+  );
+
+  static const RoundedRectangleBorder snackBar = RoundedRectangleBorder(
+    borderRadius: mediumRadius,
+  );
+
+  static const RoundedRectangleBorder sheetShape = RoundedRectangleBorder(
+    borderRadius: sheetRadius,
+  );
+}
+
+/// Expressive motion tokens.
+///
+/// Material 3 Expressive uses generous durations and the emphasized easing
+/// curves for spatial changes, with quick, standard easing for colour/effects.
+abstract final class AppMotion {
+  static const Duration quick = Duration(milliseconds: 150);
+  static const Duration medium2 = Durations.medium2;
+  static const Duration medium4 = Durations.medium4;
+  static const Duration standard = Durations.medium2;
+  static const Duration emphasized = Durations.long2;
+  static const Duration page = Duration(milliseconds: 450);
+
+  static const Curve effects = Easing.standard;
+  static const Curve spatial = Easing.emphasizedDecelerate;
+  static const Curve emphasizedSpatial = Easing.emphasizedAccelerate;
+  static const Curve emphasizedInOut = Curves.easeInOutCubicEmphasized;
+
+  /// A gently springy curve for small, playful transforms such as the
+  /// selected navigation indicator.
+  static const Curve spring = Cubic(0.34, 1.45, 0.64, 1);
+}
 
 class AppColors {
   static const primary = Color(0xFF0F766E);
@@ -112,13 +203,7 @@ class AppColors {
   const AppColors._();
 }
 
-enum BackgroundPalette {
-  system,
-  amoled,
-  charcoal,
-  darkGray,
-  navy,
-}
+enum BackgroundPalette { system, amoled, charcoal, darkGray, navy }
 
 extension BackgroundPaletteX on BackgroundPalette {
   String get label => switch (this) {
@@ -191,66 +276,85 @@ class AppTheme {
     });
   }
 
-  static ColorScheme lightColorScheme(Color seed) {
-    final generated = ColorScheme.fromSeed(
-      seedColor: seed,
-      brightness: Brightness.light,
-    );
-    final isDefault = seed == AppColors.primary;
+  /// Builds the light Material You scheme.
+  ///
+  /// The scheme is generated with Material Color Utilities' *expressive*
+  /// variant, which produces the higher-chroma tonal palettes used by Material
+  /// 3 Expressive. The selected accent stays the primary colour so the accent
+  /// picker remains predictable, while secondary/tertiary and the tonal
+  /// surfaces are free to be more vibrant.
+  ///
+  /// When [dynamicScheme] is supplied (Material You / wallpaper colours), that
+  /// scheme is used as-is so the wallpaper palette wins.
+  static ColorScheme lightColorScheme(
+    Color seed, {
+    ColorScheme? dynamicScheme,
+    double contrastLevel = 0,
+  }) {
+    final generated =
+        dynamicScheme ??
+        ColorScheme.fromSeed(
+          seedColor: seed,
+          brightness: Brightness.light,
+          dynamicSchemeVariant: DynamicSchemeVariant.expressive,
+          contrastLevel: contrastLevel,
+        );
+
+    if (dynamicScheme != null) {
+      return generated.copyWith(
+        surfaceTint: generated.primary,
+        onSurface: AppColors.inkLight,
+        onSurfaceVariant: AppColors.mutedLight,
+      );
+    }
 
     return generated.copyWith(
       primary: seed,
       onPrimary: _onPrimary(seed),
       primaryContainer: Color.alphaBlend(
-        seed.withValues(alpha: 0.12),
-        AppColors.lightSurfaceLowest,
+        seed.withValues(alpha: 0.18),
+        generated.surfaceContainerLowest,
       ),
-      onPrimaryContainer: Color.lerp(seed, Colors.black, 0.35)!,
-      secondary: isDefault ? AppColors.secondary : generated.secondary,
-      tertiary: isDefault ? AppColors.tertiary : generated.tertiary,
-      surface: AppColors.neutral,
-      surfaceDim: AppColors.lightSurfaceHigh,
-      surfaceBright: AppColors.lightSurfaceLowest,
-      surfaceContainerLowest: AppColors.lightSurfaceLowest,
-      surfaceContainerLow: AppColors.lightSurfaceLow,
-      surfaceContainer: AppColors.lightSurface,
-      surfaceContainerHigh: AppColors.lightSurfaceHigh,
-      surfaceContainerHighest: AppColors.lightSurfaceHighest,
-      outline: AppColors.lightOutline,
-      outlineVariant: AppColors.lightOutlineVariant,
+      onPrimaryContainer: Color.lerp(seed, Colors.black, 0.55)!,
+      surfaceTint: seed,
       onSurface: AppColors.inkLight,
       onSurfaceVariant: AppColors.mutedLight,
     );
   }
 
+  /// Builds the dark Material You expressive scheme.
+  ///
+  /// [surfaces] overrides the generated surface tiers with the user's chosen
+  /// background palette (AMOLED black, charcoal, navy, ...). When one of the
+  /// dynamic surface lists is passed in, wallpaper colours are preserved.
   static ColorScheme darkColorScheme(
-      Color seed, [
-        List<Color> surfaces = _systemSurfaces,
-        Color? outlineColor,
-      ]) {
-    final generated = ColorScheme.fromSeed(
-      seedColor: seed,
-      brightness: Brightness.dark,
-    );
-    final isDefault = seed == AppColors.primary;
+    Color seed, [
+    List<Color> surfaces = _systemSurfaces,
+    Color? outlineColor,
+    ColorScheme? dynamicScheme,
+  ]) {
+    final generated =
+        dynamicScheme ??
+        ColorScheme.fromSeed(
+          seedColor: seed,
+          brightness: Brightness.dark,
+          dynamicSchemeVariant: DynamicSchemeVariant.expressive,
+        );
 
-    final primary = darkAccent(seed);
-    final outline =
-        outlineColor ?? generated.outline.withValues(alpha: 0.6);
+    final isDynamic = dynamicScheme != null;
+    final primary = isDynamic ? generated.primary : darkAccent(seed);
+    final onPrimary = isDynamic ? generated.onPrimary : _onPrimary(primary);
+    final outline = isDynamic
+        ? generated.outline
+        : (outlineColor ?? generated.outline.withValues(alpha: 0.6));
 
     return generated.copyWith(
-      brightness: Brightness.dark,
       primary: primary,
-      onPrimary: _onPrimary(primary),
-      primaryContainer: Color.alphaBlend(
-        primary.withValues(alpha: 0.18),
-        surfaces[2],
-      ),
-      onPrimaryContainer: primary,
-      secondary: isDefault ? AppColors.secondary : generated.secondary,
-      tertiary: isDefault
-          ? AppColors.tertiaryDark
-          : darkAccent(generated.tertiary),
+      onPrimary: onPrimary,
+      primaryContainer: isDynamic
+          ? generated.primaryContainer
+          : Color.alphaBlend(primary.withValues(alpha: 0.22), surfaces[2]),
+      onPrimaryContainer: isDynamic ? generated.onPrimaryContainer : primary,
       surface: surfaces[0],
       surfaceDim: surfaces[0],
       surfaceBright: surfaces[4],
@@ -261,26 +365,41 @@ class AppTheme {
       surfaceContainerHighest: surfaces[4],
       outline: outline,
       outlineVariant: Color.lerp(outline, surfaces[0], 0.4)!,
+      surfaceTint: primary,
       onSurface: AppColors.inkDark,
       onSurfaceVariant: AppColors.mutedDark,
     );
   }
 
-  static Color _onPrimary(Color seed) =>
-      seed.computeLuminance() > 0.18 ? Colors.black : Colors.white;
+  static Color _onPrimary(Color seed) => onAccent(seed);
+
+  /// The foreground colour that stays legible on [color] when it is used as an
+  /// accent fill (buttons, indicators, FABs).
+  static Color onAccent(Color color) =>
+      color.computeLuminance() > 0.18 ? Colors.black : Colors.white;
 
   static ThemeData lightTheme({
     Color seed = AppColors.primary,
     AppFont font = AppFont.systemDefault,
+    ColorScheme? dynamicScheme,
+    double contrastLevel = 0,
   }) {
-    final scheme = lightColorScheme(seed);
-    final fontFamily = font.family;
+    final scheme = lightColorScheme(
+      seed,
+      dynamicScheme: dynamicScheme,
+      contrastLevel: contrastLevel,
+    );
+    final fontFamily = font.family.isEmpty ? null : font.family;
 
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: scheme.surface,
       fontFamily: fontFamily,
+      visualDensity: VisualDensity.standard,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      splashFactory: InkSparkle.splashFactory,
+      pageTransitionsTheme: _pageTransitions,
     );
 
     return _decorate(
@@ -295,10 +414,40 @@ class AppTheme {
     Color seed = AppColors.primary,
     BackgroundPalette backgroundPalette = BackgroundPalette.system,
     AppFont font = AppFont.systemDefault,
+    ColorScheme? dynamicScheme,
+    double contrastLevel = 0,
   }) {
-    final surfaces = backgroundPalette.darkSurfaces;
-    final scheme = darkColorScheme(seed, surfaces, backgroundPalette.outline());
-    final fontFamily = font.family;
+    final isDynamic = dynamicScheme != null;
+
+    // Wallpaper colours should flow through every surface role, unless the
+    // user explicitly asked for one of the app's own dark palettes.
+    final dynamicSurfaces = dynamicScheme == null
+        ? null
+        : <Color>[
+            dynamicScheme.surface,
+            dynamicScheme.surfaceContainerLow,
+            dynamicScheme.surfaceContainer,
+            dynamicScheme.surfaceContainerHigh,
+            dynamicScheme.surfaceContainerHighest,
+          ];
+
+    final useDynamicSurfaces =
+        isDynamic && backgroundPalette == BackgroundPalette.system;
+
+    final surfaces = useDynamicSurfaces
+        ? dynamicSurfaces!
+        : backgroundPalette.darkSurfaces;
+
+    final scheme = darkColorScheme(
+      seed,
+      surfaces,
+      backgroundPalette == BackgroundPalette.system
+          ? null
+          : backgroundPalette.outline(),
+      dynamicScheme,
+    );
+
+    final fontFamily = font.family.isEmpty ? null : font.family;
 
     final base = ThemeData(
       useMaterial3: true,
@@ -306,6 +455,10 @@ class AppTheme {
       scaffoldBackgroundColor: surfaces[0],
       canvasColor: surfaces[0],
       fontFamily: fontFamily,
+      visualDensity: VisualDensity.standard,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      splashFactory: InkSparkle.splashFactory,
+      pageTransitionsTheme: _pageTransitions,
     );
 
     return _decorate(
@@ -316,181 +469,346 @@ class AppTheme {
     );
   }
 
+  static const PageTransitionsTheme _pageTransitions = PageTransitionsTheme(
+    builders: {
+      TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+      TargetPlatform.fuchsia: FadeForwardsPageTransitionsBuilder(),
+      TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+      TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+    },
+  );
+
   static ThemeData _decorate({
     required ThemeData base,
     required ColorScheme scheme,
-    required String fontFamily,
+    required String? fontFamily,
     required Color ink,
   }) {
-    final isDark = scheme.brightness == Brightness.dark;
+    final card = scheme.surfaceContainerLow;
+    final overlay = scheme.surfaceContainerHigh;
+    final field = scheme.surfaceContainerHighest;
+    final navBar = scheme.surfaceContainer;
 
-    final card =
-    isDark ? scheme.surfaceContainer : scheme.surfaceContainerLowest;
-    final overlay =
-    isDark ? scheme.surfaceContainerHigh : scheme.surfaceContainerLowest;
-    final field =
-    isDark ? scheme.surfaceContainerHigh : scheme.surfaceContainerLow;
-    final navBar =
-    isDark ? scheme.surfaceContainerLow : scheme.surfaceContainerLowest;
+    final textTheme = _refine(
+      fontFamily == null
+          ? base.textTheme.apply(bodyColor: ink, displayColor: ink)
+          : base.textTheme.apply(
+              fontFamily: fontFamily,
+              bodyColor: ink,
+              displayColor: ink,
+            ),
+    );
+
+    final labelStyle = (textTheme.labelLarge ?? const TextStyle()).copyWith(
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0.1,
+    );
+
+    final buttonStyle = ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size(64, 48)),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+      ),
+      shape: const WidgetStatePropertyAll(AppShapes.pill),
+      textStyle: WidgetStatePropertyAll(labelStyle),
+      animationDuration: AppMotion.standard,
+      splashFactory: InkSparkle.splashFactory,
+    );
 
     OutlineInputBorder inputBorder(Color color, [double width = 1]) {
       return OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: color, width: width),
+        borderRadius: AppShapes.largeRadius,
+        borderSide: width == 0
+            ? BorderSide.none
+            : BorderSide(color: color, width: width),
       );
     }
 
-    final buttonShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
-    );
-    final buttonText = TextStyle(
-      fontFamily: fontFamily,
-      fontSize: 15,
-      fontWeight: FontWeight.w600,
-    );
-
     return base.copyWith(
-      textTheme: _refine(
-        base.textTheme.apply(
-          fontFamily: fontFamily,
-          bodyColor: ink,
-          displayColor: ink,
-        ),
-      ),
-      appBarTheme: _appBarTheme(scheme.surface, scheme, fontFamily),
+      textTheme: textTheme,
+      primaryTextTheme: textTheme,
+      appBarTheme: _appBarTheme(scheme, fontFamily, textTheme),
       cardTheme: CardThemeData(
         color: card,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: scheme.outlineVariant),
-        ),
+        shape: AppShapes.card,
+        clipBehavior: Clip.antiAlias,
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: overlay,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(28),
+        elevation: 1,
+        shape: AppShapes.dialog,
+        titleTextStyle: (textTheme.headlineSmall ?? const TextStyle()).copyWith(
+          fontWeight: FontWeight.w700,
+          color: scheme.onSurface,
+        ),
+        contentTextStyle: (textTheme.bodyMedium ?? const TextStyle()).copyWith(
+          color: scheme.onSurfaceVariant,
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: overlay,
+        backgroundColor: card,
+        modalBackgroundColor: card,
         surfaceTintColor: Colors.transparent,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
+        showDragHandle: true,
+        dragHandleColor: scheme.onSurfaceVariant.withValues(alpha: 0.4),
+        dragHandleSize: const Size(32, 4),
+        elevation: 1,
+        modalElevation: 1,
+        shape: AppShapes.sheetShape,
       ),
       dividerTheme: DividerThemeData(
         color: scheme.outlineVariant,
         thickness: 1,
+        space: 1,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: field,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 16,
+          horizontal: 20,
+          vertical: 18,
         ),
-        border: inputBorder(scheme.outlineVariant),
-        enabledBorder: inputBorder(scheme.outlineVariant),
-        focusedBorder: inputBorder(scheme.primary, 1.8),
-        errorBorder: inputBorder(scheme.error),
-        focusedErrorBorder: inputBorder(scheme.error, 1.8),
+        border: inputBorder(scheme.outlineVariant, 0),
+        enabledBorder: inputBorder(scheme.outlineVariant, 0),
+        focusedBorder: inputBorder(scheme.primary, 2),
+        errorBorder: inputBorder(scheme.error, 1.5),
+        focusedErrorBorder: inputBorder(scheme.error, 2),
         labelStyle: TextStyle(color: scheme.onSurfaceVariant),
+        floatingLabelStyle: TextStyle(
+          color: scheme.primary,
+          fontWeight: FontWeight.w600,
+        ),
         hintStyle: TextStyle(
           color: scheme.onSurfaceVariant.withValues(alpha: 0.75),
         ),
       ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          shape: buttonShape,
-          textStyle: buttonText,
-        ),
-      ),
+      filledButtonTheme: FilledButtonThemeData(style: buttonStyle),
       elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          elevation: 0,
-          backgroundColor: scheme.primary,
-          foregroundColor: scheme.onPrimary,
-          shape: buttonShape,
-          textStyle: buttonText,
+        style: buttonStyle.copyWith(
+          backgroundColor: WidgetStatePropertyAll(scheme.secondaryContainer),
+          foregroundColor: WidgetStatePropertyAll(scheme.onSecondaryContainer),
+          elevation: const WidgetStatePropertyAll(1),
+          shadowColor: WidgetStatePropertyAll(
+            scheme.shadow.withValues(alpha: 0.18),
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: scheme.onSurface,
-          side: BorderSide(color: scheme.outline),
-          shape: buttonShape,
-          textStyle: buttonText,
+        style: buttonStyle.copyWith(
+          foregroundColor: WidgetStatePropertyAll(scheme.onSurface),
+          side: WidgetStatePropertyAll(BorderSide(color: scheme.outline)),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: scheme.primary,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+        style: buttonStyle.copyWith(
+          foregroundColor: WidgetStatePropertyAll(scheme.primary),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           ),
-          textStyle: buttonText,
+          minimumSize: const WidgetStatePropertyAll(Size(48, 40)),
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          foregroundColor: scheme.onSurfaceVariant,
+          shape: const CircleBorder(),
+          minimumSize: const Size(40, 40),
+          padding: const EdgeInsets.all(10),
+          animationDuration: AppMotion.standard,
+          splashFactory: InkSparkle.splashFactory,
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         elevation: 1,
-        backgroundColor: scheme.primary,
-        foregroundColor: scheme.onPrimary,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+        focusElevation: 2,
+        hoverElevation: 2,
+        highlightElevation: 3,
+        backgroundColor: scheme.primaryContainer,
+        foregroundColor: scheme.onPrimaryContainer,
+        shape: AppShapes.fab,
+        extendedPadding: const EdgeInsets.symmetric(
+          horizontal: 24,
+          vertical: 16,
         ),
+        extendedIconLabelSpacing: 10,
+        extendedTextStyle: labelStyle,
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: navBar,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        indicatorColor: scheme.primaryContainer,
+        height: 72,
+        indicatorColor: scheme.secondaryContainer,
+        indicatorShape: AppShapes.pill,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
             fontFamily: fontFamily,
             fontSize: 12,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
             color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
-            color:
-            selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+            color: selected
+                ? scheme.onSecondaryContainer
+                : scheme.onSurfaceVariant,
           );
         }),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: field,
-        selectedColor: scheme.primaryContainer,
-        checkmarkColor: scheme.onPrimaryContainer,
-        side: BorderSide(color: scheme.outlineVariant),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        labelStyle: TextStyle(
-          fontFamily: fontFamily,
-          fontSize: 13,
+        backgroundColor: scheme.surfaceContainerLow,
+        selectedColor: scheme.secondaryContainer,
+        secondarySelectedColor: scheme.primaryContainer,
+        checkmarkColor: scheme.onSecondaryContainer,
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+        shape: AppShapes.pill,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        labelStyle: (textTheme.labelLarge ?? const TextStyle()).copyWith(
           fontWeight: FontWeight.w600,
           color: scheme.onSurface,
         ),
+        secondaryLabelStyle: (textTheme.labelLarge ?? const TextStyle())
+            .copyWith(color: scheme.onSecondaryContainer),
+        elevation: 0,
+        pressElevation: 0,
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor:
-        isDark ? scheme.surfaceContainerHighest : AppColors.inkLight,
-        contentTextStyle: TextStyle(
-          fontFamily: fontFamily,
-          color: isDark ? AppColors.inkDark : Colors.white,
+        backgroundColor: scheme.inverseSurface,
+        contentTextStyle: (textTheme.bodyMedium ?? const TextStyle()).copyWith(
+          color: scheme.onInverseSurface,
         ),
-        actionTextColor: isDark ? scheme.primary : scheme.inversePrimary,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+        actionTextColor: scheme.inversePrimary,
+        elevation: 3,
+        shape: AppShapes.snackBar,
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: buttonStyle.copyWith(
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          ),
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            return states.contains(WidgetState.selected)
+                ? scheme.secondaryContainer
+                : Colors.transparent;
+          }),
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            return states.contains(WidgetState.selected)
+                ? scheme.onSecondaryContainer
+                : scheme.onSurfaceVariant;
+          }),
+          side: WidgetStatePropertyAll(
+            BorderSide(color: scheme.outline.withValues(alpha: 0.7)),
+          ),
         ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          return states.contains(WidgetState.selected)
+              ? scheme.onPrimary
+              : scheme.outline;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          return states.contains(WidgetState.selected)
+              ? scheme.primary
+              : scheme.surfaceContainerHighest;
+        }),
+        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+          return states.contains(WidgetState.selected)
+              ? Colors.transparent
+              : scheme.outline;
+        }),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          return states.contains(WidgetState.selected)
+              ? scheme.primary
+              : Colors.transparent;
+        }),
+        checkColor: WidgetStatePropertyAll(scheme.onPrimary),
+        side: BorderSide(color: scheme.outline, width: 1.6),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          return states.contains(WidgetState.selected)
+              ? scheme.primary
+              : scheme.outline;
+        }),
+      ),
+      sliderTheme: SliderThemeData(
+        activeTrackColor: scheme.primary,
+        inactiveTrackColor: scheme.surfaceContainerHighest,
+        thumbColor: scheme.primary,
+        overlayColor: scheme.primary.withValues(alpha: 0.12),
+        trackHeight: 8,
+        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 11),
+        overlayShape: const RoundSliderOverlayShape(overlayRadius: 22),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: scheme.primary,
+        linearTrackColor: scheme.surfaceContainerHighest,
+        circularTrackColor: scheme.surfaceContainerHighest,
+      ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: scheme.primary,
+        selectionColor: scheme.primary.withValues(alpha: 0.24),
+        selectionHandleColor: scheme.primary,
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: scheme.onSurfaceVariant,
+        textColor: scheme.onSurface,
+        titleTextStyle: (textTheme.bodyLarge ?? const TextStyle()).copyWith(
+          fontWeight: FontWeight.w600,
+          color: scheme.onSurface,
+        ),
+        subtitleTextStyle: (textTheme.bodyMedium ?? const TextStyle()).copyWith(
+          color: scheme.onSurfaceVariant,
+        ),
+      ),
+      tabBarTheme: TabBarThemeData(
+        labelColor: scheme.primary,
+        unselectedLabelColor: scheme.onSurfaceVariant,
+        indicatorColor: scheme.primary,
+        indicatorSize: TabBarIndicatorSize.label,
+        dividerColor: scheme.outlineVariant,
+        labelStyle: (textTheme.titleSmall ?? const TextStyle()).copyWith(
+          fontWeight: FontWeight.w700,
+        ),
+        unselectedLabelStyle: (textTheme.titleSmall ?? const TextStyle())
+            .copyWith(fontWeight: FontWeight.w600),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: overlay,
+        surfaceTintColor: Colors.transparent,
+        elevation: 2,
+        shape: AppShapes.menu,
+        textStyle: textTheme.bodyLarge?.copyWith(color: scheme.onSurface),
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: scheme.inverseSurface,
+          borderRadius: AppShapes.extraSmallRadius,
+        ),
+        textStyle: (textTheme.bodySmall ?? const TextStyle()).copyWith(
+          color: scheme.onInverseSurface,
+        ),
+      ),
+      bottomAppBarTheme: BottomAppBarThemeData(
+        color: navBar,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: const CircularNotchedRectangle(),
+        height: 72,
       ),
     );
   }
@@ -499,15 +817,18 @@ class AppTheme {
     return t.copyWith(
       displayLarge: t.displayLarge?.copyWith(
         fontWeight: FontWeight.w800,
-        letterSpacing: -1.5,
+        letterSpacing: -1.6,
+        height: 1.05,
       ),
       displayMedium: t.displayMedium?.copyWith(
         fontWeight: FontWeight.w800,
-        letterSpacing: -1.2,
+        letterSpacing: -1.3,
+        height: 1.08,
       ),
       displaySmall: t.displaySmall?.copyWith(
         fontWeight: FontWeight.w800,
         letterSpacing: -1,
+        height: 1.1,
       ),
       headlineLarge: t.headlineLarge?.copyWith(
         fontWeight: FontWeight.w800,
@@ -518,42 +839,43 @@ class AppTheme {
         letterSpacing: -0.6,
       ),
       headlineSmall: t.headlineSmall?.copyWith(
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w800,
         letterSpacing: -0.4,
       ),
       titleLarge: t.titleLarge?.copyWith(
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w800,
         letterSpacing: -0.3,
       ),
-      titleMedium: t.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-      titleSmall: t.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-      labelLarge: t.labelLarge?.copyWith(fontWeight: FontWeight.w600),
-      labelMedium: t.labelMedium?.copyWith(fontWeight: FontWeight.w600),
+      titleMedium: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+      titleSmall: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+      labelLarge: t.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+      labelMedium: t.labelMedium?.copyWith(fontWeight: FontWeight.w700),
+      labelSmall: t.labelSmall?.copyWith(fontWeight: FontWeight.w600),
     );
   }
 
   static AppBarTheme _appBarTheme(
-      Color background,
-      ColorScheme scheme,
-      String fontFamily,
-      ) {
+    ColorScheme scheme,
+    String? fontFamily,
+    TextTheme textTheme,
+  ) {
     final isDark = scheme.brightness == Brightness.dark;
 
     return AppBarTheme(
-      backgroundColor: background,
+      backgroundColor: scheme.surface,
+      foregroundColor: scheme.onSurface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
-      systemOverlayStyle: (isDark
-          ? SystemUiOverlayStyle.light
-          : SystemUiOverlayStyle.dark)
-          .copyWith(statusBarColor: Colors.transparent),
+      systemOverlayStyle:
+          (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+              .copyWith(statusBarColor: Colors.transparent),
       iconTheme: IconThemeData(color: scheme.onSurface),
       actionsIconTheme: IconThemeData(color: scheme.onSurface),
-      titleTextStyle: TextStyle(
+      titleTextStyle: (textTheme.titleLarge ?? const TextStyle()).copyWith(
         fontFamily: fontFamily,
         fontSize: 20,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w800,
         letterSpacing: -0.3,
         color: scheme.onSurface,
       ),

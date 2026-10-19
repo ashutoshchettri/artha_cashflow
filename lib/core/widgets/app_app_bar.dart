@@ -34,9 +34,8 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool? showBackButton;
 
   @override
-  Size get preferredSize => Size.fromHeight(
-    kToolbarHeight + (bottom?.preferredSize.height ?? 0),
-  );
+  Size get preferredSize =>
+      Size.fromHeight(kToolbarHeight + (bottom?.preferredSize.height ?? 0));
 
   @override
   Widget build(BuildContext context) {
@@ -48,14 +47,15 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
 
     final titleColumn = Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment:
-          centerTitle ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      crossAxisAlignment: centerTitle
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
       children: [
         Text(
           title,
-          style: TextStyle(
+          style: (theme.textTheme.titleLarge ?? const TextStyle()).copyWith(
             fontSize: 20,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w800,
             letterSpacing: -0.3,
             color: scheme.onSurface,
           ),
@@ -64,9 +64,8 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
           const SizedBox(height: 2),
           Text(
             subtitle!,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
+            style: (theme.textTheme.labelMedium ?? const TextStyle()).copyWith(
+              fontWeight: FontWeight.w600,
               color: scheme.onSurfaceVariant,
             ),
           ),
@@ -76,6 +75,7 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
 
     return AppBar(
       backgroundColor: background,
+      foregroundColor: scheme.onSurface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -83,8 +83,7 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
       toolbarHeight: kToolbarHeight,
       titleSpacing: 20,
       leading: leading,
-      automaticallyImplyLeading:
-          leading == null && (showBackButton ?? true),
+      automaticallyImplyLeading: leading == null && (showBackButton ?? true),
       iconTheme: IconThemeData(color: scheme.onSurface, size: 22),
       actionsIconTheme: IconThemeData(color: scheme.onSurface, size: 22),
       title: titleColumn,

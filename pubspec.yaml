@@ -47,6 +47,9 @@ dependencies:
   url_launcher: ^6.3.3
   nepali_utils: ^3.0.8
   keep_screen_on: ^7.0.0
+  # Pinned: 2.x migrated to package:material_ui while this app still uses the
+  # Material library bundled with the Flutter SDK.
+  dynamic_color: 1.8.1
 
 dev_dependencies:
   flutter_test:

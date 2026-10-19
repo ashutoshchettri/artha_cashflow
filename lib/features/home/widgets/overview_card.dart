@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/currency/currency.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../providers/currency_provider.dart';
 import '../../../providers/home_provider.dart';
 
@@ -23,13 +24,17 @@ class OverviewCard extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final currency = ref.watch(selectedCurrencyProvider);
 
-    final gradientStart = colorScheme.primary;
-    final gradientEnd =
-    Color.lerp(colorScheme.primary, Colors.black, 0.42)!;
+    // Derive the whole gradient from the primary hue. Material You's tertiary
+    // role intentionally uses a different hue, so blending it into the card
+    // made wallpaper palettes look muddy. Keeping one deep, saturated hue also
+    // keeps the white card content legible in every scheme.
+    final deepPrimary = _deepPrimary(colorScheme.primary);
+    final gradientStart = Color.lerp(deepPrimary, Colors.white, 0.08)!;
+    final gradientEnd = Color.lerp(deepPrimary, Colors.black, 0.22)!;
 
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: AppShapes.hugeRadius,
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -37,7 +42,7 @@ class OverviewCard extends ConsumerWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: colorScheme.primary.withValues(alpha: 0.28),
+            color: deepPrimary.withValues(alpha: 0.28),
             blurRadius: 24,
             spreadRadius: -6,
             offset: const Offset(0, 12),
@@ -73,13 +78,13 @@ class OverviewCard extends ConsumerWidget {
   }
 
   Widget _buildContent(
-      BuildContext context, {
-        required Currency currency,
-        required int? expense,
-        required int? income,
-        required int? net,
-        bool hasError = false,
-      }) {
+    BuildContext context, {
+    required Currency currency,
+    required int? expense,
+    required int? income,
+    required int? net,
+    bool hasError = false,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -98,10 +103,7 @@ class OverviewCard extends ConsumerWidget {
               ),
             ),
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 5,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(20),
@@ -281,10 +283,7 @@ class _SplitBar extends StatelessWidget {
   final int? income;
   final int? expense;
 
-  const _SplitBar({
-    required this.income,
-    required this.expense,
-  });
+  const _SplitBar({required this.income, required this.expense});
 
   @override
   Widget build(BuildContext context) {
@@ -325,6 +324,19 @@ class _SplitBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Narrows [color] to a deep tone with the same hue until white text is
+/// readable on it. This keeps the hero card rich and coherent for both custom
+/// accents and wallpaper-derived Material You palettes.
+Color _deepPrimary(Color color) {
+  var result = color;
+
+  for (var i = 0; i < 14 && result.computeLuminance() > 0.14; i++) {
+    result = Color.lerp(result, Colors.black, 0.08)!;
+  }
+
+  return result;
 }
 
 String _formatPlain(int amountMinor, Currency currency) {

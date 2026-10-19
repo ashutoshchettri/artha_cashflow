@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/calendar/nepali_date.dart';
 import '../../../core/currency/currency.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/widgets/installed_app_icon.dart';
 import '../../../providers/calendar_provider.dart';
@@ -16,18 +17,14 @@ import 'transaction_empty_state.dart';
 class SectionTitle extends StatelessWidget {
   final String title;
 
-  const SectionTitle({
-    super.key,
-    required this.title,
-  });
+  const SectionTitle({super.key, required this.title});
 
   @override
   Widget build(BuildContext context) {
     return Text(
       title,
-      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-      ),
+      style: Theme.of(context).textTheme.titleMedium
+          ?.copyWith(fontWeight: FontWeight.w700),
     );
   }
 }
@@ -35,10 +32,7 @@ class SectionTitle extends StatelessWidget {
 class RecentTransactionsSection extends ConsumerWidget {
   final AsyncValue<HomeOverview> transactions;
 
-  const RecentTransactionsSection({
-    super.key,
-    required this.transactions,
-  });
+  const RecentTransactionsSection({super.key, required this.transactions});
 
   bool _shouldShowTransaction(Transaction transaction) {
     if (transaction.source == 'manual') return true;
@@ -56,24 +50,15 @@ class RecentTransactionsSection extends ConsumerWidget {
         transactions.when(
           skipLoadingOnReload: false,
           skipLoadingOnRefresh: false,
-          loading: () => _card(
-            colorScheme,
-            const TransactionsLoading(),
-          ),
-          error: (_, _) => _card(
-            colorScheme,
-            const TransactionsError(),
-          ),
+          loading: () => _card(colorScheme, const TransactionsLoading()),
+          error: (_, _) => _card(colorScheme, const TransactionsError()),
           data: (overview) {
             final items = overview.transactions
                 .where(_shouldShowTransaction)
                 .toList();
 
             if (items.isEmpty) {
-              return _card(
-                colorScheme,
-                const TransactionEmptyState(),
-              );
+              return _card(colorScheme, const TransactionEmptyState());
             }
 
             final days = _groupByDay(items);
@@ -92,8 +77,7 @@ class RecentTransactionsSection extends ConsumerWidget {
                           TransactionWithAccountIcon(
                             key: ValueKey(days[d].transactions[i].id),
                             transaction: days[d].transactions[i],
-                            showDivider:
-                                i != days[d].transactions.length - 1,
+                            showDivider: i != days[d].transactions.length - 1,
                           ),
                       ],
                     ),
@@ -113,7 +97,7 @@ class RecentTransactionsSection extends ConsumerWidget {
       width: double.infinity,
       child: Material(
         color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(20),
+        shape: AppShapes.card,
         clipBehavior: Clip.antiAlias,
         child: child,
       ),
@@ -142,18 +126,13 @@ class _TransactionDay {
   final DateTime date;
   final List<Transaction> transactions;
 
-  const _TransactionDay({
-    required this.date,
-    required this.transactions,
-  });
+  const _TransactionDay({required this.date, required this.transactions});
 }
 
 class _DateHeader extends ConsumerWidget {
   final DateTime date;
 
-  const _DateHeader({
-    required this.date,
-  });
+  const _DateHeader({required this.date});
 
   String _label() {
     final now = DateTime.now();
@@ -255,10 +234,10 @@ class TransactionWithAccountIcon extends ConsumerWidget {
     final logoPath = sourceId == null
         ? null
         : ref
-        .watch(financialSourceByIdProvider(sourceId))
-        .asData
-        ?.value
-        ?.logoPath;
+              .watch(financialSourceByIdProvider(sourceId))
+              .asData
+              ?.value
+              ?.logoPath;
 
     final currency = ref.watch(selectedCurrencyProvider);
 
@@ -267,8 +246,7 @@ class TransactionWithAccountIcon extends ConsumerWidget {
         TransactionTile(
           transaction: transaction,
           currency: currency,
-          appIcon: logoPath != null &&
-              logoPath.startsWith('app://')
+          appIcon: logoPath != null && logoPath.startsWith('app://')
               ? InstalledAppIcon(
                   packageName: logoPath.substring(6),
                   size: 46,
@@ -316,12 +294,12 @@ class TransactionTile extends StatelessWidget {
     final sign = isTransfer ? '\u2194' : (isExpense ? '-' : '+');
 
     final amountLabel = formatMoney(transaction.amountMinor.abs(), currency);
-    final timeLabel =
-    DateFormat('h:mm a').format(transaction.transactionDate);
+    final timeLabel = DateFormat('h:mm a').format(transaction.transactionDate);
 
     final merchant = transaction.merchant?.trim();
-    final merchantName =
-    merchant != null && merchant.isNotEmpty ? merchant : 'Unnamed';
+    final merchantName = merchant != null && merchant.isNotEmpty
+        ? merchant
+        : 'Unnamed';
 
     return InkWell(
       onTap: onTap,
@@ -333,8 +311,8 @@ class TransactionTile extends StatelessWidget {
             SizedBox(
               width: 46,
               height: 46,
-              child: appIcon ??
-                  _FallbackTransactionIcon(type: transaction.type),
+              child:
+                  appIcon ?? _FallbackTransactionIcon(type: transaction.type),
             ),
             const SizedBox(width: 13),
             Expanded(
@@ -418,9 +396,7 @@ class TransactionTile extends StatelessWidget {
 class _TypeBadge extends StatelessWidget {
   final String type;
 
-  const _TypeBadge({
-    required this.type,
-  });
+  const _TypeBadge({required this.type});
 
   @override
   Widget build(BuildContext context) {
@@ -436,8 +412,8 @@ class _TypeBadge extends StatelessWidget {
     final (label, icon) = isTransfer
         ? ('Transfer', Icons.swap_horiz)
         : isExpense
-            ? ('Expense', Icons.arrow_upward_rounded)
-            : ('Income', Icons.arrow_downward_rounded);
+        ? ('Expense', Icons.arrow_upward_rounded)
+        : ('Income', Icons.arrow_downward_rounded);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),

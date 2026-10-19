@@ -7,6 +7,7 @@ import '../../core/widgets/app_app_bar.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/currency_provider.dart';
 import '../../providers/financial_source_provider.dart';
+import '../../core/theme/app_theme.dart';
 import '../../providers/transaction_controller.dart';
 import '../../core/widgets/installed_app_icon.dart';
 import 'widgets/amount_field.dart';
@@ -368,12 +369,12 @@ class _AddTransactionFormState extends ConsumerState<AddTransactionForm>
                   ),
                 ),
                 child: _isSaving
-                    ? const SizedBox(
+                    ? SizedBox(
                   width: 22,
                   height: 22,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: AppTheme.onAccent(accentColor),
                   ),
                 )
                     : Text(

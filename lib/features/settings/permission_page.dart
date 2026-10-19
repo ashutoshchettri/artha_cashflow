@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_app_bar.dart';
 import '../notifications/notification_access.dart';
 
@@ -156,8 +155,11 @@ class _PermissionPageState extends State<PermissionPage>
           isError: true,
         );
       } else {
-        _snack(context, '${entry.title} permission was not granted.',
-            isError: true);
+        _snack(
+          context,
+          '${entry.title} permission was not granted.',
+          isError: true,
+        );
       }
     } catch (_) {
       if (!mounted) return;
@@ -215,11 +217,9 @@ class _PermissionPageState extends State<PermissionPage>
     return switch (_statuses[entry.permission]) {
       PermissionStatus.granted => _PermState.granted,
       PermissionStatus.limited ||
-      PermissionStatus.provisional =>
-          _PermState.limited,
+      PermissionStatus.provisional => _PermState.limited,
       PermissionStatus.permanentlyDenied ||
-      PermissionStatus.restricted =>
-          _PermState.blocked,
+      PermissionStatus.restricted => _PermState.blocked,
       PermissionStatus.denied => _PermState.denied,
       _ => null,
     };
@@ -231,8 +231,8 @@ class _PermissionPageState extends State<PermissionPage>
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    final surface = isDark ? scheme.surface : AppColors.neutral;
-    final card = isDark ? scheme.surfaceContainerHigh : Colors.white;
+    final surface = scheme.surface;
+    final card = scheme.surfaceContainerLow;
     final ink = scheme.onSurface;
     final muted = scheme.onSurfaceVariant;
     final primary = scheme.primary;
@@ -264,12 +264,12 @@ class _PermissionPageState extends State<PermissionPage>
                   boxShadow: isDark
                       ? null
                       : [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.03),
+                            blurRadius: 14,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: Column(
@@ -286,11 +286,7 @@ class _PermissionPageState extends State<PermissionPage>
                         onTap: () => _handleTap(_entries[i]),
                       ),
                       if (i != _entries.length - 1)
-                        const Divider(
-                          height: 1,
-                          thickness: 1,
-                          indent: 74,
-                        ),
+                        const Divider(height: 1, thickness: 1, indent: 74),
                     ],
                   ],
                 ),
@@ -301,19 +297,15 @@ class _PermissionPageState extends State<PermissionPage>
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      Icons.info_outline_rounded,
-                      size: 16,
-                      color: muted,
-                    ),
+                    Icon(Icons.info_outline_rounded, size: 16, color: muted),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         'Artha only asks for access it needs. It reads wallet '
-                            'notifications to record transactions and never '
-                            'sends notifications of its own. You can review or '
-                            'revoke any access at any time from your device '
-                            'settings.',
+                        'notifications to record transactions and never '
+                        'sends notifications of its own. You can review or '
+                        'revoke any access at any time from your device '
+                        'settings.',
                         style: TextStyle(
                           fontSize: 12,
                           height: 1.5,
@@ -377,8 +369,9 @@ class _PermissionPageState extends State<PermissionPage>
             ],
           ),
           behavior: SnackBarBehavior.floating,
-          backgroundColor:
-          isError ? scheme.errorContainer : scheme.primaryContainer,
+          backgroundColor: isError
+              ? scheme.errorContainer
+              : scheme.primaryContainer,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
@@ -413,12 +406,12 @@ class _HeroCard extends StatelessWidget {
         boxShadow: isDark
             ? null
             : [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       child: Column(
         children: [
@@ -429,11 +422,7 @@ class _HeroCard extends StatelessWidget {
               color: primary.withValues(alpha: isDark ? 0.18 : 0.10),
               borderRadius: BorderRadius.circular(22),
             ),
-            child: Icon(
-              Icons.shield_outlined,
-              size: 38,
-              color: primary,
-            ),
+            child: Icon(Icons.shield_outlined, size: 38, color: primary),
           ),
           const SizedBox(height: 20),
           Text(
@@ -449,12 +438,8 @@ class _HeroCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             'Review the access Artha uses to sync your bank messages, read '
-                'wallet notifications, and back up your data.',
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.5,
-              color: muted,
-            ),
+            'wallet notifications, and back up your data.',
+            style: TextStyle(fontSize: 13, height: 1.5, color: muted),
             textAlign: TextAlign.center,
           ),
         ],
@@ -493,26 +478,17 @@ class _PermissionTile extends StatelessWidget {
       child: InkWell(
         onTap: available ? onTap : null,
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 18,
-            vertical: 14,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           child: Row(
             children: [
               Container(
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: primary.withValues(
-                    alpha: isDark ? 0.20 : 0.10,
-                  ),
+                  color: primary.withValues(alpha: isDark ? 0.20 : 0.10),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                  entry.icon,
-                  color: primary,
-                  size: 21,
-                ),
+                child: Icon(entry.icon, color: primary, size: 21),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -534,10 +510,7 @@ class _PermissionTile extends StatelessWidget {
                           : 'Not available on this device',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: muted,
-                      ),
+                      style: TextStyle(fontSize: 12, color: muted),
                     ),
                   ],
                 ),
@@ -559,11 +532,7 @@ class _PermissionTile extends StatelessWidget {
                   ),
                 )
               else
-                _StatusPill(
-                  state: state!,
-                  primary: primary,
-                  isDark: isDark,
-                ),
+                _StatusPill(state: state!, primary: primary, isDark: isDark),
             ],
           ),
         ),

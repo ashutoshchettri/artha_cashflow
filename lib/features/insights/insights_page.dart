@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/calendar/nepali_date.dart';
 import '../../../core/currency/currency.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_app_bar.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/category_provider.dart';
@@ -44,16 +43,14 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    final surface = isDark ? scheme.surface : AppColors.neutral;
-    final card = isDark ? scheme.surfaceContainerHigh : Colors.white;
-    final border = isDark
-        ? scheme.outlineVariant.withValues(alpha: 0.4)
-        : const Color(0xFFE2E8F0);
+    final surface = scheme.surface;
+    final card = scheme.surfaceContainerLow;
+    final border = scheme.outlineVariant.withValues(alpha: 0.5);
     final ink = scheme.onSurface;
     final muted = scheme.onSurfaceVariant;
     final primary = scheme.primary;
     final error = scheme.error;
-    final track = isDark ? Colors.white10 : const Color(0xFFF1F5F9);
+    final track = scheme.surfaceContainerHighest;
 
     final currency = ref.watch(selectedCurrencyProvider);
 
@@ -67,8 +64,9 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
     final previousIncome = ref.watch(monthlyIncomeProvider(previousRange));
     final previousExpenses = ref.watch(monthlyExpenseProvider(previousRange));
 
-    final expenseBreakdown =
-    ref.watch(expensesByCategoryProvider(currentRange));
+    final expenseBreakdown = ref.watch(
+      expensesByCategoryProvider(currentRange),
+    );
     final categories = ref.watch(expenseCategoriesProvider);
 
     final hasError = [
@@ -125,9 +123,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
         body: SafeArea(
           top: false,
           bottom: false,
-          child: Center(
-            child: CircularProgressIndicator(color: primary),
-          ),
+          child: Center(child: CircularProgressIndicator(color: primary)),
         ),
       );
     }
@@ -136,10 +132,9 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
       for (final category in categoryList) category.id: category,
     };
 
-    final chartEntries = breakdown.entries
-        .where((entry) => entry.value > 0)
-        .toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
+    final chartEntries =
+        breakdown.entries.where((entry) => entry.value > 0).toList()
+          ..sort((a, b) => b.value.compareTo(a.value));
 
     final categoryColors = _chartColors(scheme);
     final totalExpenses = currentExpenses;
@@ -233,8 +228,9 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                         previousIncome: oldIncome,
                         previousExpenses: oldExpenses,
                         currentLabel: _shortMonth(month),
-                        previousLabel:
-                        _shortMonth(DateTime(month.year, month.month - 1)),
+                        previousLabel: _shortMonth(
+                          DateTime(month.year, month.month - 1),
+                        ),
                         currency: currency,
                         primary: primary,
                         error: error,
@@ -248,17 +244,9 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        _LegendDot(
-                          label: 'Income',
-                          color: primary,
-                          ink: ink,
-                        ),
+                        _LegendDot(label: 'Income', color: primary, ink: ink),
                         const SizedBox(width: 20),
-                        _LegendDot(
-                          label: 'Expenses',
-                          color: error,
-                          ink: ink,
-                        ),
+                        _LegendDot(label: 'Expenses', color: error, ink: ink),
                       ],
                     ),
                   ],
@@ -279,56 +267,51 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                 isDark: isDark,
                 child: chartEntries.isEmpty
                     ? _EmptyChart(
-                  message: 'No categorized expenses this month.',
-                  muted: muted,
-                )
-                    : Column(
-                  children: [
-                    SizedBox(
-                      height: 210,
-                      child: PieChart(
-                        PieChartData(
-                          sectionsSpace: 3,
-                          centerSpaceRadius: 56,
-                          startDegreeOffset: -90,
-                          sections: [
-                            for (var i = 0;
-                            i < chartEntries.length;
-                            i++)
-                              PieChartSectionData(
-                                value:
-                                chartEntries[i].value.toDouble(),
-                                color: categoryColors[
-                                i % categoryColors.length],
-                                radius: 26,
-                                showTitle: false,
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    for (var i = 0;
-                    i < chartEntries.length;
-                    i++)
-                      _CategoryBreakdownRow(
-                        name: categoryNames[chartEntries[i].key]
-                            ?.name ??
-                            'Unknown',
-                        amountMinor: chartEntries[i].value,
-                        currency: currency,
-                        totalMinor: chartEntries.fold<int>(
-                          0,
-                              (sum, entry) => sum + entry.value,
-                        ),
-                        color:
-                        categoryColors[i % categoryColors.length],
+                        message: 'No categorized expenses this month.',
                         muted: muted,
-                        ink: ink,
-                        track: track,
+                      )
+                    : Column(
+                        children: [
+                          SizedBox(
+                            height: 210,
+                            child: PieChart(
+                              PieChartData(
+                                sectionsSpace: 3,
+                                centerSpaceRadius: 56,
+                                startDegreeOffset: -90,
+                                sections: [
+                                  for (var i = 0; i < chartEntries.length; i++)
+                                    PieChartSectionData(
+                                      value: chartEntries[i].value.toDouble(),
+                                      color:
+                                          categoryColors[i %
+                                              categoryColors.length],
+                                      radius: 26,
+                                      showTitle: false,
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          for (var i = 0; i < chartEntries.length; i++)
+                            _CategoryBreakdownRow(
+                              name:
+                                  categoryNames[chartEntries[i].key]?.name ??
+                                  'Unknown',
+                              amountMinor: chartEntries[i].value,
+                              currency: currency,
+                              totalMinor: chartEntries.fold<int>(
+                                0,
+                                (sum, entry) => sum + entry.value,
+                              ),
+                              color: categoryColors[i % categoryColors.length],
+                              muted: muted,
+                              ink: ink,
+                              track: track,
+                            ),
+                        ],
                       ),
-                  ],
-                ),
               ),
 
               const SizedBox(height: 28),
@@ -444,9 +427,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                 : () => setState(() => _monthOffset++),
             icon: Icon(
               Icons.chevron_right_rounded,
-              color: isCurrentMonth
-                  ? muted.withValues(alpha: 0.4)
-                  : ink,
+              color: isCurrentMonth ? muted.withValues(alpha: 0.4) : ink,
             ),
           ),
         ],
@@ -490,12 +471,12 @@ class _SummaryCard extends StatelessWidget {
         boxShadow: isDark
             ? null
             : [
-          BoxShadow(
-            color: color.withValues(alpha: 0.045),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
+                BoxShadow(
+                  color: color.withValues(alpha: 0.045),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -534,9 +515,7 @@ class _SummaryCard extends StatelessWidget {
               fontWeight: FontWeight.w800,
               letterSpacing: -0.7,
               height: 1.15,
-              fontFeatures: const [
-                FontFeature.tabularFigures(),
-              ],
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],
@@ -573,10 +552,7 @@ class _SectionHeading extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 3),
-        Text(
-          subtitle,
-          style: TextStyle(fontSize: 12, color: muted),
-        ),
+        Text(subtitle, style: TextStyle(fontSize: 12, color: muted)),
       ],
     );
   }
@@ -603,12 +579,12 @@ class _ChartCard extends StatelessWidget {
         boxShadow: isDark
             ? null
             : [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       child: child,
     );
@@ -657,7 +633,7 @@ class _MonthlyBarChart extends StatelessWidget {
 
     final maxValue = values.fold<double>(
       0,
-          (maximum, value) => value > maximum ? value : maximum,
+      (maximum, value) => value > maximum ? value : maximum,
     );
 
     final maxY = maxValue <= 0 ? 100.0 : maxValue * 1.25;
@@ -671,10 +647,8 @@ class _MonthlyBarChart extends StatelessWidget {
           show: true,
           drawVerticalLine: false,
           horizontalInterval: maxY / 4,
-          getDrawingHorizontalLine: (_) => FlLine(
-            color: border,
-            strokeWidth: 1,
-          ),
+          getDrawingHorizontalLine: (_) =>
+              FlLine(color: border, strokeWidth: 1),
         ),
         borderData: FlBorderData(show: false),
         barTouchData: BarTouchData(
@@ -755,17 +729,13 @@ class _MonthlyBarChart extends StatelessWidget {
           toY: income / 100,
           width: 15,
           color: primary,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(5),
-          ),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(5)),
         ),
         BarChartRodData(
           toY: expenses / 100,
           width: 15,
           color: error,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(5),
-          ),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(5)),
         ),
       ],
     );
@@ -791,16 +761,10 @@ class _LegendDot extends StatelessWidget {
         Container(
           width: 9,
           height: 9,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 7),
-        Text(
-          label,
-          style: TextStyle(fontSize: 12, color: ink),
-        ),
+        Text(label, style: TextStyle(fontSize: 12, color: ink)),
       ],
     );
   }
@@ -829,8 +793,7 @@ class _CategoryBreakdownRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final percentage =
-    totalMinor > 0 ? amountMinor / totalMinor * 100 : 0.0;
+    final percentage = totalMinor > 0 ? amountMinor / totalMinor * 100 : 0.0;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
@@ -921,8 +884,7 @@ class _ComparisonRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final difference = current - previous;
-    final percentage =
-    previous > 0 ? difference.abs() / previous * 100 : null;
+    final percentage = previous > 0 ? difference.abs() / previous * 100 : null;
 
     final changeLabel = previous == 0
         ? (current == 0 ? 'No change' : 'New activity')
@@ -974,10 +936,7 @@ class _ComparisonRow extends StatelessWidget {
                 style: TextStyle(fontSize: 11, color: muted),
               ),
             ),
-            Text(
-              changeLabel,
-              style: TextStyle(fontSize: 11, color: muted),
-            ),
+            Text(changeLabel, style: TextStyle(fontSize: 11, color: muted)),
           ],
         ),
       ],
@@ -999,11 +958,7 @@ class _EmptyChart extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.pie_chart_outline_rounded,
-              size: 42,
-              color: muted,
-            ),
+            Icon(Icons.pie_chart_outline_rounded, size: 42, color: muted),
             const SizedBox(height: 12),
             Text(
               message,
@@ -1049,10 +1004,7 @@ class _ErrorState extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Text(
-              'Please try again.',
-              style: TextStyle(color: muted),
-            ),
+            Text('Please try again.', style: TextStyle(color: muted)),
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: onRetry,
@@ -1128,8 +1080,9 @@ String _formatAmount(int amountMinor, Currency currency) {
     buffer.write(digits[i]);
   }
 
-  final decimalPart =
-  decimals == 0 ? '' : '.${decimals.toString().padLeft(2, '0')}';
+  final decimalPart = decimals == 0
+      ? ''
+      : '.${decimals.toString().padLeft(2, '0')}';
 
   return '${moneySymbol(currency)}${buffer.toString()}$decimalPart';
 }

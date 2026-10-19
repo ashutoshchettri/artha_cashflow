@@ -60,9 +60,7 @@ class _HomeShellState extends State<HomeShell> {
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    final barColor = isDark
-        ? scheme.surfaceContainerHighest
-        : Colors.white;
+    final barColor = isDark ? scheme.surfaceContainerHighest : Colors.white;
 
     final barBorder = isDark
         ? Colors.white.withValues(alpha: 0.2)
@@ -91,19 +89,19 @@ class _HomeShellState extends State<HomeShell> {
             border: Border.all(color: barBorder, width: 1),
             boxShadow: isDark
                 ? [
-              BoxShadow(
-                color: Colors.white.withValues(alpha: 0.04),
-                blurRadius: 12,
-                spreadRadius: -2,
-              ),
-            ]
+                    BoxShadow(
+                      color: Colors.white.withValues(alpha: 0.04),
+                      blurRadius: 12,
+                      spreadRadius: -2,
+                    ),
+                  ]
                 : [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.10),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-            ],
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.10),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
           ),
           child: Row(
             children: [
@@ -133,6 +131,7 @@ class _HomeShellState extends State<HomeShell> {
       ),
     );
   }
+
   Widget _buildNavItem({
     required int index,
     required IconData icon,

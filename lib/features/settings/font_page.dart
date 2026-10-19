@@ -14,13 +14,15 @@ class FontPage extends ConsumerWidget {
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    final surface = isDark ? scheme.surface : AppColors.neutral;
-    final card = isDark ? scheme.surfaceContainerHigh : Colors.white;
+    final surface = scheme.surface;
+    final card = scheme.surfaceContainerLow;
     final ink = scheme.onSurface;
     final muted = scheme.onSurfaceVariant;
     final primary = scheme.primary;
 
-    final selectedFont = ref.watch(fontProvider).when(
+    final selectedFont = ref
+        .watch(fontProvider)
+        .when(
           data: (font) => font,
           loading: () => AppFont.systemDefault,
           error: (_, _) => AppFont.systemDefault,
@@ -96,11 +98,7 @@ class _Card extends StatelessWidget {
   final Color card;
   final bool isDark;
 
-  const _Card({
-    required this.child,
-    required this.card,
-    required this.isDark,
-  });
+  const _Card({required this.child, required this.card, required this.isDark});
 
   @override
   Widget build(BuildContext context) {
@@ -156,26 +154,17 @@ class _FontOptionTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 18,
-            vertical: 14,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           child: Row(
             children: [
               Container(
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: primary.withValues(
-                    alpha: isDark ? 0.20 : 0.10,
-                  ),
+                  color: primary.withValues(alpha: isDark ? 0.20 : 0.10),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                  icon,
-                  color: primary,
-                  size: 21,
-                ),
+                child: Icon(icon, color: primary, size: 21),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -193,10 +182,7 @@ class _FontOptionTile extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       subtitle,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: muted,
-                      ),
+                      style: TextStyle(fontSize: 12, color: muted),
                     ),
                   ],
                 ),
@@ -242,10 +228,10 @@ class _SelectionIndicator extends StatelessWidget {
         ),
       ),
       child: selected
-          ? const Icon(
+          ? Icon(
               Icons.check_rounded,
               size: 14,
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.onPrimary,
             )
           : null,
     );
@@ -254,15 +240,15 @@ class _SelectionIndicator extends StatelessWidget {
 
 IconData _fontIcon(AppFont font) {
   return switch (font) {
-        AppFont.systemDefault => Icons.device_hub_rounded,
-        AppFont.Marope => Icons.style_rounded,
-        AppFont.FFCocon => Icons.style_rounded,
-        AppFont.GoogleSans => Icons.style_rounded,
-        AppFont.GoogleSansRounded => Icons.style_rounded,
-        AppFont.Montserrat => Icons.style_rounded,
-        AppFont.PlusJakartaSans => Icons.style_rounded,
-        AppFont.Poppins => Icons.style_rounded,
-        AppFont.SpaceGrotesk => Icons.style_rounded,
-        AppFont.WorkSans => Icons.style_rounded,
-      };
+    AppFont.systemDefault => Icons.device_hub_rounded,
+    AppFont.Marope => Icons.style_rounded,
+    AppFont.FFCocon => Icons.style_rounded,
+    AppFont.GoogleSans => Icons.style_rounded,
+    AppFont.GoogleSansRounded => Icons.style_rounded,
+    AppFont.Montserrat => Icons.style_rounded,
+    AppFont.PlusJakartaSans => Icons.style_rounded,
+    AppFont.Poppins => Icons.style_rounded,
+    AppFont.SpaceGrotesk => Icons.style_rounded,
+    AppFont.WorkSans => Icons.style_rounded,
+  };
 }

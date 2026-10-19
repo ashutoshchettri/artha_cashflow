@@ -3,17 +3,10 @@ import 'package:flutter/material.dart';
 import '../../transactions/add_transaction_page.dart';
 
 Future<void> showAddTransactionSheet(BuildContext context) async {
-  final theme = Theme.of(context);
-  final isDark = theme.brightness == Brightness.dark;
-
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: isDark ? const Color(0xFF000000) : Colors.white,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-    ),
     builder: (_) => const _AddTransactionSheet(),
   );
 }

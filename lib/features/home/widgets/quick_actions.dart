@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../transactions/add_transaction_page.dart';
 
 class QuickActions extends StatelessWidget {
@@ -20,8 +21,7 @@ class QuickActions extends StatelessWidget {
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (_) =>
-                      const AddTransactionPage(type: 'expense'),
+                  builder: (_) => const AddTransactionPage(type: 'expense'),
                 ),
               );
             },
@@ -33,12 +33,11 @@ class QuickActions extends StatelessWidget {
             icon: Icons.add_rounded,
             label: 'Income',
             backgroundColor: colorScheme.primary,
-            foregroundColor: Colors.white,
+            foregroundColor: colorScheme.onPrimary,
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (_) =>
-                      const AddTransactionPage(type: 'income'),
+                  builder: (_) => const AddTransactionPage(type: 'income'),
                 ),
               );
             },
@@ -69,15 +68,12 @@ class QuickActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: backgroundColor,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: AppShapes.largeRadius,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppShapes.largeRadius,
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 14,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [

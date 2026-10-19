@@ -31,8 +31,8 @@ class SettingsPage extends ConsumerWidget {
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    final surface = isDark ? scheme.surface : AppColors.neutral;
-    final card = isDark ? scheme.surfaceContainerHigh : Colors.white;
+    final surface = scheme.surface;
+    final card = scheme.surfaceContainerLow;
     final ink = scheme.onSurface;
     final muted = scheme.onSurfaceVariant;
     final primary = scheme.primary;
@@ -69,9 +69,7 @@ class SettingsPage extends ConsumerWidget {
                   isDark: isDark,
                   onTap: () {
                     Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const AccountsPage(),
-                      ),
+                      MaterialPageRoute(builder: (_) => const AccountsPage()),
                     );
                   },
                 ),
@@ -85,9 +83,7 @@ class SettingsPage extends ConsumerWidget {
                   isDark: isDark,
                   onTap: () {
                     Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const CategoryPage(),
-                      ),
+                      MaterialPageRoute(builder: (_) => const CategoryPage()),
                     );
                   },
                 ),
@@ -126,9 +122,7 @@ class SettingsPage extends ConsumerWidget {
                   isDark: isDark,
                   onTap: () {
                     Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const SmsSyncPage(),
-                      ),
+                      MaterialPageRoute(builder: (_) => const SmsSyncPage()),
                     );
                   },
                 ),
@@ -158,9 +152,7 @@ class SettingsPage extends ConsumerWidget {
                   isDark: isDark,
                   onTap: () {
                     Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const PermissionPage(),
-                      ),
+                      MaterialPageRoute(builder: (_) => const PermissionPage()),
                     );
                   },
                 ),
@@ -191,49 +183,47 @@ class SettingsPage extends ConsumerWidget {
                   isDark: isDark,
                   onTap: () {
                     Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const ThemePage(),
-                      ),
+                      MaterialPageRoute(builder: (_) => const ThemePage()),
                     );
                   },
                 ),
                 _SettingsTile(
                   icon: Icons.text_fields_rounded,
                   title: 'Font',
-                  subtitle: ref.watch(fontProvider).when(
-                    data: (font) => font.label,
-                    loading: () => 'System default',
-                    error: (_, _) => 'System default',
-                  ),
+                  subtitle: ref
+                      .watch(fontProvider)
+                      .when(
+                        data: (font) => font.label,
+                        loading: () => 'System default',
+                        error: (_, _) => 'System default',
+                      ),
                   ink: ink,
                   muted: muted,
                   primary: primary,
                   isDark: isDark,
                   onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const FontPage(),
-                      ),
-                    );
+                    Navigator.of(
+                      context,
+                    ).push(MaterialPageRoute(builder: (_) => const FontPage()));
                   },
                 ),
                 _SettingsTile(
                   icon: Icons.event_note_rounded,
                   title: 'Calendar',
-                  subtitle: ref.watch(calendarSystemProvider).when(
-                    data: (system) => system.label,
-                    loading: () => CalendarSystem.english.label,
-                    error: (_, _) => CalendarSystem.english.label,
-                  ),
+                  subtitle: ref
+                      .watch(calendarSystemProvider)
+                      .when(
+                        data: (system) => system.label,
+                        loading: () => CalendarSystem.english.label,
+                        error: (_, _) => CalendarSystem.english.label,
+                      ),
                   ink: ink,
                   muted: muted,
                   primary: primary,
                   isDark: isDark,
                   onTap: () {
                     Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const CalendarPage(),
-                      ),
+                      MaterialPageRoute(builder: (_) => const CalendarPage()),
                     );
                   },
                 ),
@@ -247,9 +237,7 @@ class SettingsPage extends ConsumerWidget {
                   isDark: isDark,
                   onTap: () {
                     Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const CurrencyPage(),
-                      ),
+                      MaterialPageRoute(builder: (_) => const CurrencyPage()),
                     );
                   },
                 ),
@@ -272,9 +260,7 @@ class SettingsPage extends ConsumerWidget {
                   isDark: isDark,
                   onTap: () {
                     Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const AppLockPage(),
-                      ),
+                      MaterialPageRoute(builder: (_) => const AppLockPage()),
                     );
                   },
                 ),
@@ -326,9 +312,7 @@ class SettingsPage extends ConsumerWidget {
                   isDark: isDark,
                   onTap: () {
                     Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const AboutPage(),
-                      ),
+                      MaterialPageRoute(builder: (_) => const AboutPage()),
                     );
                   },
                 ),
@@ -365,10 +349,8 @@ class _SettingsSection extends StatelessWidget {
           padding: const EdgeInsets.only(left: 4, bottom: 10),
           child: Text(
             title,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: primary,
-            ),
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(fontWeight: FontWeight.w700, color: primary),
           ),
         ),
         Container(
@@ -378,12 +360,12 @@ class _SettingsSection extends StatelessWidget {
             boxShadow: isDark
                 ? null
                 : [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
-                blurRadius: 14,
-                offset: const Offset(0, 4),
-              ),
-            ],
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -429,26 +411,17 @@ class _SettingsTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 18,
-            vertical: 14,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           child: Row(
             children: [
               Container(
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: primary.withValues(
-                    alpha: isDark ? 0.20 : 0.10,
-                  ),
+                  color: primary.withValues(alpha: isDark ? 0.20 : 0.10),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                  icon,
-                  color: primary,
-                  size: 21,
-                ),
+                child: Icon(icon, color: primary, size: 21),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -468,20 +441,13 @@ class _SettingsTile extends StatelessWidget {
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: muted,
-                      ),
+                      style: TextStyle(fontSize: 12, color: muted),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: muted,
-                size: 20,
-              ),
+              Icon(Icons.chevron_right_rounded, color: muted, size: 20),
             ],
           ),
         ),
