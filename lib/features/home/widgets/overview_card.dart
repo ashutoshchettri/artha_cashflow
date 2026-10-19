@@ -5,9 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/currency/currency.dart';
 import '../../../providers/currency_provider.dart';
 import '../../../providers/home_provider.dart';
-import '../../settings/widgets/expressive_bits.dart';
 
-const _droplet = StarBorder(
+const _scallop = StarBorder(
   points: 8,
   innerRadiusRatio: 0.88,
   pointRounding: 0.5,
@@ -33,8 +32,8 @@ class OverviewCard extends ConsumerWidget {
       variant: M3ECardVariant.filled,
       color: scheme.primaryContainer,
       expanded: true,
-      borderRadius: BorderRadius.all(Radius.circular(36)),
-      padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
+      borderRadius: const BorderRadius.all(Radius.circular(36)),
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
       child: overview.when(
         loading: () => _Content(
           currency: currency,
@@ -84,256 +83,133 @@ class _Content extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final m3e = M3ETheme.of(context);
     final onContainer = scheme.onPrimaryContainer;
+
+    final loading = !hasError && net == null;
+
+    final trendIcon = net == null
+        ? Icons.show_chart_rounded
+        : net! >= 0
+        ? Icons.trending_up_rounded
+        : Icons.trending_down_rounded;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        _topRow(context, scheme, onContainer),
-        const SizedBox(height: 20),
-        if (hasError)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Text(
-              'Unable to load',
-              style: M3ETheme.of(context)
-                  .typography
-                  .emphasized
-                  .titleMedium
-                  .copyWith(color: onContainer),
-            ),
-          )
-        else ...[
-          _incomeExpenseRow(context, scheme, onContainer),
-          const SizedBox(height: 18),
-          _splitSplit(context, scheme, onContainer),
-          if (net != null) ...[
-            const SizedBox(height: 14),
-            _netPill(context, scheme, onContainer),
-          ],
-        ],
-      ],
-    );
-  }
-
-  Widget _topRow(
-      BuildContext context, ColorScheme scheme, Color onContainer) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        _SoftKnob(
-          text: 'Summary',
-          foreground: onContainer,
-        ),
-        _PillChip(
-          icon: Icons.calendar_today_rounded,
-          label: filterLabel,
-          foreground: onContainer,
-        ),
-      ],
-    );
-  }
-
-  Widget _incomeExpenseRow(
-      BuildContext context, ColorScheme scheme, Color onContainer) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          flex: 5,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: _StatTile(
-              label: 'Income',
-              amount: income,
-              currency: currency,
-              accent: scheme.primary,
-              foreground: onContainer,
-            ),
-          ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          flex: 6,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: _DropletTile(
-              label: 'Expense',
-              amount: expense,
-              currency: currency,
-              fillColor: scheme.error,
-              foreground: scheme.onError,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _splitSplit(
-      BuildContext context, ColorScheme scheme, Color onContainer) {
-    return _gradientSplit(context, scheme, onContainer);
-  }
-
-  Widget _gradientSplit(
-      BuildContext context, ColorScheme scheme, Color onContainer) {
-    final incomeValue = income ?? 0;
-    final expenseValue = expense ?? 0;
-    final total = incomeValue + expenseValue;
-
-    if (total <= 0) {
-      return const SizedBox(height: 10);
-    }
-
-    return ClipRRect(
-      borderRadius: const BorderRadius.all(Radius.circular(999)),
-      child: SizedBox(
-        height: 10,
-        child: Stack(
+        Row(
           children: [
-            Container(color: onContainer.withValues(alpha: 0.16)),
-            if (incomeValue > 0)
-              FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: incomeValue / total,
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        scheme.primary.withValues(alpha: 0.92),
-                        scheme.primary,
-                      ],
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                    ),
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(999),
-                      bottomLeft: Radius.circular(999),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Net cash flow',
+                    style: m3e.typography.emphasized.labelLarge.copyWith(
+                      color: onContainer.withValues(alpha: 0.85),
                     ),
                   ),
-                ),
-              ),
-            if (expenseValue > 0 && incomeValue > 0)
-              const SizedBox(width: 3),
-            if (expenseValue > 0)
-              FractionallySizedBox(
-                alignment: Alignment.centerRight,
-                widthFactor: expenseValue / total,
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        scheme.error.withValues(alpha: 0.92),
-                        scheme.error,
-                      ],
-                      begin: Alignment.centerRight,
-                      end: Alignment.centerLeft,
+                  const SizedBox(height: 4),
+                  if (hasError)
+                    Text(
+                      'Unable to load',
+                      style: m3e.typography.emphasized.headlineSmall.copyWith(
+                        color: onContainer,
+                      ),
+                    )
+                  else if (loading)
+                    Text(
+                      '…',
+                      style: m3e.typography.emphasized.headlineMedium.copyWith(
+                        color: onContainer,
+                        fontSize: 40,
+                      ),
+                    )
+                  else
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        _formatSigned(net!, currency),
+                        style: m3e.typography.emphasized.headlineMedium
+                            .copyWith(
+                          color: onContainer,
+                          fontSize: 40,
+                          letterSpacing: -1,
+                        ),
+                      ),
                     ),
-                    borderRadius: const BorderRadius.only(
-                      topRight: Radius.circular(999),
-                      bottomRight: Radius.circular(999),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _netPill(
-      BuildContext context, ColorScheme scheme, Color onContainer) {
-    final positive = net! >= 0;
-
-    return Align(
-      alignment: Alignment.centerRight,
-      child: HeroPill(
-        icon: positive ? Icons.trending_up_rounded : Icons.trending_down_rounded,
-        label: '${positive ? '+' : '-'}${_shortAmount(net!, currency)}',
-        color: positive ? scheme.primary : scheme.error,
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────
-// Expressive stat tile — soft shadow, big expressive number
-// ─────────────────────────────────────────────────────────────────────────
-
-class _StatTile extends StatelessWidget {
-  final String label;
-  final int? amount;
-  final Currency currency;
-  final Color accent;
-  final Color foreground;
-
-  const _StatTile({
-    required this.label,
-    required this.amount,
-    required this.currency,
-    required this.accent,
-    required this.foreground,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final m3e = M3ETheme.of(context);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.08),
-        borderRadius: const BorderRadius.all(Radius.circular(999)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _ScallopLabel(
-            icon: Icons.south_west_rounded,
-            label: label,
-            iconColor: accent,
-            labelForeground: foreground,
-          ),
-          const SizedBox(height: 12),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              amount == null ? '…' : formatMoney(amount!, currency),
-              style: m3e.typography.emphasized.headlineMedium.copyWith(
-                color: foreground,
-                fontSize: 28,
-                letterSpacing: -0.8,
-                fontFeatures: const [FontFeature.tabularFigures()],
+                ],
               ),
             ),
+            const SizedBox(width: 12),
+            Container(
+              width: 64,
+              height: 64,
+              decoration: ShapeDecoration(
+                color: scheme.primary,
+                shape: _scallop,
+              ),
+              alignment: Alignment.center,
+              child: Icon(trendIcon, size: 28, color: scheme.onPrimary),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (!hasError)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _MetricTile(
+                    label: 'Income',
+                    icon: Icons.arrow_downward_rounded,
+                    badgeColor: scheme.primary,
+                    onBadge: scheme.onPrimary,
+                    value: income,
+                    currency: currency,
+                    textColor: onContainer,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _MetricTile(
+                    label: 'Expense',
+                    icon: Icons.arrow_upward_rounded,
+                    badgeColor: scheme.error,
+                    onBadge: scheme.onError,
+                    value: expense,
+                    currency: currency,
+                    textColor: onContainer,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ],
-      ),
+      ],
     );
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────
-// Expense droplet — faceted scallop with leading soft knob
-// ─────────────────────────────────────────────────────────────────────────
-
-class _DropletTile extends StatelessWidget {
+class _MetricTile extends StatelessWidget {
   final String label;
-  final int? amount;
+  final IconData icon;
+  final Color badgeColor;
+  final Color onBadge;
+  final int? value;
   final Currency currency;
-  final Color fillColor;
-  final Color foreground;
+  final Color textColor;
 
-  const _DropletTile({
+  const _MetricTile({
     required this.label,
-    required this.amount,
+    required this.icon,
+    required this.badgeColor,
+    required this.onBadge,
+    required this.value,
     required this.currency,
-    required this.fillColor,
-    required this.foreground,
+    required this.textColor,
   });
 
   @override
@@ -341,189 +217,66 @@ class _DropletTile extends StatelessWidget {
     final m3e = M3ETheme.of(context);
 
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
-      decoration: ShapeDecoration(
-        color: fillColor,
-        shape: _droplet,
-        shadows: [
-          BoxShadow(
-            color: fillColor.withValues(alpha: 0.32),
-            offset: const Offset(0, 10),
-            blurRadius: 18,
-          ),
-        ],
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+      decoration: BoxDecoration(
+        color: textColor.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          _ScallopLabel(
-            icon: Icons.north_east_rounded,
-            label: label,
-            iconColor: foreground.withValues(alpha: 0.9),
-            labelForeground: foreground.withValues(alpha: 0.92),
+          Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration:
+                ShapeDecoration(color: badgeColor, shape: _scallop),
+                alignment: Alignment.center,
+                child: Icon(icon, size: 14, color: onBadge),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: m3e.typography.emphasized.labelMedium.copyWith(
+                    color: textColor.withValues(alpha: 0.9),
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 10),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              amount == null ? '…' : formatMoney(amount!, currency),
-              style: m3e.typography.emphasized.headlineMedium.copyWith(
-                color: foreground,
-                fontSize: 36,
-                letterSpacing: -1.0,
-                fontFeatures: const [FontFeature.tabularFigures()],
+          if (value == null)
+            Text(
+              '…',
+              style: m3e.typography.emphasized.headlineSmall.copyWith(
+                color: textColor,
+              ),
+            )
+          else
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                formatMoney(value!, currency),
+                style: m3e.typography.emphasized.headlineSmall.copyWith(
+                  color: textColor,
+                  fontSize: 22,
+                  letterSpacing: -0.4,
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────
-// Shared expressive label with soft scallop knob
-// ─────────────────────────────────────────────────────────────────────────
-
-class _ScallopLabel extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color iconColor;
-  final Color labelForeground;
-
-  const _ScallopLabel({
-    required this.icon,
-    required this.label,
-    required this.iconColor,
-    required this.labelForeground,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final m3e = M3ETheme.of(context);
-
-    return Row(
-      children: [
-        Container(
-          width: 38,
-          height: 38,
-          padding: const EdgeInsets.all(9),
-          decoration: BoxDecoration(
-            color: iconColor.withValues(alpha: 0.14),
-            borderRadius: const BorderRadius.all(Radius.circular(999)),
-          ),
-          child: Icon(icon, size: 18, color: iconColor),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            label,
-            style: m3e.typography.emphasized.labelMedium.copyWith(
-              color: labelForeground,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────
-// Soft knob label pill
-// ─────────────────────────────────────────────────────────────────────────
-
-class _SoftKnob extends StatelessWidget {
-  final String text;
-  final Color foreground;
-
-  const _SoftKnob({
-    required this.text,
-    required this.foreground,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final m3e = M3ETheme.of(context);
-
-    return Text(
-      text,
-      style: m3e.typography.emphasized.titleSmall.copyWith(
-        color: foreground.withValues(alpha: 0.85),
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────
-// Calendar chip pill
-// ─────────────────────────────────────────────────────────────────────────
-
-class _PillChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color foreground;
-
-  const _PillChip({
-    required this.icon,
-    required this.label,
-    required this.foreground,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: BoxDecoration(
-        color: foreground.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            icon,
-            size: 12,
-            color: foreground,
-          ),
-          const SizedBox(width: 6),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 140),
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: foreground,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────
-// Helpers
-// ─────────────────────────────────────────────────────────────────────────
-
-String _shortAmount(int amountMinor, Currency currency) {
-  final amount = amountMinor.abs();
-  final whole = amount ~/ 100;
-  final digits = whole.toString();
-
-  final compact = digits.length >= 7
-      ? '${(whole / 1000000).toStringAsFixed(1)}M'
-      : digits.length >= 5
-          ? '${(whole / 1000).toStringAsFixed(1)}K'
-          : digits;
-
-  return '${moneySymbol(currency)}$compact';
+String _formatSigned(int amountMinor, Currency currency) {
+  final sign = amountMinor < 0 ? '-' : '+';
+  return '$sign${formatMoney(amountMinor.abs(), currency)}';
 }

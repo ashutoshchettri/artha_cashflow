@@ -76,4 +76,60 @@ void main() {
     expect(find.text('Expense'), findsNWidgets(2));
     expect(find.text('+ NPR 0.00'), findsOneWidget);
   });
+
+  testWidgets('renders a loading skeleton with the active period label', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          selectedCurrencyProvider.overrideWithValue(defaultCurrency),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: OverviewCard(
+              overview: AsyncLoading<HomeOverview>(),
+              filterLabel: '7 Days',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('7 Days'), findsOneWidget);
+    expect(find.text('Net cash flow'), findsOneWidget);
+    expect(find.text('Income'), findsNWidgets(2));
+    expect(find.text('Expense'), findsNWidgets(2));
+    // One placeholder each for the hero amount and the two stat tiles.
+    expect(find.text('…'), findsNWidgets(3));
+  });
+
+  testWidgets('shows a friendly error state when loading fails', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          selectedCurrencyProvider.overrideWithValue(defaultCurrency),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: OverviewCard(
+              overview: AsyncError<HomeOverview>(
+                'failed',
+                StackTrace.fromString('test'),
+              ),
+              filterLabel: 'Today',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Unable to load'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Net cash flow'), findsNothing);
+  });
 }
