@@ -1,21 +1,19 @@
 import 'package:flutter/foundation.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/widgets/app_app_bar.dart';
 import '../notifications/notification_access.dart';
+import 'category_page.dart';
+import 'widgets/expressive_bits.dart';
 
-/// Display state for a permission row.
 enum _PermState { granted, denied, blocked, limited }
 
-/// A single permission or system access the user can review here.
 class _PermissionEntry {
   final IconData icon;
   final String title;
   final String description;
-
-  /// Runtime permission handled by permission_handler, or null when the entry
-  /// is backed by a separate Android system access (notification listener).
   final Permission? permission;
   final bool isNotificationAccess;
 
@@ -67,6 +65,9 @@ class _PermissionPageState extends State<PermissionPage>
   bool? _notificationAccessGranted;
   bool _loading = true;
 
+  bool get _isAndroid =>
+      defaultTargetPlatform == TargetPlatform.android;
+
   @override
   void initState() {
     super.initState();
@@ -82,7 +83,6 @@ class _PermissionPageState extends State<PermissionPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // The user may have changed access from the system settings screen.
     if (state == AppLifecycleState.resumed) {
       _load();
     }
@@ -94,18 +94,16 @@ class _PermissionPageState extends State<PermissionPage>
     final statuses = <Permission, PermissionStatus>{};
     bool? notificationAccess;
 
-    if (defaultTargetPlatform == TargetPlatform.android) {
+    if (_isAndroid) {
       for (final entry in _entries) {
         final permission = entry.permission;
         if (permission == null) continue;
-
         try {
           statuses[permission] = await permission.status;
         } catch (_) {
           statuses[permission] = PermissionStatus.denied;
         }
       }
-
       notificationAccess = await NotificationAccess.isGranted();
     }
 
@@ -131,9 +129,8 @@ class _PermissionPageState extends State<PermissionPage>
     final permission = entry.permission!;
     final current = _statuses[permission];
 
-    // Notification access can only be changed from system settings, and a
-    // granted or permanently blocked runtime permission cannot be re-requested.
-    if (current != null && (current.isGranted || current.isPermanentlyDenied)) {
+    if (current != null &&
+        (current.isGranted || current.isPermanentlyDenied)) {
       await _openSystemSettings();
       return;
     }
@@ -217,9 +214,11 @@ class _PermissionPageState extends State<PermissionPage>
     return switch (_statuses[entry.permission]) {
       PermissionStatus.granted => _PermState.granted,
       PermissionStatus.limited ||
-      PermissionStatus.provisional => _PermState.limited,
+      PermissionStatus.provisional =>
+      _PermState.limited,
       PermissionStatus.permanentlyDenied ||
-      PermissionStatus.restricted => _PermState.blocked,
+      PermissionStatus.restricted =>
+      _PermState.blocked,
       PermissionStatus.denied => _PermState.denied,
       _ => null,
     };
@@ -227,111 +226,99 @@ class _PermissionPageState extends State<PermissionPage>
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-
-    final surface = scheme.surface;
-    final card = scheme.surfaceContainerLow;
-    final ink = scheme.onSurface;
-    final muted = scheme.onSurfaceVariant;
-    final primary = scheme.primary;
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: surface,
+      backgroundColor: scheme.surface,
       appBar: const AppAppBar(title: 'Permissions'),
       body: SafeArea(
         top: false,
-        child: RefreshIndicator(
-          color: primary,
-          onRefresh: _load,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-            children: [
-              _HeroCard(
-                card: card,
-                primary: primary,
-                ink: ink,
-                muted: muted,
-                isDark: isDark,
-              ),
-              const SizedBox(height: 20),
-              Container(
-                decoration: BoxDecoration(
-                  color: card,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: isDark
-                      ? null
-                      : [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.03),
-                            blurRadius: 14,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  children: [
-                    for (int i = 0; i < _entries.length; i++) ...[
-                      _PermissionTile(
-                        entry: _entries[i],
-                        state: _stateFor(_entries[i]),
-                        busy: _busy.contains(_entries[i]),
-                        ink: ink,
-                        muted: muted,
-                        primary: primary,
-                        isDark: isDark,
-                        onTap: () => _handleTap(_entries[i]),
-                      ),
-                      if (i != _entries.length - 1)
-                        const Divider(height: 1, thickness: 1, indent: 74),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.info_outline_rounded, size: 16, color: muted),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Artha only asks for access it needs. It reads wallet '
-                        'notifications to record transactions and never '
-                        'sends notifications of its own. You can review or '
-                        'revoke any access at any time from your device '
-                        'settings.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          height: 1.5,
-                          color: muted,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-              OutlinedButton.icon(
-                onPressed: _openSystemSettings,
-                icon: const Icon(Icons.settings_outlined, size: 18),
-                label: const Text('Open system settings'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: primary,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-              ),
-            ],
-          ),
+        bottom: false,
+        child: !_isAndroid
+            ? const _PlatformUnavailable()
+            : _buildAndroid(context),
+      ),
+    );
+  }
+
+  Widget _buildAndroid(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    final grantedCount = _entries
+        .where((e) => _stateFor(e) == _PermState.granted)
+        .length;
+    final attentionCount = _entries
+        .where((e) {
+      final state = _stateFor(e);
+      return state == _PermState.denied ||
+          state == _PermState.blocked ||
+          state == _PermState.limited;
+    })
+        .length;
+
+    return RefreshIndicator(
+      color: scheme.primary,
+      onRefresh: _load,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          8,
+          20,
+          bottomNavClearance(context),
         ),
+        children: [
+          const _Headline(),
+          const SizedBox(height: 20),
+
+          _PermissionsHero(
+            grantedCount: grantedCount,
+            totalCount: _entries.length,
+            attentionCount: attentionCount,
+            loading: _loading,
+          ),
+          const SizedBox(height: 28),
+
+          _SectionHeader(
+            title: 'Access',
+            count: _entries.length,
+          ),
+          const SizedBox(height: 10),
+
+          for (int i = 0; i < _entries.length; i++) ...[
+            _PermissionTile(
+              entry: _entries[i],
+              state: _stateFor(_entries[i]),
+              busy: _busy.contains(_entries[i]),
+              borderRadius: _groupRadius(i, _entries.length),
+              onTap: () => _handleTap(_entries[i]),
+            ),
+            if (i != _entries.length - 1) const SizedBox(height: 3),
+          ],
+
+          const SizedBox(height: 28),
+          _SectionHeader(title: 'How Artha uses access'),
+          const SizedBox(height: 10),
+          const _HowItWorks(),
+
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _openSystemSettings,
+              icon: const Icon(Icons.settings_outlined, size: 18),
+              label: const Text('Open system settings'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: scheme.primary,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -374,73 +361,63 @@ class _PermissionPageState extends State<PermissionPage>
               : scheme.primaryContainer,
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
           ),
         ),
       );
   }
 }
 
-class _HeroCard extends StatelessWidget {
-  final Color card;
-  final Color primary;
-  final Color ink;
-  final Color muted;
-  final bool isDark;
+// ─────────────────────────────────────────────────────────────────────────
+// Grouped radius (same helper as Categories / Accounts / Templates)
+// ─────────────────────────────────────────────────────────────────────────
 
-  const _HeroCard({
-    required this.card,
-    required this.primary,
-    required this.ink,
-    required this.muted,
-    required this.isDark,
-  });
+BorderRadius _groupRadius(int index, int count) {
+  const outer = Radius.circular(28);
+  const inner = Radius.circular(8);
+  final isFirst = index == 0;
+  final isLast = index == count - 1;
+
+  return BorderRadius.only(
+    topLeft: isFirst ? outer : inner,
+    topRight: isFirst ? outer : inner,
+    bottomLeft: isLast ? outer : inner,
+    bottomRight: isLast ? outer : inner,
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Headline
+// ─────────────────────────────────────────────────────────────────────────
+
+class _Headline extends StatelessWidget {
+  const _Headline();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: card,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-      ),
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              color: primary.withValues(alpha: isDark ? 0.18 : 0.10),
-              borderRadius: BorderRadius.circular(22),
-            ),
-            child: Icon(Icons.shield_outlined, size: 38, color: primary),
-          ),
-          const SizedBox(height: 20),
           Text(
-            'Control what Artha can access',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.3,
-              color: ink,
+            'You\u2019re in control.',
+            style: theme.textTheme.displaySmall?.copyWith(
+              color: scheme.primary,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -1,
+              height: 1.1,
             ),
-            textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
-            'Review the access Artha uses to sync your bank messages, read '
-            'wallet notifications, and back up your data.',
-            style: TextStyle(fontSize: 13, height: 1.5, color: muted),
-            textAlign: TextAlign.center,
+            'Review what Artha can access, and change it any time.',
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -448,47 +425,228 @@ class _HeroCard extends StatelessWidget {
   }
 }
 
+// ─────────────────────────────────────────────────────────────────────────
+// Hero
+// ─────────────────────────────────────────────────────────────────────────
+
+class _PermissionsHero extends StatelessWidget {
+  final int grantedCount;
+  final int totalCount;
+  final int attentionCount;
+  final bool loading;
+
+  const _PermissionsHero({
+    required this.grantedCount,
+    required this.totalCount,
+    required this.attentionCount,
+    required this.loading,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final m3e = M3ETheme.of(context);
+    final onContainer = scheme.onTertiaryContainer;
+
+    final headline = loading
+        ? '\u2026'
+        : attentionCount > 0
+        ? 'Needs a look'
+        : 'All set';
+    final sub = loading
+        ? 'Checking current access\u2026'
+        : attentionCount > 0
+        ? '$attentionCount of $totalCount need attention.'
+        : 'All $totalCount permissions are granted.';
+
+    return M3ECard(
+      variant: M3ECardVariant.filled,
+      color: scheme.tertiaryContainer,
+      expanded: true,
+      borderRadius: const BorderRadius.all(Radius.circular(36)),
+      padding: const EdgeInsets.all(22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Permissions',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: onContainer.withValues(alpha: 0.8),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      headline,
+                      style: m3e.typography.emphasized.headlineSmall.copyWith(
+                        color: onContainer,
+                        fontSize: 30,
+                        letterSpacing: -0.6,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      sub,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: onContainer.withValues(alpha: 0.82),
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Container(
+                width: 88,
+                height: 88,
+                decoration: ShapeDecoration(
+                  color: scheme.tertiary.withValues(alpha: 0.22),
+                  shape: kScallop,
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  attentionCount > 0
+                      ? Icons.shield_outlined
+                      : Icons.verified_user_rounded,
+                  size: 40,
+                  color: onContainer,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              HeroPill(
+                icon: Icons.check_circle_outline_rounded,
+                label: '$grantedCount of $totalCount allowed',
+                color: onContainer,
+              ),
+              if (attentionCount > 0)
+                HeroPill(
+                  icon: Icons.error_outline_rounded,
+                  label: '$attentionCount need attention',
+                  color: onContainer,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Section header
+// ─────────────────────────────────────────────────────────────────────────
+
+class _SectionHeader extends StatelessWidget {
+  final String title;
+  final int? count;
+
+  const _SectionHeader({required this.title, this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final m3e = M3ETheme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        children: [
+          Flexible(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: m3e.typography.emphasized.titleSmall.copyWith(
+                color: scheme.primary,
+              ),
+            ),
+          ),
+          if (count != null) ...[
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                '$count',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onPrimaryContainer,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Permission tile
+// ─────────────────────────────────────────────────────────────────────────
+
 class _PermissionTile extends StatelessWidget {
   final _PermissionEntry entry;
   final _PermState? state;
   final bool busy;
-  final Color ink;
-  final Color muted;
-  final Color primary;
-  final bool isDark;
+  final BorderRadius borderRadius;
   final VoidCallback onTap;
 
   const _PermissionTile({
     required this.entry,
     required this.state,
     required this.busy,
-    required this.ink,
-    required this.muted,
-    required this.primary,
-    required this.isDark,
+    required this.borderRadius,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final available = entry.isAvailableOnPlatform;
 
+    final accent = switch (state) {
+      _PermState.granted => scheme.primary,
+      _PermState.blocked => scheme.error,
+      _PermState.denied || _PermState.limited => scheme.tertiary,
+      null => scheme.onSurfaceVariant,
+    };
+
+    final opensSettings =
+        available &&
+            (state == _PermState.granted || state == _PermState.blocked);
+
     return Material(
-      color: Colors.transparent,
+      color: scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(borderRadius: borderRadius),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: available ? onTap : null,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
           child: Row(
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: primary.withValues(alpha: isDark ? 0.20 : 0.10),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(entry.icon, color: primary, size: 21),
+              ScallopBadge(
+                icon: entry.icon,
+                accent: accent,
+                size: 46,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -497,20 +655,23 @@ class _PermissionTile extends StatelessWidget {
                   children: [
                     Text(
                       entry.title,
-                      style: TextStyle(
-                        fontSize: 14,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: ink,
+                        color: scheme.onSurface,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     Text(
                       available
                           ? entry.description
                           : 'Not available on this device',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: muted),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
@@ -519,7 +680,7 @@ class _PermissionTile extends StatelessWidget {
               if (!available)
                 Icon(
                   Icons.remove_circle_outline_rounded,
-                  color: muted.withValues(alpha: 0.6),
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
                   size: 20,
                 )
               else if (busy || state == null)
@@ -528,11 +689,19 @@ class _PermissionTile extends StatelessWidget {
                   height: 18,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: primary,
+                    color: scheme.primary,
                   ),
                 )
               else
-                _StatusPill(state: state!, primary: primary, isDark: isDark),
+                _StatusPill(state: state!),
+              if (opensSettings) ...[
+                const SizedBox(width: 4),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ],
             ],
           ),
         ),
@@ -543,40 +712,214 @@ class _PermissionTile extends StatelessWidget {
 
 class _StatusPill extends StatelessWidget {
   final _PermState state;
-  final Color primary;
-  final bool isDark;
 
-  const _StatusPill({
-    required this.state,
-    required this.primary,
-    required this.isDark,
+  const _StatusPill({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    final (label, color, icon) = switch (state) {
+      _PermState.granted => (
+      'Allowed',
+      scheme.primary,
+      Icons.check_circle_outline_rounded,
+      ),
+      _PermState.denied => (
+      'Not allowed',
+      scheme.tertiary,
+      Icons.remove_circle_outline_rounded,
+      ),
+      _PermState.limited => (
+      'Limited',
+      scheme.tertiary,
+      Icons.contrast_rounded,
+      ),
+      _PermState.blocked => (
+      'Blocked',
+      scheme.error,
+      Icons.block_rounded,
+      ),
+    };
+
+    return HeroPill(
+      icon: icon,
+      label: label,
+      color: color,
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// How it works
+// ─────────────────────────────────────────────────────────────────────────
+
+class _HowItWorks extends StatelessWidget {
+  const _HowItWorks();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              ScallopBadge(
+                icon: Icons.shield_outlined,
+                accent: scheme.tertiary,
+                size: 44,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Only what Artha needs',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const _Bullet(
+            icon: Icons.check_circle_outline_rounded,
+            title: 'Minimal access',
+            text:
+            'Artha only asks for what it uses to sync your messages, read wallet notifications, and back up data.',
+          ),
+          const SizedBox(height: 12),
+          const _Bullet(
+            icon: Icons.notifications_off_outlined,
+            title: 'Read-only for notifications',
+            text:
+            'Wallet notifications are read to record transactions. Artha never posts notifications of its own.',
+          ),
+          const SizedBox(height: 12),
+          const _Bullet(
+            icon: Icons.settings_backup_restore_rounded,
+            title: 'Change any time',
+            text:
+            'Revoke any access from this page or from system settings whenever you like.',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Bullet extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String text;
+
+  const _Bullet({
+    required this.icon,
+    required this.title,
+    required this.text,
   });
 
   @override
   Widget build(BuildContext context) {
-    final error = Theme.of(context).colorScheme.error;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
-    final (label, color) = switch (state) {
-      _PermState.granted => ('Allowed', primary),
-      _PermState.denied => ('Not allowed', const Color(0xFFF59E0B)),
-      _PermState.limited => ('Limited', const Color(0xFFF59E0B)),
-      _PermState.blocked => ('Blocked', error),
-    };
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: isDark ? 0.20 : 0.12),
-        borderRadius: BorderRadius.circular(100),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          color: color,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 18, color: scheme.primary),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                text,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  height: 1.45,
+                ),
+              ),
+            ],
+          ),
         ),
+      ],
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Non-Android
+// ─────────────────────────────────────────────────────────────────────────
+
+class _PlatformUnavailable extends StatelessWidget {
+  const _PlatformUnavailable();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return ListView(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        8,
+        20,
+        bottomNavClearance(context),
       ),
+      children: [
+        const _Headline(),
+        const SizedBox(height: 20),
+        Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(28),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ScallopBadge(
+                icon: Icons.android_rounded,
+                accent: scheme.onSurfaceVariant,
+                size: 52,
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Android only',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Runtime permissions for SMS and wallet notifications are '
+                    'available on Android. Other platforms do not require these '
+                    'accesses for Artha to work.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  height: 1.45,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

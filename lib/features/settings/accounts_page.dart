@@ -1,3 +1,4 @@
+import 'package:artha_cashflow/features/settings/widgets/expressive_bits.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
@@ -508,17 +509,9 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: ScallopFab(
         onPressed: () => _showAccountSheet(),
-        backgroundColor: scheme.primaryContainer,
-        foregroundColor: scheme.onPrimaryContainer,
-        elevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        icon: const Icon(Icons.add_rounded),
-        label: const Text(
-          'Add account',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
+        semanticLabel: 'Add category',
       ),
       body: _buildBody(context),
     );

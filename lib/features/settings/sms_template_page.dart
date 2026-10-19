@@ -1,3 +1,4 @@
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,6 +9,8 @@ import '../../providers/currency_provider.dart';
 import '../../providers/dao_providers.dart';
 import '../../providers/transaction_controller.dart';
 import '../sms_sync/custom_sms_template.dart';
+import 'category_page.dart';
+import 'widgets/expressive_bits.dart';
 
 class SmsTemplatePage extends ConsumerStatefulWidget {
   const SmsTemplatePage({super.key});
@@ -53,7 +56,6 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
       });
     } catch (e) {
       if (!mounted) return;
-
       setState(() {
         _error = e.toString();
         _loading = false;
@@ -61,10 +63,11 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
     }
   }
 
-  Future<void> _persist() async {
+  Future<void> _persist(List<SmsCustomTemplate> next) async {
     await ref
         .read(appSettingsDaoProvider)
-        .setValue(smsTemplatesSettingKey, encodeSmsTemplates(_templates));
+        .setValue(smsTemplatesSettingKey, encodeSmsTemplates(next));
+    ref.read(transactionControllerProvider).refreshTransactionProviders();
   }
 
   Future<void> _openEditor({SmsCustomTemplate? existing}) async {
@@ -74,28 +77,30 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
       useSafeArea: true,
       backgroundColor: _sheetColor(context),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
+      showDragHandle: false,
       builder: (_) =>
           _TemplateEditorSheet(sources: _sources, existing: existing),
     );
 
     if (updated == null || !mounted) return;
 
-    setState(() {
-      _templates = [
-        for (final template in _templates)
-          if (template.id != updated.id) template,
-        updated,
-      ];
-    });
+    final next = [
+      for (final template in _templates)
+        if (template.id != updated.id) template,
+      updated,
+    ];
 
     try {
-      await _persist();
-      ref.read(transactionControllerProvider).refreshTransactionProviders();
+      await _persist(next);
+      if (!mounted) return;
+      setState(() => _templates = next);
+      _snack(context, existing == null ? 'Template saved.' : 'Template updated.');
     } catch (e) {
       if (!mounted) return;
       _snack(context, 'Could not save template: $e', isError: true);
+      await _load();
     }
   }
 
@@ -104,7 +109,6 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
       context: context,
       builder: (dialogContext) {
         final scheme = Theme.of(dialogContext).colorScheme;
-
         return AlertDialog(
           icon: Icon(
             Icons.delete_outline_rounded,
@@ -117,7 +121,7 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
           ),
           content: const Text(
             'Messages in this format will no longer be imported to the '
-            'chosen account.',
+                'chosen account.',
           ),
           actions: [
             TextButton(
@@ -136,16 +140,15 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
 
     if (confirmed != true || !mounted) return;
 
-    setState(() {
-      _templates = [
-        for (final t in _templates)
-          if (t.id != template.id) t,
-      ];
-    });
+    final next = [
+      for (final t in _templates)
+        if (t.id != template.id) t,
+    ];
 
     try {
-      await _persist();
+      await _persist(next);
       if (!mounted) return;
+      setState(() => _templates = next);
       _snack(context, 'Template deleted.');
     } catch (e) {
       if (!mounted) return;
@@ -160,34 +163,32 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
     return null;
   }
 
+  Color _sheetColor(BuildContext context) {
+    return Theme.of(context).colorScheme.surfaceContainerLow;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-    final surface = scheme.surface;
-    final cardColor = scheme.surfaceContainerHigh;
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: surface,
+      backgroundColor: scheme.surface,
       appBar: const AppAppBar(title: 'Custom SMS Template'),
       floatingActionButton: _loading || _sources.isEmpty
           ? null
-          : FloatingActionButton.extended(
-              onPressed: () => _openEditor(),
-              backgroundColor: scheme.primary,
-              foregroundColor: scheme.onPrimary,
-              icon: const Icon(Icons.add_rounded),
-              label: const Text(
-                'Add template',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ),
-      body: _buildBody(context, cardColor, isDark),
+          : ScallopFab(
+        onPressed: () => _openEditor(),
+        label: 'Add template',
+      ),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: _buildBody(context),
+      ),
     );
   }
 
-  Widget _buildBody(BuildContext context, Color cardColor, bool isDark) {
+  Widget _buildBody(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
@@ -202,23 +203,27 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.error_outline_rounded, size: 44, color: scheme.error),
-              const SizedBox(height: 12),
+              ScallopBadge(
+                icon: Icons.error_outline_rounded,
+                accent: scheme.error,
+                size: 84,
+              ),
+              const SizedBox(height: 18),
               Text(
                 'Could not load templates',
-                style: TextStyle(
-                  fontSize: 17,
+                style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: scheme.onSurface,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 _error!,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               FilledButton.icon(
                 onPressed: _load,
                 icon: const Icon(Icons.refresh_rounded),
@@ -230,185 +235,466 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
       );
     }
 
-    final bottomInset = MediaQuery.of(context).padding.bottom;
+    final linkedAccounts =
+        _sources.where((s) => _templates.any((t) => t.financialSourceId == s.id))
+            .length;
 
-    return ListView(
-      padding: EdgeInsets.fromLTRB(20, 16, 20, 100 + bottomInset),
-      children: [
-        _buildIntroCard(context, cardColor, isDark),
-        const SizedBox(height: 20),
-        if (_sources.isEmpty) ...[
-          _buildNoAccountsCard(context, cardColor, isDark),
-        ] else ...[
-          Text(
-            'Your templates',
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          8,
+          20,
+          bottomNavClearance(context),
+        ),
+        children: [
+          const _Headline(),
+          const SizedBox(height: 20),
+
+          _TemplatesHero(
+            templateCount: _templates.length,
+            linkedAccounts: linkedAccounts,
+            totalAccounts: _sources.length,
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Checked in order; the first matching template is used.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
+          const SizedBox(height: 28),
+
+          const _SectionHeader(
+            title: 'How it works',
           ),
-          const SizedBox(height: 12),
-          if (_templates.isEmpty)
-            _buildEmptyTemplatesCard(context, cardColor, isDark)
-          else
-            ..._templates.map(
-              (template) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _buildTemplateCard(
-                  context,
-                  template: template,
-                  cardColor: cardColor,
-                  isDark: isDark,
+          const SizedBox(height: 10),
+          const _HowItWorks(),
+          const SizedBox(height: 28),
+
+          if (_sources.isEmpty) ...[
+            _SectionHeader(
+              title: 'Your templates',
+              count: 0,
+            ),
+            const SizedBox(height: 10),
+            const _NoAccountsCard(),
+          ] else ...[
+            _SectionHeader(
+              title: 'Your templates',
+              count: _templates.length,
+            ),
+            const SizedBox(height: 10),
+            if (_templates.isEmpty)
+              const _EmptyTemplatesCard()
+            else
+              for (int i = 0; i < _templates.length; i++) ...[
+                _TemplateCard(
+                  template: _templates[i],
+                  index: i,
+                  accountName: _accountName(_templates[i].financialSourceId),
+                  borderRadius: _groupRadius(i, _templates.length),
+                  onEdit: () => _openEditor(existing: _templates[i]),
+                  onDelete: () => _deleteTemplate(_templates[i]),
                 ),
-              ),
-            ),
+                if (i != _templates.length - 1) const SizedBox(height: 3),
+              ],
+          ],
         ],
-      ],
+      ),
     );
   }
 
-  Widget _buildIntroCard(BuildContext context, Color cardColor, bool isDark) {
+  void _snack(BuildContext context, String message, {bool isError = false}) {
+    final scheme = Theme.of(context).colorScheme;
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              Icon(
+                isError
+                    ? Icons.error_outline_rounded
+                    : Icons.check_circle_outline_rounded,
+                color: isError
+                    ? scheme.onErrorContainer
+                    : scheme.onPrimaryContainer,
+                size: 20,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  message,
+                  style: TextStyle(
+                    color: isError
+                        ? scheme.onErrorContainer
+                        : scheme.onPrimaryContainer,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: isError
+              ? scheme.errorContainer
+              : scheme.primaryContainer,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+        ),
+      );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Shared helpers
+// ─────────────────────────────────────────────────────────────────────────
+
+BorderRadius _groupRadius(int index, int count) {
+  const outer = Radius.circular(28);
+  const inner = Radius.circular(8);
+  final isFirst = index == 0;
+  final isLast = index == count - 1;
+
+  return BorderRadius.only(
+    topLeft: isFirst ? outer : inner,
+    topRight: isFirst ? outer : inner,
+    bottomLeft: isLast ? outer : inner,
+    bottomRight: isLast ? outer : inner,
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Header
+// ─────────────────────────────────────────────────────────────────────────
+
+class _Headline extends StatelessWidget {
+  const _Headline();
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.account_balance_outlined, size: 30, color: scheme.primary),
-          const SizedBox(height: 14),
           Text(
-            'Teach Artha your bank\'s format',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
+            'Teach Artha your bank\u2019s language.',
+            style: theme.textTheme.displaySmall?.copyWith(
+              color: scheme.primary,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -1,
+              height: 1.1,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
-            'Some banks send messages the built-in parser does not understand. '
-            'Paste one real example message and Artha figures out where the '
-            'amount, date and remarks are, and whether it is an expense or '
-            'an income. New messages in the same format are imported '
-            'straight into the account you choose here.',
-            style: theme.textTheme.bodyMedium?.copyWith(
+            'Paste one real message; Artha learns the rest.',
+            style: theme.textTheme.bodyLarge?.copyWith(
               color: scheme.onSurfaceVariant,
-              height: 1.45,
             ),
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildNoAccountsCard(
-    BuildContext context,
-    Color cardColor,
-    bool isDark,
-  ) {
+// ─────────────────────────────────────────────────────────────────────────
+// Hero
+// ─────────────────────────────────────────────────────────────────────────
+
+class _TemplatesHero extends StatelessWidget {
+  final int templateCount;
+  final int linkedAccounts;
+  final int totalAccounts;
+
+  const _TemplatesHero({
+    required this.templateCount,
+    required this.linkedAccounts,
+    required this.totalAccounts,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final m3e = M3ETheme.of(context);
+    final onContainer = scheme.onTertiaryContainer;
+
+    return M3ECard(
+      variant: M3ECardVariant.filled,
+      color: scheme.tertiaryContainer,
+      expanded: true,
+      borderRadius: const BorderRadius.all(Radius.circular(36)),
+      padding: const EdgeInsets.all(22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Your templates',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: onContainer.withValues(alpha: 0.8),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '$templateCount',
+                      style: m3e.typography.emphasized.headlineSmall.copyWith(
+                        color: onContainer,
+                        fontSize: 36,
+                        letterSpacing: -0.6,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      templateCount == 1
+                          ? 'custom template'
+                          : 'custom templates',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: onContainer.withValues(alpha: 0.78),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Container(
+                width: 88,
+                height: 88,
+                decoration: ShapeDecoration(
+                  color: scheme.tertiary.withValues(alpha: 0.22),
+                  shape: kScallop,
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.rule_rounded,
+                  size: 40,
+                  color: onContainer,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              HeroPill(
+                icon: Icons.account_balance_wallet_outlined,
+                label: '$linkedAccounts of $totalAccounts accounts linked',
+                color: onContainer,
+              ),
+              HeroPill(
+                icon: Icons.playlist_play_rounded,
+                label: 'First match wins',
+                color: onContainer,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Section header
+// ─────────────────────────────────────────────────────────────────────────
+
+class _SectionHeader extends StatelessWidget {
+  final String title;
+  final int? count;
+
+  const _SectionHeader({required this.title, this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final m3e = M3ETheme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        children: [
+          Flexible(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: m3e.typography.emphasized.titleSmall.copyWith(
+                color: scheme.primary,
+              ),
+            ),
+          ),
+          if (count != null) ...[
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                '$count',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onPrimaryContainer,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// How it works
+// ─────────────────────────────────────────────────────────────────────────
+
+class _HowItWorks extends StatelessWidget {
+  const _HowItWorks();
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(20),
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(28),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.info_outline_rounded, size: 20, color: scheme.error),
-              const SizedBox(width: 10),
+              ScallopBadge(
+                icon: Icons.sms_outlined,
+                accent: scheme.primary,
+                size: 44,
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'No accounts yet',
-                  style: theme.textTheme.titleSmall?.copyWith(
+                  'Teach Artha your bank\u2019s format',
+                  style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            'A template imports messages into an account. Create an account '
-            'on the Accounts page first, then come back.',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-              height: 1.45,
-            ),
+          const SizedBox(height: 14),
+          _Bullet(
+            icon: Icons.content_paste_rounded,
+            title: 'Paste one real message',
+            text:
+            'Artha reads the amount, date and remarks from your example.',
+          ),
+          const SizedBox(height: 12),
+          _Bullet(
+            icon: Icons.compare_arrows_rounded,
+            title: 'It detects the type',
+            text:
+            'Debit wording becomes an expense, credit wording becomes income.',
+          ),
+          const SizedBox(height: 12),
+          _Bullet(
+            icon: Icons.playlist_play_rounded,
+            title: 'Ordered, first match wins',
+            text:
+            'Templates are checked in order; the first matching one is used.',
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildEmptyTemplatesCard(
-    BuildContext context,
-    Color cardColor,
-    bool isDark,
-  ) {
+class _Bullet extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String text;
+
+  const _Bullet({
+    required this.icon,
+    required this.title,
+    required this.text,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 20),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: scheme.primary.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(Icons.rule_outlined, color: scheme.primary, size: 24),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 18, color: scheme.primary),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                text,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  height: 1.45,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 14),
-          Text(
-            'No custom templates yet',
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Add an example message from a bank the automatic parser '
-            'does not recognize.',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-              height: 1.45,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
+}
 
-  Widget _buildTemplateCard(
-    BuildContext context, {
-    required SmsCustomTemplate template,
-    required Color cardColor,
-    required bool isDark,
-  }) {
+// ─────────────────────────────────────────────────────────────────────────
+// Template card
+// ─────────────────────────────────────────────────────────────────────────
+
+class _TemplateCard extends ConsumerWidget {
+  final SmsCustomTemplate template;
+  final int index;
+  final String? accountName;
+  final BorderRadius borderRadius;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  const _TemplateCard({
+    required this.template,
+    required this.index,
+    required this.accountName,
+    required this.borderRadius,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final currency = ref.watch(selectedCurrencyProvider);
@@ -417,69 +703,57 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
       template.exampleSms,
       currency: currency,
     );
-    final accountName = _accountName(template.financialSourceId);
     final firstLine = template.exampleSms.split('\n').first.trim();
 
     return Material(
-      color: cardColor,
-      borderRadius: BorderRadius.circular(20),
+      color: scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(borderRadius: borderRadius),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () => _openEditor(existing: template),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: isDark
-                ? null
-                : [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-          ),
+        onTap: onEdit,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: scheme.primary.withValues(
-                        alpha: isDark ? 0.20 : 0.10,
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      Icons.sms_outlined,
-                      color: scheme.primary,
-                      size: 21,
-                    ),
+                  ScallopBadge(
+                    icon: Icons.sms_outlined,
+                    accent: scheme.primary,
+                    size: 42,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      firstLine.length > 90
-                          ? '${firstLine.substring(0, 90)}…'
-                          : firstLine,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        height: 1.35,
-                        color: scheme.onSurface,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Template ${index + 1}',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          firstLine,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            height: 1.35,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 8),
                   IconButton(
-                    onPressed: () => _deleteTemplate(template),
+                    onPressed: onDelete,
                     tooltip: 'Delete template',
+                    visualDensity: VisualDensity.compact,
                     icon: Icon(
                       Icons.delete_outline_rounded,
                       size: 20,
@@ -493,29 +767,35 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  _DetectedChip(
+                  HeroPill(
                     icon: analysis.type == 'income'
                         ? Icons.south_west_rounded
                         : Icons.north_east_rounded,
-                    label: analysis.isValid
-                        ? (analysis.type == 'income' ? 'Income' : 'Expense')
-                        : 'Needs attention',
-                    color: analysis.isValid
-                        ? (analysis.type == 'income'
-                              ? scheme.tertiary
-                              : scheme.error)
-                        : scheme.error,
+                    label: !analysis.isValid
+                        ? 'Needs attention'
+                        : analysis.type == 'income'
+                        ? 'Income'
+                        : 'Expense',
+                    color: !analysis.isValid
+                        ? scheme.error
+                        : analysis.type == 'income'
+                        ? scheme.tertiary
+                        : scheme.primary,
                   ),
                   if (analysis.isValid && analysis.amountMinor != null)
-                    _DetectedChip(
-                      icon: Icons.currency_rupee_rounded,
+                    HeroPill(
+                      icon: Icons.payments_outlined,
                       label: formatMoney(analysis.amountMinor!, currency),
                       color: scheme.primary,
                     ),
-                  _DetectedChip(
-                    icon: Icons.account_balance_wallet_outlined,
-                    label: accountName ?? 'Account was deleted',
-                    color: accountName != null ? scheme.primary : scheme.error,
+                  HeroPill(
+                    icon: accountName != null
+                        ? Icons.account_balance_wallet_outlined
+                        : Icons.warning_amber_rounded,
+                    label: accountName ?? 'Account deleted',
+                    color: accountName != null
+                        ? scheme.primary
+                        : scheme.error,
                   ),
                 ],
               ),
@@ -525,70 +805,58 @@ class _SmsTemplatePageState extends ConsumerState<SmsTemplatePage> {
       ),
     );
   }
-
-  Color _sheetColor(BuildContext context) {
-    return Theme.of(context).colorScheme.surfaceContainerLow;
-  }
-
-  void _snack(BuildContext context, String message, {bool isError = false}) {
-    final scheme = Theme.of(context).colorScheme;
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            message,
-            style: TextStyle(
-              color: isError
-                  ? scheme.onErrorContainer
-                  : scheme.onPrimaryContainer,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: isError
-              ? scheme.errorContainer
-              : scheme.primaryContainer,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-      );
-  }
 }
 
-class _DetectedChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color color;
+// ─────────────────────────────────────────────────────────────────────────
+// Empty / no-accounts states
+// ─────────────────────────────────────────────────────────────────────────
 
-  const _DetectedChip({
-    required this.icon,
-    required this.label,
-    required this.color,
-  });
+class _EmptyTemplatesCard extends StatelessWidget {
+  const _EmptyTemplatesCard();
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final m3e = M3ETheme.of(context);
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(100),
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(28),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      child: Column(
         children: [
-          Icon(icon, size: 13, color: color),
-          const SizedBox(width: 5),
+          Container(
+            width: 92,
+            height: 92,
+            decoration: ShapeDecoration(
+              color: scheme.primary.withValues(alpha: 0.16),
+              shape: kScallop,
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              Icons.rule_rounded,
+              color: scheme.primary,
+              size: 38,
+            ),
+          ),
+          const SizedBox(height: 20),
           Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: color,
+            'No custom templates yet',
+            style: m3e.typography.emphasized.titleMedium.copyWith(
+              color: scheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Add an example message from a bank the automatic parser '
+                'does not recognize.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+              height: 1.45,
             ),
           ),
         ],
@@ -596,6 +864,62 @@ class _DetectedChip extends StatelessWidget {
     );
   }
 }
+
+class _NoAccountsCard extends StatelessWidget {
+  const _NoAccountsCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: scheme.errorContainer.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ScallopBadge(
+            icon: Icons.account_balance_outlined,
+            accent: scheme.error,
+            size: 44,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'No accounts yet',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onErrorContainer,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'A template imports messages into an account. Create an '
+                      'account on the Accounts page first, then come back.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onErrorContainer.withValues(alpha: 0.9),
+                    height: 1.45,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Editor sheet
+// ─────────────────────────────────────────────────────────────────────────
 
 class _TemplateEditorSheet extends ConsumerStatefulWidget {
   final List<FinancialSource> sources;
@@ -618,8 +942,7 @@ class _TemplateEditorSheetState extends ConsumerState<_TemplateEditorSheet> {
     _exampleController = TextEditingController(
       text: widget.existing?.exampleSms ?? '',
     );
-    _selectedSourceId =
-        widget.existing?.financialSourceId ??
+    _selectedSourceId = widget.existing?.financialSourceId ??
         (widget.sources.length == 1 ? widget.sources.first.id : null);
   }
 
@@ -638,8 +961,7 @@ class _TemplateEditorSheetState extends ConsumerState<_TemplateEditorSheet> {
 
     Navigator.of(context).pop(
       SmsCustomTemplate(
-        id:
-            widget.existing?.id ??
+        id: widget.existing?.id ??
             'tpl_${DateTime.now().microsecondsSinceEpoch}',
         exampleSms: example,
         financialSourceId: _selectedSourceId!,
@@ -670,80 +992,50 @@ class _TemplateEditorSheetState extends ConsumerState<_TemplateEditorSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: scheme.outlineVariant.withValues(alpha: 0.6),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                widget.existing == null ? 'Add template' : 'Edit template',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                  color: scheme.onSurface,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Paste one real message from your bank',
-                style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 20),
+              const SheetHandle(),
+              const SizedBox(height: 18),
+              _EditorHeader(isEditing: widget.existing != null),
+              const SizedBox(height: 22),
+              const _FieldLabel(label: 'Example message'),
+              const SizedBox(height: 8),
               TextField(
                 controller: _exampleController,
                 onChanged: (_) => setState(() {}),
                 minLines: 3,
                 maxLines: 6,
+                style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
                 decoration: InputDecoration(
                   hintText:
-                      'e.g. Rs. 1500.00 debited from A/C 1234 on '
+                  'e.g. Rs. 1500.00 debited from A/C 1234 on '
                       '14/10/2026 10:30:22. Remarks: KFC Payment',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
+                  hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                    height: 1.45,
+                  ),
+                  filled: true,
+                  fillColor: scheme.surfaceContainerHigh,
+                  contentPadding: const EdgeInsets.all(16),
+                  border: _pillBorder(),
+                  enabledBorder: _pillBorder(),
+                  focusedBorder: _pillBorder(
+                    BorderSide(color: scheme.primary, width: 2),
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              _buildAnalysisPanel(theme, scheme, currency, analysis),
-              const SizedBox(height: 20),
-              Text(
-                'Import to account',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
+              if (example.trim().isNotEmpty) ...[
+                const SizedBox(height: 16),
+                _AnalysisPanel(
+                  analysis: analysis,
+                  currency: currency,
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Matching messages are added to this account.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<int>(
-                initialValue: _selectedSourceId,
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.account_balance_outlined),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                hint: const Text('Choose an account'),
-                items: [
-                  for (final source in widget.sources)
-                    DropdownMenuItem<int>(
-                      value: source.id,
-                      child: Text('${source.name} · ${source.type}'),
-                    ),
-                ],
-                onChanged: (value) => setState(() => _selectedSourceId = value),
+              ],
+              const SizedBox(height: 22),
+              const _FieldLabel(label: 'Import to account'),
+              const SizedBox(height: 8),
+              _AccountPicker(
+                sources: widget.sources,
+                selectedId: _selectedSourceId,
+                onChanged: (id) => setState(() => _selectedSourceId = id),
               ),
               const SizedBox(height: 24),
               SizedBox(
@@ -751,24 +1043,34 @@ class _TemplateEditorSheetState extends ConsumerState<_TemplateEditorSheet> {
                 child: FilledButton(
                   onPressed: canSave ? _save : null,
                   style: FilledButton.styleFrom(
-                    backgroundColor: scheme.primary,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(16),
                     ),
                   ),
                   child: Text(
                     widget.existing == null
                         ? 'Save template'
                         : 'Update template',
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
-                      color: canSave ? scheme.onPrimary : null,
                     ),
                   ),
                 ),
               ),
+              if (!canSave && example.trim().isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  _selectedSourceId == null
+                      ? 'Choose an account to continue.'
+                      : 'Fix the message above to continue.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
               SizedBox(height: MediaQuery.of(context).padding.bottom + 8),
             ],
           ),
@@ -777,22 +1079,75 @@ class _TemplateEditorSheetState extends ConsumerState<_TemplateEditorSheet> {
     );
   }
 
-  Widget _buildAnalysisPanel(
-    ThemeData theme,
-    ColorScheme scheme,
-    Currency currency,
-    SmsTemplateAnalysis analysis,
-  ) {
-    if (_exampleController.text.trim().isEmpty) {
-      return const SizedBox.shrink();
-    }
+  OutlineInputBorder _pillBorder([BorderSide side = BorderSide.none]) {
+    return OutlineInputBorder(
+      borderRadius: BorderRadius.circular(20),
+      borderSide: side,
+    );
+  }
+}
+
+class _EditorHeader extends StatelessWidget {
+  final bool isEditing;
+
+  const _EditorHeader({required this.isEditing});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final m3e = M3ETheme.of(context);
+
+    return Row(
+      children: [
+        ScallopBadge(
+          icon: isEditing ? Icons.edit_rounded : Icons.add_rounded,
+          accent: scheme.primary,
+          size: 44,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                isEditing ? 'Edit template' : 'Add template',
+                style: m3e.typography.emphasized.titleLarge.copyWith(
+                  color: scheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Paste one real message from your bank',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AnalysisPanel extends StatelessWidget {
+  final SmsTemplateAnalysis analysis;
+  final Currency currency;
+
+  const _AnalysisPanel({required this.analysis, required this.currency});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     if (!analysis.isValid) {
       return Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: scheme.errorContainer.withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -802,9 +1157,8 @@ class _TemplateEditorSheetState extends ConsumerState<_TemplateEditorSheet> {
             Expanded(
               child: Text(
                 analysis.error!,
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 1.4,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  height: 1.45,
                   color: scheme.onErrorContainer,
                 ),
               ),
@@ -815,33 +1169,33 @@ class _TemplateEditorSheetState extends ConsumerState<_TemplateEditorSheet> {
     }
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: scheme.tertiaryContainer.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(
-                Icons.check_circle_rounded,
-                size: 18,
-                color: scheme.tertiary,
+              ScallopBadge(
+                icon: Icons.check_rounded,
+                accent: scheme.tertiary,
+                size: 36,
               ),
-              const SizedBox(width: 8),
-              Text(
-                'Detected from your example',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: scheme.onSurface,
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Detected from your example',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           _AnalysisRow(
             label: 'Type',
             value: analysis.type == 'income' ? 'Income' : 'Expense',
@@ -867,7 +1221,7 @@ class _TemplateEditorSheetState extends ConsumerState<_TemplateEditorSheet> {
   }
 
   String _formatDate(DateTime date) {
-    String two(int number) => number.toString().padLeft(2, '0');
+    String two(int n) => n.toString().padLeft(2, '0');
     return '${two(date.day)}/${two(date.month)}/${date.year} '
         '${two(date.hour)}:${two(date.minute)}';
   }
@@ -908,6 +1262,83 @@ class _AnalysisRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _FieldLabel extends StatelessWidget {
+  final String label;
+
+  const _FieldLabel({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final m3e = M3ETheme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Text(
+        label,
+        style: m3e.typography.emphasized.titleSmall.copyWith(
+          color: scheme.primary,
+        ),
+      ),
+    );
+  }
+}
+
+class _AccountPicker extends StatelessWidget {
+  final List<FinancialSource> sources;
+  final int? selectedId;
+  final ValueChanged<int?> onChanged;
+
+  const _AccountPicker({
+    required this.sources,
+    required this.selectedId,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return DropdownButtonFormField<int>(
+      initialValue: selectedId,
+      isExpanded: true,
+      decoration: InputDecoration(
+        prefixIcon: const Icon(Icons.account_balance_outlined),
+        filled: true,
+        fillColor: scheme.surfaceContainerHigh,
+        contentPadding: const EdgeInsets.symmetric(vertical: 16),
+        hintText: 'Choose an account',
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(20),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(20),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(20),
+          borderSide: BorderSide(color: scheme.primary, width: 2),
+        ),
+      ),
+      items: [
+        for (final source in sources)
+          DropdownMenuItem<int>(
+            value: source.id,
+            child: Text(
+              source.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium,
+            ),
+          ),
+      ],
+      onChanged: onChanged,
     );
   }
 }

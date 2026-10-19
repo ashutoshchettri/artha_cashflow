@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../../core/database/services/backup_service.dart';
 import '../../providers/database_provider.dart';
 import '../../app/app_restart.dart';
+import 'widgets/expressive_bits.dart';
 
 class BackupActions {
   BackupActions._();
@@ -21,7 +23,7 @@ class BackupActions {
 
   static Future<void> exportBackup(BuildContext context, WidgetRef ref) async {
     try {
-      _showMessage(context, 'Preparing backup...');
+      _showMessage(context, 'Preparing backup\u2026');
 
       final db = ref.read(databaseProvider);
       final service = BackupService(db);
@@ -52,7 +54,6 @@ class BackupActions {
       _showMessage(context, 'Backup saved successfully.');
     } catch (error) {
       if (!context.mounted) return;
-
       _showMessage(context, 'Could not export backup: $error', isError: true);
     }
   }
@@ -60,13 +61,14 @@ class BackupActions {
   static Future<void> importBackup(BuildContext context, WidgetRef ref) async {
     final choice = await showModalBottomSheet<String>(
       context: context,
-      showDragHandle: true,
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      useSafeArea: true,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
-      builder: (sheetContext) => _ImportSourceSheet(),
+      showDragHandle: false,
+      builder: (_) => const _ImportSourceSheet(),
     );
 
     if (choice == null || !context.mounted) return;
@@ -82,11 +84,9 @@ class BackupActions {
       await _restoreFromJson(context, ref, jsonString);
     } on FormatException catch (error) {
       if (!context.mounted) return;
-
       _showMessage(context, error.message, isError: true);
     } catch (error) {
       if (!context.mounted) return;
-
       _showMessage(context, 'Could not import backup: $error', isError: true);
     }
   }
@@ -101,7 +101,7 @@ class BackupActions {
     if (!status.isGranted) {
       throw const FormatException(
         'All files access was not granted. Enable it for Artha in '
-        'Settings, then try again.',
+            'Settings, then try again.',
       );
     }
 
@@ -128,9 +128,16 @@ class BackupActions {
 
     if (!context.mounted) return null;
 
-    final selected = await showDialog<File>(
+    final selected = await showModalBottomSheet<File>(
       context: context,
-      builder: (dialogContext) => _FilePickerDialog(files: files),
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+      ),
+      showDragHandle: false,
+      builder: (_) => _FilePickerSheet(files: files),
     );
 
     if (selected == null) return null;
@@ -152,10 +159,10 @@ class BackupActions {
   }
 
   static Future<void> _restoreFromJson(
-    BuildContext context,
-    WidgetRef ref,
-    String jsonString,
-  ) async {
+      BuildContext context,
+      WidgetRef ref,
+      String jsonString,
+      ) async {
     final db = ref.read(databaseProvider);
     final service = BackupService(db);
 
@@ -172,19 +179,19 @@ class BackupActions {
 
     final totalRecords =
         categories +
-        transactions +
-        sources +
-        budgets +
-        loans +
-        payments +
-        settings;
+            transactions +
+            sources +
+            budgets +
+            loans +
+            payments +
+            settings;
 
     if (!context.mounted) return;
 
     final confirmed = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => _RestoreConfirmDialog(
+      builder: (_) => _RestoreConfirmDialog(
         categories: categories,
         transactions: transactions,
         sources: sources,
@@ -196,52 +203,99 @@ class BackupActions {
       ),
     );
 
-    // Abort if the user cancelled or dismissed the confirmation dialog.
     if (confirmed != true || !context.mounted) return;
 
-    _showMessage(context, 'Restoring backup...');
+    _showMessage(context, 'Restoring backup\u2026');
 
     await service.restoreJson(jsonString);
 
     if (!context.mounted) return;
 
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) {
-        final scheme = Theme.of(dialogContext).colorScheme;
-
-        return AlertDialog(
-          icon: Icon(
-            Icons.check_circle_rounded,
-            size: 32,
-            color: scheme.primary,
-          ),
-          title: const Text(
-            'Backup restored',
-            style: TextStyle(fontWeight: FontWeight.w700),
-          ),
-          content: Text('$totalRecords records were restored successfully.'),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('OK'),
-            ),
-          ],
-        );
-      },
-    );
+    await _showRestoreSuccessDialog(context, totalRecords);
 
     if (!context.mounted) return;
 
     AppRestart.restart(context);
   }
 
+  static Future<void> _showRestoreSuccessDialog(
+      BuildContext context,
+      int totalRecords,
+      ) {
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        final scheme = theme.colorScheme;
+        final m3e = M3ETheme.of(dialogContext);
+
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(32),
+          ),
+          backgroundColor: scheme.surface,
+          surfaceTintColor: scheme.surfaceTint,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: ScallopBadge(
+                    icon: Icons.check_rounded,
+                    accent: scheme.primary,
+                    size: 72,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  'Backup restored',
+                  textAlign: TextAlign.center,
+                  style: m3e.typography.emphasized.titleLarge.copyWith(
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '$totalRecords records were restored successfully.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: const Text(
+                      'OK',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   static void _showMessage(
-    BuildContext context,
-    String message, {
-    bool isError = false,
-  }) {
+      BuildContext context,
+      String message, {
+        bool isError = false,
+      }) {
     final scheme = Theme.of(context).colorScheme;
 
     ScaffoldMessenger.of(context)
@@ -279,58 +333,98 @@ class BackupActions {
               : scheme.primaryContainer,
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
           ),
         ),
       );
   }
 }
 
+// ─────────────────────────────────────────────────────────────────────────
+// Grouped radius (same helper as every other grouped list)
+// ─────────────────────────────────────────────────────────────────────────
+
+BorderRadius _groupRadius(int index, int count) {
+  const outer = Radius.circular(28);
+  const inner = Radius.circular(8);
+  final isFirst = index == 0;
+  final isLast = index == count - 1;
+
+  return BorderRadius.only(
+    topLeft: isFirst ? outer : inner,
+    topRight: isFirst ? outer : inner,
+    bottomLeft: isLast ? outer : inner,
+    bottomRight: isLast ? outer : inner,
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Import source sheet
+// ─────────────────────────────────────────────────────────────────────────
+
 class _ImportSourceSheet extends StatelessWidget {
+  const _ImportSourceSheet();
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final m3e = M3ETheme.of(context);
 
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Import backup',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.4,
-                color: scheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Choose where your backup file is located',
-              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+            const SheetHandle(),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                ScallopBadge(
+                  icon: Icons.restore_rounded,
+                  accent: scheme.primary,
+                  size: 44,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Import backup',
+                        style: m3e.typography.emphasized.titleLarge.copyWith(
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Choose where your backup file is',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 20),
             _SourceOption(
               icon: Icons.sd_storage_rounded,
               title: 'Browse storage',
               subtitle: 'Lists .json files from Download and Documents',
+              borderRadius: _groupRadius(0, 2),
               onTap: () => Navigator.of(context).pop('storage'),
-              scheme: scheme,
-              isDark: isDark,
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 3),
             _SourceOption(
               icon: Icons.content_paste_rounded,
               title: 'Paste from clipboard',
               subtitle: 'Copy the backup text first, then paste it',
+              borderRadius: _groupRadius(1, 2),
               onTap: () => Navigator.of(context).pop('clipboard'),
-              scheme: scheme,
-              isDark: isDark,
             ),
           ],
         ),
@@ -343,47 +437,36 @@ class _SourceOption extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
+  final BorderRadius borderRadius;
   final VoidCallback onTap;
-  final ColorScheme scheme;
-  final bool isDark;
 
   const _SourceOption({
     required this.icon,
     required this.title,
     required this.subtitle,
+    required this.borderRadius,
     required this.onTap,
-    required this.scheme,
-    required this.isDark,
   });
 
   @override
   Widget build(BuildContext context) {
-    final border = isDark
-        ? scheme.outlineVariant.withValues(alpha: 0.4)
-        : const Color(0xFFE2E8F0);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     return Material(
-      color: scheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(18),
+      color: scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(borderRadius: borderRadius),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: border),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: scheme.primary.withValues(alpha: isDark ? 0.20 : 0.10),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Icon(icon, color: scheme.primary, size: 22),
+              ScallopBadge(
+                icon: icon,
+                accent: scheme.primary,
+                size: 46,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -392,17 +475,15 @@ class _SourceOption extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
                         color: scheme.onSurface,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: TextStyle(
-                        fontSize: 12,
+                      style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
@@ -411,8 +492,8 @@ class _SourceOption extends StatelessWidget {
               ),
               Icon(
                 Icons.chevron_right_rounded,
-                color: scheme.onSurfaceVariant,
                 size: 20,
+                color: scheme.onSurfaceVariant,
               ),
             ],
           ),
@@ -422,10 +503,14 @@ class _SourceOption extends StatelessWidget {
   }
 }
 
-class _FilePickerDialog extends StatelessWidget {
+// ─────────────────────────────────────────────────────────────────────────
+// File picker (converted from Dialog to bottom sheet)
+// ─────────────────────────────────────────────────────────────────────────
+
+class _FilePickerSheet extends StatelessWidget {
   final List<File> files;
 
-  const _FilePickerDialog({required this.files});
+  const _FilePickerSheet({required this.files});
 
   String _fileName(String path) => path.split('/').last;
 
@@ -444,137 +529,160 @@ class _FilePickerDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final m3e = M3ETheme.of(context);
 
-    return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    final media = MediaQuery.of(context);
+    final maxHeight = media.size.height * 0.75;
+
+    return SafeArea(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 520),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-              child: Row(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SheetHandle(),
+              const SizedBox(height: 18),
+              Row(
                 children: [
+                  ScallopBadge(
+                    icon: Icons.folder_open_rounded,
+                    accent: scheme.primary,
+                    size: 44,
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Select backup',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.4,
+                          style:
+                          m3e.typography.emphasized.titleLarge.copyWith(
                             color: scheme.onSurface,
                           ),
                         ),
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 2),
                         Text(
-                          '${files.length} file${files.length == 1 ? '' : 's'} found',
-                          style: TextStyle(
-                            fontSize: 12,
+                          '${files.length} file${files.length == 1 ? '' : 's'} '
+                              'found',
+                          style: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded),
-                    tooltip: 'Close',
-                  ),
                 ],
               ),
-            ),
-            Divider(
-              height: 1,
-              color: isDark
-                  ? scheme.outlineVariant.withValues(alpha: 0.4)
-                  : const Color(0xFFE2E8F0),
-            ),
-            Flexible(
-              child: ListView.separated(
-                shrinkWrap: true,
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                itemCount: files.length,
-                separatorBuilder: (_, _) => Divider(
-                  height: 1,
-                  indent: 72,
-                  color: isDark
-                      ? scheme.outlineVariant.withValues(alpha: 0.3)
-                      : const Color(0xFFF1F5F9),
+              const SizedBox(height: 18),
+              Flexible(
+                child: ListView(
+                  padding: EdgeInsets.zero,
+                  shrinkWrap: true,
+                  children: [
+                    for (int i = 0; i < files.length; i++) ...[
+                      _FileRow(
+                        file: files[i],
+                        fileName: _fileName(files[i].path),
+                        subtitle: _formattedDate(files[i]),
+                        borderRadius: _groupRadius(i, files.length),
+                        onTap: () =>
+                            Navigator.of(context).pop(files[i]),
+                      ),
+                      if (i != files.length - 1) const SizedBox(height: 3),
+                    ],
+                  ],
                 ),
-                itemBuilder: (context, index) {
-                  final file = files[index];
-                  return InkWell(
-                    onTap: () => Navigator.of(context).pop(file),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 12,
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: scheme.primary.withValues(
-                                alpha: isDark ? 0.20 : 0.10,
-                              ),
-                              borderRadius: BorderRadius.circular(11),
-                            ),
-                            child: Icon(
-                              Icons.description_outlined,
-                              color: scheme.primary,
-                              size: 20,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  _fileName(file.path),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: scheme.onSurface,
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  _formattedDate(file),
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: scheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
               ),
-            ),
-            const SizedBox(height: 8),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
+
+class _FileRow extends StatelessWidget {
+  final File file;
+  final String fileName;
+  final String subtitle;
+  final BorderRadius borderRadius;
+  final VoidCallback onTap;
+
+  const _FileRow({
+    required this.file,
+    required this.fileName,
+    required this.subtitle,
+    required this.borderRadius,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Material(
+      color: scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(borderRadius: borderRadius),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              ScallopBadge(
+                icon: Icons.description_outlined,
+                accent: scheme.primary,
+                size: 46,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      fileName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Restore confirmation dialog
+// ─────────────────────────────────────────────────────────────────────────
 
 class _RestoreConfirmDialog extends StatelessWidget {
   final int categories;
@@ -599,165 +707,169 @@ class _RestoreConfirmDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final m3e = M3ETheme.of(context);
 
-    return AlertDialog(
-      icon: Container(
-        width: 56,
-        height: 56,
-        decoration: BoxDecoration(
-          color: scheme.error.withValues(alpha: isDark ? 0.20 : 0.12),
-          shape: BoxShape.circle,
-        ),
-        child: Icon(Icons.warning_amber_rounded, size: 28, color: scheme.error),
-      ),
-      title: const Text(
-        'Restore backup?',
-        textAlign: TextAlign.center,
-        style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.3),
-      ),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'This will replace your current Artha database '
-              'with the contents of the selected backup.',
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.4,
-                color: scheme.onSurfaceVariant,
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(32)),
+      backgroundColor: scheme.surface,
+      surfaceTintColor: scheme.surfaceTint,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: ScallopBadge(
+                  icon: Icons.warning_amber_rounded,
+                  accent: scheme.error,
+                  size: 72,
+                ),
               ),
-            ),
-            const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(16),
+              const SizedBox(height: 18),
+              Text(
+                'Restore backup?',
+                textAlign: TextAlign.center,
+                style: m3e.typography.emphasized.titleLarge.copyWith(
+                  color: scheme.onSurface,
+                ),
               ),
-              child: Column(
+              const SizedBox(height: 8),
+              Text(
+                'This will replace your current Artha database with the '
+                    'contents of the selected backup.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Column(
+                  children: [
+                    _CountRow(
+                      icon: Icons.category_outlined,
+                      label: 'Categories',
+                      count: categories,
+                    ),
+                    _CountRow(
+                      icon: Icons.receipt_long_outlined,
+                      label: 'Transactions',
+                      count: transactions,
+                    ),
+                    _CountRow(
+                      icon: Icons.account_balance_wallet_outlined,
+                      label: 'Financial sources',
+                      count: sources,
+                    ),
+                    _CountRow(
+                      icon: Icons.savings_outlined,
+                      label: 'Budgets',
+                      count: budgets,
+                    ),
+                    _CountRow(
+                      icon: Icons.handshake_outlined,
+                      label: 'Loans',
+                      count: loans,
+                    ),
+                    _CountRow(
+                      icon: Icons.payments_outlined,
+                      label: 'Loan payments',
+                      count: payments,
+                    ),
+                    _CountRow(
+                      icon: Icons.settings_outlined,
+                      label: 'App settings',
+                      count: settings,
+                      isLast: true,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                padding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: scheme.errorContainer.withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.info_outline_rounded,
+                      size: 18,
+                      color: scheme.error,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        '$totalRecords records will be restored. Export first '
+                            'if you want a copy.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          height: 1.4,
+                          fontWeight: FontWeight.w500,
+                          color: scheme.onErrorContainer,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
                 children: [
-                  _CountRow(
-                    icon: Icons.category_outlined,
-                    label: 'Categories',
-                    count: categories,
-                    scheme: scheme,
-                  ),
-                  _CountRow(
-                    icon: Icons.receipt_long_outlined,
-                    label: 'Transactions',
-                    count: transactions,
-                    scheme: scheme,
-                  ),
-                  _CountRow(
-                    icon: Icons.account_balance_wallet_outlined,
-                    label: 'Financial sources',
-                    count: sources,
-                    scheme: scheme,
-                  ),
-                  _CountRow(
-                    icon: Icons.savings_outlined,
-                    label: 'Budgets',
-                    count: budgets,
-                    scheme: scheme,
-                  ),
-                  _CountRow(
-                    icon: Icons.handshake_outlined,
-                    label: 'Loans',
-                    count: loans,
-                    scheme: scheme,
-                  ),
-                  _CountRow(
-                    icon: Icons.payments_outlined,
-                    label: 'Loan payments',
-                    count: payments,
-                    scheme: scheme,
-                  ),
-                  _CountRow(
-                    icon: Icons.settings_outlined,
-                    label: 'App settings',
-                    count: settings,
-                    scheme: scheme,
-                    isLast: true,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: scheme.error.withValues(alpha: isDark ? 0.15 : 0.08),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.info_outline_rounded,
-                    size: 18,
-                    color: scheme.error,
-                  ),
-                  const SizedBox(width: 10),
                   Expanded(
-                    child: Text(
-                      '$totalRecords records will be restored. Export first if you want a copy.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        height: 1.35,
-                        fontWeight: FontWeight.w500,
-                        color: scheme.error,
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(context).pop(false),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: const Text(
+                        'Cancel',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () => Navigator.of(context).pop(true),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: scheme.error,
+                        foregroundColor: scheme.onError,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: const Text(
+                        'Restore',
+                        style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),
                 ],
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-      actions: [
-        Row(
-          children: [
-            Expanded(
-              child: TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: const Text(
-                  'Cancel',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: FilledButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                style: FilledButton.styleFrom(
-                  backgroundColor: scheme.error,
-                  foregroundColor: scheme.onError,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: const Text(
-                  'Restore',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
     );
   }
 }
@@ -766,35 +878,37 @@ class _CountRow extends StatelessWidget {
   final IconData icon;
   final String label;
   final int count;
-  final ColorScheme scheme;
   final bool isLast;
 
   const _CountRow({
     required this.icon,
     required this.label,
     required this.count,
-    required this.scheme,
     this.isLast = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
     return Padding(
       padding: EdgeInsets.only(bottom: isLast ? 0 : 10),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: scheme.onSurfaceVariant),
+          Icon(icon, size: 18, color: scheme.onSurfaceVariant),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               label,
-              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             ),
           ),
           Text(
-            count.toString(),
-            style: TextStyle(
-              fontSize: 13,
+            '$count',
+            style: theme.textTheme.bodyMedium?.copyWith(
               fontWeight: FontWeight.w700,
               color: scheme.onSurface,
             ),

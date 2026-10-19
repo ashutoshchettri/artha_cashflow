@@ -1,9 +1,12 @@
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/widgets/app_app_bar.dart';
+import 'category_page.dart';
+import 'widgets/expressive_bits.dart';
 
 class AppLockPage extends StatefulWidget {
   const AppLockPage({super.key});
@@ -14,7 +17,6 @@ class AppLockPage extends StatefulWidget {
 
 class _AppLockPageState extends State<AppLockPage> {
   static const String _settingKey = 'app_lock_enabled';
-
   static bool? _cachedEnabled;
 
   final LocalAuthentication _auth = LocalAuthentication();
@@ -79,7 +81,8 @@ class _AppLockPageState extends State<AppLockPage> {
       if (!authenticated) {
         _snack(
           context,
-          'App Lock was not ${value ? 'enabled' : 'disabled'}. Authentication was cancelled.',
+          'App Lock was not ${value ? 'enabled' : 'disabled'}. '
+              'Authentication was cancelled.',
           isError: true,
         );
         setState(() => _saving = false);
@@ -142,66 +145,52 @@ class _AppLockPageState extends State<AppLockPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-
-    final surface = scheme.surface;
-    final card = scheme.surfaceContainerLow;
-    final ink = scheme.onSurface;
-    final muted = scheme.onSurfaceVariant;
-    final primary = scheme.primary;
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: surface,
+      backgroundColor: scheme.surface,
       appBar: const AppAppBar(title: 'App Lock'),
       body: SafeArea(
         top: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-          children: [
-            _HeroCard(
-              card: card,
-              primary: primary,
-              ink: ink,
-              muted: muted,
-              isDark: isDark,
+        bottom: false,
+        child: RefreshIndicator(
+          color: scheme.primary,
+          onRefresh: _loadSetting,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              20,
+              8,
+              20,
+              bottomNavClearance(context),
             ),
-            const SizedBox(height: 20),
-            AnimatedOpacity(
-              opacity: _loading ? 0 : 1,
-              duration: const Duration(milliseconds: 150),
-              child: _ToggleCard(
+            children: [
+              const _Headline(),
+              const SizedBox(height: 20),
+
+              _AppLockHero(
                 enabled: _enabled,
                 loading: _loading,
                 saving: _saving,
-                card: card,
-                primary: primary,
-                ink: ink,
-                muted: muted,
-                isDark: isDark,
+              ),
+              const SizedBox(height: 28),
+
+              const _SectionHeader(title: 'Lock'),
+              const SizedBox(height: 10),
+
+              _AppLockCard(
+                enabled: _enabled,
+                loading: _loading,
+                saving: _saving,
                 onChanged: _setEnabled,
               ),
-            ),
-            const SizedBox(height: 16),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.info_outline_rounded, size: 16, color: muted),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Uses supported device authentication, such as your '
-                      'fingerprint, face authentication, or device credentials.',
-                      style: TextStyle(fontSize: 12, height: 1.5, color: muted),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+
+              const SizedBox(height: 28),
+              const _SectionHeader(title: 'How App Lock works'),
+              const SizedBox(height: 10),
+              const _HowItWorks(),
+            ],
+          ),
         ),
       ),
     );
@@ -245,73 +234,45 @@ class _AppLockPageState extends State<AppLockPage> {
               : scheme.primaryContainer,
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
           ),
         ),
       );
   }
 }
 
-class _HeroCard extends StatelessWidget {
-  final Color card;
-  final Color primary;
-  final Color ink;
-  final Color muted;
-  final bool isDark;
+// ─────────────────────────────────────────────────────────────────────────
+// Header
+// ─────────────────────────────────────────────────────────────────────────
 
-  const _HeroCard({
-    required this.card,
-    required this.primary,
-    required this.ink,
-    required this.muted,
-    required this.isDark,
-  });
+class _Headline extends StatelessWidget {
+  const _Headline();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: card,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-      ),
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              color: primary.withValues(alpha: isDark ? 0.18 : 0.10),
-              borderRadius: BorderRadius.circular(22),
-            ),
-            child: Icon(Icons.fingerprint_rounded, size: 38, color: primary),
-          ),
-          const SizedBox(height: 20),
           Text(
-            'Protect your finances',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.3,
-              color: ink,
+            'Your data, behind a lock.',
+            style: theme.textTheme.displaySmall?.copyWith(
+              color: scheme.primary,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -1,
+              height: 1.1,
             ),
-            textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
-            'Require device authentication to open Artha after the '
-            'app has been moved to the background.',
-            style: TextStyle(fontSize: 13, height: 1.5, color: muted),
-            textAlign: TextAlign.center,
+            'Require authentication to reopen Artha.',
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -319,193 +280,350 @@ class _HeroCard extends StatelessWidget {
   }
 }
 
-class _ToggleCard extends StatelessWidget {
+// ─────────────────────────────────────────────────────────────────────────
+// Hero
+// ─────────────────────────────────────────────────────────────────────────
+
+class _AppLockHero extends StatelessWidget {
   final bool enabled;
   final bool loading;
   final bool saving;
-  final Color card;
-  final Color primary;
-  final Color ink;
-  final Color muted;
-  final bool isDark;
-  final ValueChanged<bool> onChanged;
 
-  const _ToggleCard({
+  const _AppLockHero({
     required this.enabled,
     required this.loading,
     required this.saving,
-    required this.card,
-    required this.primary,
-    required this.ink,
-    required this.muted,
-    required this.isDark,
-    required this.onChanged,
   });
 
   @override
   Widget build(BuildContext context) {
-    final disabled = loading || saving;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final m3e = M3ETheme.of(context);
+    final onContainer = scheme.tertiaryContainer;
 
-    return Material(
-      color: card,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: disabled ? null : () => onChanged(!enabled),
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(18, 14, 14, 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: isDark
-                ? null
-                : [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
+    final headline = loading
+        ? '\u2026'
+        : enabled
+        ? 'Locked'
+        : 'Unlocked';
+    final sub = loading
+        ? 'Checking current setting\u2026'
+        : saving
+        ? 'Authenticating\u2026'
+        : enabled
+        ? 'Artha will ask for device authentication when reopened.'
+        : 'Artha opens without asking for authentication.';
+
+    return M3ECard(
+      variant: M3ECardVariant.filled,
+      color: scheme.tertiaryContainer,
+      expanded: true,
+      borderRadius: const BorderRadius.all(Radius.circular(36)),
+      padding: const EdgeInsets.all(22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'App Lock',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: scheme.onTertiaryContainer
+                            .withValues(alpha: 0.8),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      headline,
+                      style: m3e.typography.emphasized.headlineSmall.copyWith(
+                        color: scheme.onTertiaryContainer,
+                        fontSize: 30,
+                        letterSpacing: -0.6,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      sub,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onTertiaryContainer
+                            .withValues(alpha: 0.82),
+                        height: 1.4,
+                      ),
                     ),
                   ],
-          ),
-          child: Row(
-            children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOut,
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: enabled
-                      ? primary.withValues(alpha: isDark ? 0.20 : 0.10)
-                      : (isDark
-                            ? Colors.white.withValues(alpha: 0.05)
-                            : const Color(0xFFF1F5F9)),
-                  borderRadius: BorderRadius.circular(12),
                 ),
+              ),
+              const SizedBox(width: 12),
+              Container(
+                width: 88,
+                height: 88,
+                decoration: ShapeDecoration(
+                  color: scheme.tertiary.withValues(alpha: 0.22),
+                  shape: kScallop,
+                ),
+                alignment: Alignment.center,
                 child: Icon(
-                  enabled ? Icons.lock_rounded : Icons.lock_open_rounded,
-                  color: enabled ? primary : muted,
-                  size: 21,
+                  enabled
+                      ? Icons.lock_rounded
+                      : Icons.lock_open_rounded,
+                  size: 40,
+                  color: scheme.onTertiaryContainer,
                 ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  'Use App Lock',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: ink,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              _CustomSwitch(
-                value: enabled,
-                disabled: disabled,
-                primary: primary,
-                isDark: isDark,
-                onChanged: onChanged,
               ),
             ],
           ),
+          const SizedBox(height: 18),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              HeroPill(
+                icon: enabled
+                    ? Icons.verified_user_rounded
+                    : Icons.shield_outlined,
+                label: enabled ? 'Protection on' : 'Protection off',
+                color: scheme.onTertiaryContainer,
+              ),
+              const HeroPill(
+                icon: Icons.fingerprint_rounded,
+                label: 'Device authentication',
+                color: Colors.transparent,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Section header
+// ─────────────────────────────────────────────────────────────────────────
+
+class _SectionHeader extends StatelessWidget {
+  final String title;
+
+  const _SectionHeader({required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final m3e = M3ETheme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: m3e.typography.emphasized.titleSmall.copyWith(
+          color: scheme.primary,
         ),
       ),
     );
   }
 }
 
-class _CustomSwitch extends StatelessWidget {
-  final bool value;
-  final bool disabled;
-  final Color primary;
-  final bool isDark;
+// ─────────────────────────────────────────────────────────────────────────
+// The toggle row
+// ─────────────────────────────────────────────────────────────────────────
+
+class _AppLockCard extends StatelessWidget {
+  final bool enabled;
+  final bool loading;
+  final bool saving;
   final ValueChanged<bool> onChanged;
 
-  const _CustomSwitch({
-    required this.value,
-    required this.disabled,
-    required this.primary,
-    required this.isDark,
+  const _AppLockCard({
+    required this.enabled,
+    required this.loading,
+    required this.saving,
     required this.onChanged,
   });
 
   @override
   Widget build(BuildContext context) {
-    const width = 56.0;
-    const height = 32.0;
-    const padding = 3.0;
-    const knobSize = height - padding * 2;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final disabled = loading || saving;
 
-    final offTrack = isDark
-        ? Colors.white.withValues(alpha: 0.08)
-        : const Color(0xFFE2E8F0);
-
-    final onTrackStart = primary;
-    final onTrackEnd = Color.lerp(primary, Colors.black, 0.15)!;
-
-    final trackColor = value
-        ? null
-        : (disabled ? offTrack.withValues(alpha: 0.6) : offTrack);
-
-    return GestureDetector(
-      onTap: disabled ? null : () => onChanged(!value),
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutCubic,
-        width: width,
-        height: height,
-        padding: const EdgeInsets.all(padding),
-        decoration: BoxDecoration(
-          color: trackColor,
-          gradient: value
-              ? LinearGradient(
-                  colors: [onTrackStart, onTrackEnd],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )
-              : null,
-          borderRadius: BorderRadius.circular(height / 2),
-          border: Border.all(
-            color: value
-                ? Colors.white.withValues(alpha: 0.08)
-                : (isDark
-                      ? Colors.white.withValues(alpha: 0.06)
-                      : Colors.black.withValues(alpha: 0.04)),
-            width: 1,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Row(
+        children: [
+          ScallopBadge(
+            icon: enabled ? Icons.lock_rounded : Icons.lock_open_rounded,
+            accent: enabled ? scheme.primary : scheme.onSurfaceVariant,
+            size: 46,
           ),
-        ),
-        child: AnimatedAlign(
-          duration: const Duration(milliseconds: 260),
-          curve: Curves.easeOutCubic,
-          alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-          child: Container(
-            width: knobSize,
-            height: knobSize,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.18),
-                  blurRadius: 4,
-                  offset: const Offset(0, 1),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Use App Lock',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  enabled
+                      ? 'Artha asks for authentication when reopened.'
+                      : 'Tap the switch to enable App Lock.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    height: 1.4,
+                  ),
                 ),
               ],
             ),
-            child: Icon(
-              value ? Icons.check_rounded : Icons.close_rounded,
-              size: 16,
-              color: value
-                  ? primary
-                  : (isDark
-                        ? Colors.white.withValues(alpha: 0.4)
-                        : Colors.black.withValues(alpha: 0.3)),
+          ),
+          const SizedBox(width: 8),
+          if (loading || saving)
+            SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: scheme.primary,
+              ),
+            )
+          else
+            Switch.adaptive(
+              value: enabled,
+              onChanged: disabled ? null : onChanged,
             ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// How it works
+// ─────────────────────────────────────────────────────────────────────────
+
+class _HowItWorks extends StatelessWidget {
+  const _HowItWorks();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              ScallopBadge(
+                icon: Icons.fingerprint_rounded,
+                accent: scheme.tertiary,
+                size: 44,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'How App Lock works',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const _Bullet(
+            icon: Icons.lock_rounded,
+            title: 'Device authentication',
+            text:
+            'Uses your fingerprint, face unlock, or device credentials — '
+                'whichever your device supports.',
+          ),
+          const SizedBox(height: 12),
+          const _Bullet(
+            icon: Icons.timer_rounded,
+            title: 'Only after backgrounding',
+            text:
+            'Artha asks for authentication when reopened after being sent '
+                'to the background.',
+          ),
+          const SizedBox(height: 12),
+          const _Bullet(
+            icon: Icons.lock_open_rounded,
+            title: 'You can turn it off anytime',
+            text:
+            'Authenticate once to switch App Lock off. Nothing is '
+                'hidden if you forget your device passcode.',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Bullet extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String text;
+
+  const _Bullet({
+    required this.icon,
+    required this.title,
+    required this.text,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 18, color: scheme.primary),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                text,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  height: 1.45,
+                ),
+              ),
+            ],
           ),
         ),
-      ),
+      ],
     );
   }
 }
