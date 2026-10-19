@@ -250,11 +250,11 @@ class _CurrentCurrencyCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final m3e = M3ETheme.of(context);
-    final onContainer = scheme.onTertiaryContainer;
+    final onContainer = scheme.onPrimaryContainer;
 
     return M3ECard(
       variant: M3ECardVariant.filled,
-      color: scheme.tertiaryContainer,
+      color: scheme.primaryContainer,
       expanded: true,
       borderRadius: const BorderRadius.all(Radius.circular(36)),
       padding: const EdgeInsets.all(24),
@@ -301,7 +301,7 @@ class _CurrentCurrencyCard extends StatelessWidget {
                 width: 92,
                 height: 92,
                 decoration: ShapeDecoration(
-                  color: scheme.tertiary,
+                  color: scheme.primary,
                   shape: _scallop,
                 ),
                 alignment: Alignment.center,

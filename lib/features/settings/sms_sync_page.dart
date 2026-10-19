@@ -246,9 +246,7 @@ class _SyncHero extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final m3e = M3ETheme.of(context);
-    final onContainer = scheme.tertiaryContainer == scheme.surface
-        ? scheme.primaryContainer
-        : scheme.primaryContainer;
+    final onContainer = scheme.onPrimaryContainer;
 
     final headline = automaticSync ? 'Sync is on' : 'Sync is off';
     final sub = automaticSync
@@ -273,15 +271,14 @@ class _SyncHero extends StatelessWidget {
                     Text(
                       'Bank SMS sync',
                       style: theme.textTheme.titleSmall?.copyWith(
-                        color: scheme.onPrimaryContainer
-                            .withValues(alpha: 0.8),
+                        color: onContainer.withValues(alpha: 0.8),
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       headline,
                       style: m3e.typography.emphasized.headlineSmall.copyWith(
-                        color: scheme.onPrimaryContainer,
+                        color: onContainer,
                         fontSize: 30,
                         letterSpacing: -0.6,
                       ),
@@ -290,8 +287,7 @@ class _SyncHero extends StatelessWidget {
                     Text(
                       sub,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: scheme.onPrimaryContainer
-                            .withValues(alpha: 0.82),
+                        color: onContainer.withValues(alpha: 0.82),
                         height: 1.4,
                       ),
                     ),
@@ -312,7 +308,7 @@ class _SyncHero extends StatelessWidget {
                       ? Icons.sync_rounded
                       : Icons.sync_disabled_rounded,
                   size: 40,
-                  color: scheme.onPrimaryContainer,
+                  color: onContainer,
                 ),
               ),
             ],
@@ -333,12 +329,12 @@ class _SyncHero extends StatelessWidget {
                     : automaticSync
                     ? 'Automatic'
                     : 'Manual only',
-                color: scheme.onPrimaryContainer,
+                color: onContainer,
               ),
               HeroPill(
                 icon: Icons.schedule_rounded,
                 label: 'Last synced ${_formatRelative(lastSync)}',
-                color: scheme.onPrimaryContainer,
+                color: onContainer,
               ),
             ],
           ),
@@ -566,7 +562,7 @@ class _HowItWorks extends StatelessWidget {
             children: [
               ScallopBadge(
                 icon: Icons.info_outline_rounded,
-                accent: scheme.tertiary,
+                accent: scheme.primary,
                 size: 44,
               ),
               const SizedBox(width: 12),
@@ -632,7 +628,10 @@ class _Bullet extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: scheme.primary),
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(icon, size: 18, color: scheme.primary),
+        ),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -642,6 +641,7 @@ class _Bullet extends StatelessWidget {
                 title,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   fontWeight: FontWeight.w600,
+                  height: 1.3,
                 ),
               ),
               const SizedBox(height: 2),

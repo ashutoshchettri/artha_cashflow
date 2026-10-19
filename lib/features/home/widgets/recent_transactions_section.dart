@@ -5,29 +5,29 @@ import 'package:intl/intl.dart';
 
 import '../../../core/calendar/nepali_date.dart';
 import '../../../core/currency/currency.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/widgets/installed_app_icon.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/currency_provider.dart';
-import '../../transactions/transaction_details_sheet.dart';
 import '../../../providers/financial_source_provider.dart';
 import '../../../providers/home_provider.dart';
+import '../../settings/widgets/expressive_bits.dart';
+import '../../transactions/transaction_details_sheet.dart';
 import 'transaction_empty_state.dart';
 
-class SectionTitle extends StatelessWidget {
-  final String title;
+/// Large outer corners on the first/last row of a group, small ones between.
+BorderRadius _groupRadius(int index, int count) {
+  const outer = Radius.circular(28);
+  const inner = Radius.circular(8);
+  final isFirst = index == 0;
+  final isLast = index == count - 1;
 
-  const SectionTitle({super.key, required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      title,
-      style: Theme.of(context).textTheme.titleMedium
-          ?.copyWith(fontWeight: FontWeight.w700),
-    );
-  }
+  return BorderRadius.only(
+    topLeft: isFirst ? outer : inner,
+    topRight: isFirst ? outer : inner,
+    bottomLeft: isLast ? outer : inner,
+    bottomRight: isLast ? outer : inner,
+  );
 }
 
 class RecentTransactionsSection extends ConsumerWidget {
@@ -37,67 +37,58 @@ class RecentTransactionsSection extends ConsumerWidget {
 
   bool _shouldShowTransaction(Transaction transaction) {
     if (transaction.source == 'manual') return true;
-
     return transaction.financialSourceId != null;
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        transactions.when(
-          skipLoadingOnReload: false,
-          skipLoadingOnRefresh: false,
-          loading: () => _card(const TransactionsLoading()),
-          error: (_, _) => _card(const TransactionsError()),
-          data: (overview) {
-            final items = overview.transactions
-                .where(_shouldShowTransaction)
-                .toList();
+    return transactions.when(
+      skipLoadingOnReload: false,
+      skipLoadingOnRefresh: false,
+      loading: () => _card(context, const TransactionsLoading()),
+      error: (_, _) => _card(context, const TransactionsError()),
+      data: (overview) {
+        final items = overview.transactions
+            .where(_shouldShowTransaction)
+            .toList();
 
-            if (items.isEmpty) {
-              return _card(const TransactionEmptyState());
-            }
+        if (items.isEmpty) {
+          return _card(context, const TransactionEmptyState());
+        }
 
-            final days = _groupByDay(items);
+        final days = _groupByDay(items);
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (int d = 0; d < days.length; d++) ...[
-                  _DateHeader(date: days[d].date),
-                  const SizedBox(height: 8),
-                  _card(
-                    Column(
-                      children: [
-                        for (int i = 0; i < days[d].transactions.length; i++)
-                          TransactionWithAccountIcon(
-                            key: ValueKey(days[d].transactions[i].id),
-                            transaction: days[d].transactions[i],
-                            showDivider: i != days[d].transactions.length - 1,
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (d != days.length - 1) const SizedBox(height: 20),
-                ],
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (int d = 0; d < days.length; d++) ...[
+              _DateHeader(date: days[d].date, netMinor: days[d].netMinor),
+              const SizedBox(height: 8),
+              for (int i = 0; i < days[d].transactions.length; i++) ...[
+                TransactionWithAccountIcon(
+                  key: ValueKey(days[d].transactions[i].id),
+                  transaction: days[d].transactions[i],
+                  showDivider: false,
+                  borderRadius: _groupRadius(i, days[d].transactions.length),
+                ),
+                if (i != days[d].transactions.length - 1)
+                  const SizedBox(height: 3),
               ],
-            );
-          },
-        ),
-      ],
+              if (d != days.length - 1) const SizedBox(height: 22),
+            ],
+          ],
+        );
+      },
     );
   }
 
-  Widget _card(Widget child) {
+  Widget _card(BuildContext context, Widget child) {
     return SizedBox(
       width: double.infinity,
-      child: M3ECard(
-        variant: M3ECardVariant.filled,
-        expanded: true,
-        borderRadius: AppShapes.extraLargeRadius,
-        padding: EdgeInsets.zero,
+      child: Material(
+        color: Theme.of(context).colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(36),
+        clipBehavior: Clip.antiAlias,
         child: child,
       ),
     );
@@ -105,15 +96,12 @@ class RecentTransactionsSection extends ConsumerWidget {
 
   List<_TransactionDay> _groupByDay(List<Transaction> items) {
     final groups = <DateTime, List<Transaction>>{};
-
     for (final transaction in items) {
       final date = transaction.transactionDate;
       final day = DateTime(date.year, date.month, date.day);
       groups.putIfAbsent(day, () => []).add(transaction);
     }
-
     final days = groups.keys.toList()..sort((a, b) => b.compareTo(a));
-
     return [
       for (final day in days)
         _TransactionDay(date: day, transactions: groups[day]!),
@@ -126,12 +114,33 @@ class _TransactionDay {
   final List<Transaction> transactions;
 
   const _TransactionDay({required this.date, required this.transactions});
+
+  /// Income minus expense for the day. Transfers don't change net cash flow.
+  int get netMinor {
+    var net = 0;
+    for (final t in transactions) {
+      if (t.type == 'expense') {
+        net -= t.amountMinor.abs();
+      } else if (t.type != 'transfer') {
+        net += t.amountMinor.abs();
+      }
+    }
+    return net;
+  }
 }
 
 class _DateHeader extends ConsumerWidget {
   final DateTime date;
+  final int netMinor;
 
-  const _DateHeader({required this.date});
+  const _DateHeader({required this.date, required this.netMinor});
+
+  bool get _isToday {
+    final now = DateTime.now();
+    return now.year == date.year &&
+        now.month == date.month &&
+        now.day == date.day;
+  }
 
   String _label() {
     final now = DateTime.now();
@@ -141,20 +150,15 @@ class _DateHeader extends ConsumerWidget {
 
     if (difference == 0) return 'Today';
     if (difference == 1) return 'Yesterday';
-
     if (day.year == today.year) {
       return DateFormat('EEEE, MMM d').format(day);
     }
-
     return DateFormat('EEEE, MMM d, yyyy').format(day);
   }
 
-  /// The Bikram Sambat date for this group, without the BS year while it is
-  /// still the current one — otherwise every header would repeat `2083`.
   String _bsLabel() {
     final bs = bsDateFromAd(date);
     final todayBs = bsDateFromAd(DateTime.now());
-
     return bs.year == todayBs.year
         ? '${bs.monthName} ${bs.day}'
         : '${bs.monthName} ${bs.day}, ${bs.year}';
@@ -162,105 +166,144 @@ class _DateHeader extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final m3e = M3ETheme.of(context);
     final showBs = ref.watch(showBsDatesProvider);
+    final currency = ref.watch(selectedCurrencyProvider);
+
+    final labelColor = _isToday ? scheme.primary : scheme.onSurfaceVariant;
+
+    final positive = netMinor >= 0;
+    final pillBg = positive ? scheme.primaryContainer : scheme.errorContainer;
+    final pillFg = positive
+        ? scheme.onPrimaryContainer
+        : scheme.onErrorContainer;
 
     return Padding(
-      padding: const EdgeInsets.only(left: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(
         children: [
-          Icon(
-            Icons.calendar_today_rounded,
-            size: 13,
-            color: colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: 6),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (showBs) ...[
+          Icon(Icons.calendar_today_rounded, size: 13, color: labelColor),
+          const SizedBox(width: 8),
+          Expanded(
+            child: showBs
+                ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
                 Text(
                   _bsLabel(),
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: colorScheme.primary,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: m3e.typography.emphasized.titleSmall.copyWith(
+                    color: scheme.primary,
                   ),
                 ),
                 Text(
                   _label(),
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: colorScheme.onSurfaceVariant,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
-              ] else
-                Text(
-                  _label(),
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-            ],
+              ],
+            )
+                : Text(
+              _label(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: m3e.typography.emphasized.titleSmall.copyWith(
+                color: labelColor,
+              ),
+            ),
           ),
+          if (netMinor != 0) ...[
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: pillBg,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                _formatSigned(netMinor, currency),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: pillFg,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 }
 
+String _formatSigned(int amountMinor, Currency currency) {
+  final sign = amountMinor < 0 ? '-' : '+';
+  return '$sign${formatMoney(amountMinor.abs(), currency)}';
+}
+
 class TransactionWithAccountIcon extends ConsumerWidget {
   final Transaction transaction;
   final bool showDivider;
+
+  /// When set, the row draws its own rounded surface with these corners and
+  /// the divider is skipped (used for the grouped day lists).
+  final BorderRadius? borderRadius;
 
   const TransactionWithAccountIcon({
     super.key,
     required this.transaction,
     required this.showDivider,
+    this.borderRadius,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colorScheme = Theme.of(context).colorScheme;
-
+    final scheme = Theme.of(context).colorScheme;
     final sourceId = transaction.financialSourceId;
 
-    // Resolved through a cached provider. Reading the DAO directly here would
-    // re-issue one database query per row on every rebuild.
     final logoPath = sourceId == null
         ? null
         : ref
-              .watch(financialSourceByIdProvider(sourceId))
-              .asData
-              ?.value
-              ?.logoPath;
+        .watch(financialSourceByIdProvider(sourceId))
+        .asData
+        ?.value
+        ?.logoPath;
 
     final currency = ref.watch(selectedCurrencyProvider);
 
+    final tile = TransactionTile(
+      transaction: transaction,
+      currency: currency,
+      borderRadius: borderRadius,
+      appIcon: logoPath != null && logoPath.startsWith('app://')
+          ? InstalledAppIcon(
+        packageName: logoPath.substring(6),
+        size: 46,
+        borderRadius: BorderRadius.circular(16),
+        fallback: _FallbackTransactionIcon(type: transaction.type),
+      )
+          : null,
+      onTap: () => showTransactionDetails(context, transaction),
+    );
+
+    if (borderRadius != null) return tile;
+
     return Column(
       children: [
-        TransactionTile(
-          transaction: transaction,
-          currency: currency,
-          appIcon: logoPath != null && logoPath.startsWith('app://')
-              ? InstalledAppIcon(
-                  packageName: logoPath.substring(6),
-                  size: 46,
-                  borderRadius: BorderRadius.circular(13),
-                  fallback: const _FallbackTransactionIcon(),
-                )
-              : null,
-          onTap: () => showTransactionDetails(context, transaction),
-        ),
+        tile,
         if (showDivider)
           Divider(
             height: 1,
-            indent: 72,
+            indent: 74,
             endIndent: 16,
-            color: colorScheme.outline.withValues(alpha: 0.12),
+            color: scheme.outline.withValues(alpha: 0.12),
           ),
       ],
     );
@@ -273,23 +316,29 @@ class TransactionTile extends StatelessWidget {
   final Widget? appIcon;
   final VoidCallback? onTap;
 
+  /// When set, the tile draws its own rounded surface with these corners.
+  /// When null it is a flat tappable row, to be placed inside a card.
+  final BorderRadius? borderRadius;
+
   const TransactionTile({
     super.key,
     required this.transaction,
     required this.currency,
     this.appIcon,
     this.onTap,
+    this.borderRadius,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     final isExpense = transaction.type == 'expense';
     final isTransfer = transaction.type == 'transfer';
     final color = isTransfer
-        ? colorScheme.onSurfaceVariant
-        : (isExpense ? colorScheme.error : colorScheme.primary);
+        ? scheme.onSurfaceVariant
+        : (isExpense ? scheme.error : scheme.primary);
     final sign = isTransfer ? '\u2194' : (isExpense ? '-' : '+');
 
     final amountLabel = formatMoney(transaction.amountMinor.abs(), currency);
@@ -300,94 +349,113 @@ class TransactionTile extends StatelessWidget {
         ? merchant
         : 'Unnamed';
 
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            SizedBox(
-              width: 46,
-              height: 46,
-              child:
-                  appIcon ?? _FallbackTransactionIcon(type: transaction.type),
-            ),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    merchantName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15,
-                    ),
+    final note = transaction.note?.trim();
+    final hasNote = note != null && note.isNotEmpty;
+
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 46,
+            height: 46,
+            child: appIcon ?? _FallbackTransactionIcon(type: transaction.type),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  merchantName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurface,
                   ),
-                  const SizedBox(height: 5),
-                  Row(
-                    children: [
-                      _TypeBadge(type: transaction.type),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          timeLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    _TypeBadge(type: transaction.type),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        timeLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
                         ),
-                      ),
-                    ],
-                  ),
-                  if (transaction.note != null &&
-                      transaction.note!.trim().isNotEmpty) ...[
-                    const SizedBox(height: 5),
-                    Text(
-                      transaction.note!.trim(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontStyle: FontStyle.italic,
-                        color: colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  '$sign $amountLabel',
-                  textAlign: TextAlign.right,
-                  style: TextStyle(
-                    color: color,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13.5,
-                  ),
                 ),
-                const SizedBox(height: 5),
-                if (transaction.isConfirmed)
-                  Icon(
-                    Icons.check_circle_outline_rounded,
-                    size: 14,
-                    color: colorScheme.onSurfaceVariant,
+                if (hasNote) ...[
+                  const SizedBox(height: 5),
+                  Text(
+                    note,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontStyle: FontStyle.italic,
+                    ),
                   ),
+                ],
               ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 150),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    '$sign $amountLabel',
+                    textAlign: TextAlign.right,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ),
+              ),
+              if (transaction.isConfirmed) ...[
+                const SizedBox(height: 5),
+                Icon(
+                  Icons.check_circle_rounded,
+                  size: 14,
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                ),
+              ],
+            ],
+          ),
+        ],
       ),
+    );
+
+    final tappable = InkWell(
+      onTap: onTap,
+      borderRadius: borderRadius,
+      child: row,
+    );
+
+    if (borderRadius == null) return tappable;
+
+    return Material(
+      color: scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(borderRadius: borderRadius!),
+      clipBehavior: Clip.antiAlias,
+      child: tappable,
     );
   }
 }
@@ -399,37 +467,40 @@ class _TypeBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
 
     final isTransfer = type == 'transfer';
     final isExpense = type == 'expense';
 
-    final color = isTransfer
-        ? colorScheme.onSurfaceVariant
-        : (isExpense ? colorScheme.error : colorScheme.primary);
+    final bg = isTransfer
+        ? scheme.surfaceContainerHighest
+        : (isExpense ? scheme.errorContainer : scheme.primaryContainer);
+    final fg = isTransfer
+        ? scheme.onSurfaceVariant
+        : (isExpense ? scheme.onErrorContainer : scheme.onPrimaryContainer);
 
     final (label, icon) = isTransfer
-        ? ('Transfer', Icons.swap_horiz)
+        ? ('Transfer', Icons.swap_horiz_rounded)
         : isExpense
         ? ('Expense', Icons.arrow_upward_rounded)
         : ('Income', Icons.arrow_downward_rounded);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(6),
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 10, color: color),
+          Icon(icon, size: 10, color: fg),
           const SizedBox(width: 3),
           Text(
             label,
             style: TextStyle(
-              color: color,
-              fontSize: 10,
+              color: fg,
+              fontSize: 10.5,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -446,31 +517,22 @@ class _FallbackTransactionIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
 
     final isTransfer = type == 'transfer';
     final isExpense = type == 'expense';
 
     final color = type == null || isTransfer
-        ? colorScheme.onSurfaceVariant
-        : (isExpense ? colorScheme.error : colorScheme.primary);
+        ? scheme.onSurfaceVariant
+        : (isExpense ? scheme.error : scheme.primary);
 
     final icon = switch (type) {
       null => Icons.receipt_long_outlined,
-      'transfer' => Icons.swap_horiz,
+      'transfer' => Icons.swap_horiz_rounded,
       'expense' => Icons.arrow_upward_rounded,
       _ => Icons.arrow_downward_rounded,
     };
 
-    return Container(
-      width: 46,
-      height: 46,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(13),
-      ),
-      alignment: Alignment.center,
-      child: Icon(icon, color: color, size: 22),
-    );
+    return ScallopBadge(icon: icon, accent: color, size: 46);
   }
 }

@@ -85,6 +85,7 @@ void main() {
       expect(theme.colorScheme.primary, wallpaper.primary);
       expect(theme.colorScheme.surface, wallpaper.surface);
     });
+
   });
 
   group('Material You setting', () {

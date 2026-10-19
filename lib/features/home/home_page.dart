@@ -5,10 +5,11 @@ import 'package:intl/intl.dart';
 
 import '../../core/widgets/app_app_bar.dart';
 import '../../providers/home_provider.dart';
+import '../settings/category_page.dart';
+import 'widgets/add_transaction_sheet.dart';
 import 'widgets/date_filter_strip.dart';
 import 'widgets/overview_card.dart';
 import 'widgets/recent_transactions_section.dart';
-import 'widgets/add_transaction_sheet.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -35,35 +36,29 @@ class _HomePageState extends ConsumerState<HomePage>
           start: today,
           end: today.add(const Duration(days: 1)),
         );
-
       case DateFilterOption.yesterday:
         final yesterday = today.subtract(const Duration(days: 1));
         return HomeDateRange(start: yesterday, end: today);
-
       case DateFilterOption.last7Days:
         return HomeDateRange(
           start: today.subtract(const Duration(days: 6)),
           end: today.add(const Duration(days: 1)),
         );
-
       case DateFilterOption.last15Days:
         return HomeDateRange(
           start: today.subtract(const Duration(days: 14)),
           end: today.add(const Duration(days: 1)),
         );
-
       case DateFilterOption.last30Days:
         return HomeDateRange(
           start: today.subtract(const Duration(days: 29)),
           end: today.add(const Duration(days: 1)),
         );
-
       case DateFilterOption.currentMonth:
         return HomeDateRange(
           start: DateTime(now.year, now.month, 1),
           end: DateTime(now.year, now.month + 1, 1),
         );
-
       case DateFilterOption.custom:
         if (_customDateRange != null) {
           final start = DateTime(
@@ -71,16 +66,13 @@ class _HomePageState extends ConsumerState<HomePage>
             _customDateRange!.start.month,
             _customDateRange!.start.day,
           );
-
           final end = DateTime(
             _customDateRange!.end.year,
             _customDateRange!.end.month,
             _customDateRange!.end.day,
           ).add(const Duration(days: 1));
-
           return HomeDateRange(start: start, end: end);
         }
-
         return HomeDateRange(
           start: DateTime(now.year, now.month, 1),
           end: DateTime(now.year, now.month + 1, 1),
@@ -92,40 +84,30 @@ class _HomePageState extends ConsumerState<HomePage>
     switch (_selectedFilter) {
       case DateFilterOption.today:
         return 'Today';
-
       case DateFilterOption.yesterday:
         return 'Yesterday';
-
       case DateFilterOption.last7Days:
         return '7 Days';
-
       case DateFilterOption.last15Days:
         return '15 Days';
-
       case DateFilterOption.last30Days:
         return '30 Days';
-
       case DateFilterOption.currentMonth:
         return DateFormat('MMMM yyyy').format(DateTime.now());
-
       case DateFilterOption.custom:
         if (_customDateRange == null) return 'Custom';
-
         final start = _customDateRange!.start;
         final end = _customDateRange!.end;
-
         if (start.year == end.year &&
             start.month == end.month &&
             start.day == end.day) {
           return DateFormat('MMM d').format(start);
         }
-
         if (start.year == end.year) {
           return '${DateFormat('MMM d').format(start)}'
               ' – '
               '${DateFormat('MMM d').format(end)}';
         }
-
         return '${DateFormat('MMM d, yy').format(start)}'
             ' – '
             '${DateFormat('MMM d, yy').format(end)}';
@@ -142,7 +124,6 @@ class _HomePageState extends ConsumerState<HomePage>
       lastDate: now,
       helpText: 'Select start date',
     );
-
     if (pickedStart == null || !mounted) return;
 
     final pickedEnd = await showDatePicker(
@@ -152,7 +133,6 @@ class _HomePageState extends ConsumerState<HomePage>
       lastDate: now,
       helpText: 'Select end date',
     );
-
     if (pickedEnd == null || !mounted) return;
 
     setState(() {
@@ -171,9 +151,7 @@ class _HomePageState extends ConsumerState<HomePage>
       _selectCustomRange();
       return;
     }
-
     setState(() => _selectedFilter = filter);
-
     ref.invalidate(homeOverviewProvider(_getDateRange()));
   }
 
@@ -183,20 +161,16 @@ class _HomePageState extends ConsumerState<HomePage>
     await ref.read(homeOverviewProvider(range).future);
   }
 
-  Widget _addTransactionButton() {
-    return Padding(
-      padding: const EdgeInsets.only(right: 12),
-      child: M3EIconButton(
-        icon: const Icon(Icons.add_rounded),
-        tooltip: 'Add transaction',
-        onPressed: _showAddTransactionSheet,
-        variant: M3EIconButtonVariant.filled,
-      ),
-    );
-  }
-
   Future<void> _showAddTransactionSheet() async {
     await showAddTransactionSheet(context);
+  }
+
+  Widget _addTransactionAction() {
+    return IconButton(
+      icon: const Icon(Icons.add_rounded),
+      tooltip: 'Add transaction',
+      onPressed: _showAddTransactionSheet,
+    );
   }
 
   @override
@@ -206,13 +180,19 @@ class _HomePageState extends ConsumerState<HomePage>
     final range = _getDateRange();
     final overview = ref.watch(homeOverviewProvider(range));
     final scheme = Theme.of(context).colorScheme;
+    final m3e = M3ETheme.of(context);
 
     return Scaffold(
-      appBar: AppAppBar(title: 'Ledger', actions: [_addTransactionButton()]),
+      appBar: AppAppBar(
+        title: 'Ledger',
+        actions: [_addTransactionAction()],
+      ),
       body: SafeArea(
         top: false,
         bottom: false,
         child: RefreshIndicator(
+          color: scheme.primary,
+          backgroundColor: scheme.surfaceContainerHigh,
           onRefresh: _refresh,
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -226,30 +206,30 @@ class _HomePageState extends ConsumerState<HomePage>
                   ),
                 ),
               ),
-
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 140),
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  20,
+                  20,
+                  bottomNavClearance(context),
+                ),
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
                     OverviewCard(
                       overview: overview,
                       filterLabel: _getSelectedFilterLabel(),
                     ),
-
                     const SizedBox(height: 28),
-
                     Padding(
-                      padding: const EdgeInsets.only(left: 4, bottom: 12),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
                       child: Text(
                         'Recent activity',
-                        style: M3ETheme.of(context)
-                            .typography
-                            .emphasized
-                            .titleMedium
-                            .copyWith(color: scheme.onSurface),
+                        style: m3e.typography.emphasized.titleSmall.copyWith(
+                          color: scheme.primary,
+                        ),
                       ),
                     ),
-
+                    const SizedBox(height: 10),
                     RecentTransactionsSection(transactions: overview),
                   ]),
                 ),

@@ -300,8 +300,6 @@ class _AppLockHero extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final m3e = M3ETheme.of(context);
-    final onContainer = scheme.tertiaryContainer;
-
     final headline = loading
         ? '\u2026'
         : enabled
@@ -317,7 +315,7 @@ class _AppLockHero extends StatelessWidget {
 
     return M3ECard(
       variant: M3ECardVariant.filled,
-      color: scheme.tertiaryContainer,
+      color: scheme.primaryContainer,
       expanded: true,
       borderRadius: const BorderRadius.all(Radius.circular(36)),
       padding: const EdgeInsets.all(22),
@@ -333,7 +331,7 @@ class _AppLockHero extends StatelessWidget {
                     Text(
                       'App Lock',
                       style: theme.textTheme.titleSmall?.copyWith(
-                        color: scheme.onTertiaryContainer
+                        color: scheme.onPrimaryContainer
                             .withValues(alpha: 0.8),
                       ),
                     ),
@@ -341,7 +339,7 @@ class _AppLockHero extends StatelessWidget {
                     Text(
                       headline,
                       style: m3e.typography.emphasized.headlineSmall.copyWith(
-                        color: scheme.onTertiaryContainer,
+                        color: scheme.onPrimaryContainer,
                         fontSize: 30,
                         letterSpacing: -0.6,
                       ),
@@ -350,7 +348,7 @@ class _AppLockHero extends StatelessWidget {
                     Text(
                       sub,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: scheme.onTertiaryContainer
+                        color: scheme.onPrimaryContainer
                             .withValues(alpha: 0.82),
                         height: 1.4,
                       ),
@@ -363,7 +361,7 @@ class _AppLockHero extends StatelessWidget {
                 width: 88,
                 height: 88,
                 decoration: ShapeDecoration(
-                  color: scheme.tertiary.withValues(alpha: 0.22),
+                  color: scheme.primary.withValues(alpha: 0.22),
                   shape: kScallop,
                 ),
                 alignment: Alignment.center,
@@ -387,7 +385,7 @@ class _AppLockHero extends StatelessWidget {
                     ? Icons.verified_user_rounded
                     : Icons.shield_outlined,
                 label: enabled ? 'Protection on' : 'Protection off',
-                color: scheme.onTertiaryContainer,
+                color: scheme.onPrimaryContainer,
               ),
               const HeroPill(
                 icon: Icons.fingerprint_rounded,
@@ -537,7 +535,7 @@ class _HowItWorks extends StatelessWidget {
             children: [
               ScallopBadge(
                 icon: Icons.fingerprint_rounded,
-                accent: scheme.tertiary,
+                accent: scheme.primary,
                 size: 44,
               ),
               const SizedBox(width: 12),

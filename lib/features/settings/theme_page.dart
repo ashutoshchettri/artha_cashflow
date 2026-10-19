@@ -501,7 +501,6 @@ class _ScallopBadge extends StatelessWidget {
   }
 }
 
-/// Live preview of the current theme, mirroring the "Current font" card idea.
 class _PreviewCard extends StatelessWidget {
   final String modeLabel;
   final String accentLabel;
@@ -669,7 +668,7 @@ class _ModeCard extends StatelessWidget {
                     child: Icon(
                       selected ? Icons.check_rounded : icon,
                       size: 22,
-                      color: selected ? scheme.onPrimary : scheme.primary,
+                      color: selected ? scheme.onTertiary : scheme.tertiary,
                     ),
                   ),
                   const SizedBox(height: 12),

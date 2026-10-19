@@ -41,7 +41,6 @@ class SettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final primary = scheme.primary;
 
     final themeMode = ref
         .watch(themeModeProvider)
@@ -123,7 +122,7 @@ class SettingsPage extends ConsumerWidget {
                       icon: Icons.text_fields_rounded,
                       label: 'Font',
                       value: fontLabel,
-                      accent: scheme.secondary,
+                      accent: scheme.primary,
                       onTap: () => _open(context, const FontPage()),
                     ),
                   ),
@@ -140,7 +139,7 @@ class SettingsPage extends ConsumerWidget {
                       icon: Icons.event_note_rounded,
                       label: 'Calendar',
                       value: calendarLabel,
-                      accent: scheme.tertiary,
+                      accent: scheme.primary,
                       onTap: () => _open(context, const CalendarPage()),
                     ),
                   ),
@@ -162,7 +161,7 @@ class SettingsPage extends ConsumerWidget {
 
             _SettingsGroup(
               title: 'Accounts & Categories',
-              accent: primary,
+              accent: scheme.primary,
               tiles: [
                 _TileData(
                   icon: Icons.account_balance_rounded,
@@ -189,7 +188,7 @@ class SettingsPage extends ConsumerWidget {
 
             _SettingsGroup(
               title: 'Automatic Import',
-              accent: scheme.tertiary,
+              accent: scheme.primary,
               tiles: [
                 _TileData(
                   icon: Icons.sync_alt_rounded,
@@ -216,7 +215,7 @@ class SettingsPage extends ConsumerWidget {
 
             _SettingsGroup(
               title: 'Privacy & Data',
-              accent: scheme.secondary,
+              accent: scheme.primary,
               tiles: [
                 _TileData(
                   icon: Icons.fingerprint_rounded,
@@ -243,7 +242,7 @@ class SettingsPage extends ConsumerWidget {
 
             _SettingsGroup(
               title: 'About',
-              accent: scheme.onSurfaceVariant,
+              accent: scheme.primary,
               tiles: [
                 _TileData(
                   icon: Icons.info_outline_rounded,
@@ -317,11 +316,11 @@ class _HeroCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final m3e = M3ETheme.of(context);
-    final onContainer = scheme.onTertiaryContainer;
+    final onContainer = scheme.onPrimaryContainer;
 
     return M3ECard(
       variant: M3ECardVariant.filled,
-      color: scheme.tertiaryContainer,
+      color: scheme.primaryContainer,
       expanded: true,
       borderRadius: const BorderRadius.all(Radius.circular(36)),
       padding: const EdgeInsets.all(22),
@@ -364,7 +363,7 @@ class _HeroCard extends StatelessWidget {
                 width: 88,
                 height: 88,
                 decoration: ShapeDecoration(
-                  color: scheme.tertiary.withValues(alpha: 0.22),
+                  color: scheme.primary.withValues(alpha: 0.22),
                   shape: _scallop,
                 ),
                 alignment: Alignment.center,

@@ -140,8 +140,6 @@ class _NavItem {
   });
 }
 
-/// Floating tonal capsule. The selected destination grows into a dark pill
-/// that shows its label; the others collapse to icons.
 class _FloatingNavBar extends StatelessWidget {
   final List<_NavItem> items;
   final int selectedIndex;
@@ -162,10 +160,27 @@ class _FloatingNavBar extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final barColor = scheme.secondaryContainer;
-    final onBar = scheme.onSecondaryContainer;
-    final pillColor = isDark ? scheme.surfaceContainerLowest : scheme.primary;
-    final onPill = isDark ? scheme.onSurface : scheme.onPrimary;
+    final barColor =
+    isDark ? scheme.surfaceContainerHigh : scheme.secondaryContainer;
+    final onBar =
+    isDark ? scheme.onSurfaceVariant : scheme.onSecondaryContainer;
+    final pillColor =
+    isDark ? scheme.primaryContainer : scheme.primary;
+    final onPill =
+    isDark ? scheme.onPrimaryContainer : scheme.onPrimary;
+
+    final innerHeight = _kBarHeight - _kBarPadding * 2;
+    final pillRadius = BorderRadius.circular(innerHeight / 2);
+
+    double leftForIndex(int index) {
+      double x = 0;
+      for (int i = 0; i < index; i++) {
+        x += (i == selectedIndex ? _selectedWidth : _itemWidth) + _gap;
+      }
+      return x;
+    }
+
+    final pillLeft = leftForIndex(selectedIndex);
 
     return Container(
       height: _kBarHeight,
@@ -182,21 +197,41 @@ class _FloatingNavBar extends StatelessWidget {
           ),
         ],
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      child: Stack(
+        alignment: Alignment.centerLeft,
         children: [
-          for (int i = 0; i < items.length; i++) ...[
-            if (i != 0) const SizedBox(width: _gap),
-            _NavBarButton(
-              item: items[i],
-              selected: i == selectedIndex,
-              width: i == selectedIndex ? _selectedWidth : _itemWidth,
-              pillColor: pillColor,
-              onPill: onPill,
-              onBar: onBar,
-              onTap: () => onSelected(i),
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.easeOutCubic,
+            left: pillLeft,
+            top: 0,
+            bottom: 0,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 320),
+              curve: Curves.easeOutCubic,
+              width: _selectedWidth,
+              decoration: BoxDecoration(
+                color: pillColor,
+                borderRadius: pillRadius,
+              ),
             ),
-          ],
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (int i = 0; i < items.length; i++) ...[
+                if (i != 0) const SizedBox(width: _gap),
+                _NavBarButton(
+                  item: items[i],
+                  selected: i == selectedIndex,
+                  width: i == selectedIndex ? _selectedWidth : _itemWidth,
+                  onBar: onBar,
+                  onPill: onPill,
+                  onTap: () => onSelected(i),
+                ),
+              ],
+            ],
+          ),
         ],
       ),
     );
@@ -207,18 +242,16 @@ class _NavBarButton extends StatelessWidget {
   final _NavItem item;
   final bool selected;
   final double width;
-  final Color pillColor;
-  final Color onPill;
   final Color onBar;
+  final Color onPill;
   final VoidCallback onTap;
 
   const _NavBarButton({
     required this.item,
     required this.selected,
     required this.width,
-    required this.pillColor,
-    required this.onPill,
     required this.onBar,
+    required this.onPill,
     required this.onTap,
   });
 
@@ -235,20 +268,21 @@ class _NavBarButton extends StatelessWidget {
         duration: const Duration(milliseconds: 320),
         curve: Curves.easeOutCubic,
         width: width,
-        decoration: BoxDecoration(
-          color: selected ? pillColor : Colors.transparent,
-          borderRadius: radius,
-        ),
+        decoration: BoxDecoration(borderRadius: radius),
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
             onTap: onTap,
             borderRadius: radius,
             child: Center(
-              child: Icon(
-                selected ? item.selectedIcon : item.icon,
-                size: 24,
-                color: contentColor,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                child: Icon(
+                  selected ? item.selectedIcon : item.icon,
+                  key: ValueKey(selected),
+                  size: 24,
+                  color: contentColor,
+                ),
               ),
             ),
           ),

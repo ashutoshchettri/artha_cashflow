@@ -1,4 +1,3 @@
-import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum DateFilterOption {
@@ -32,42 +31,45 @@ class DateFilterStrip extends StatelessWidget {
       (label: 'Month', option: DateFilterOption.currentMonth),
     ];
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          for (final filter in filters) ...[
-            HomeFilterChip(
-              label: filter.label,
-              option: filter.option,
+    return Semantics(
+      container: true,
+      label: 'Date filter',
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            for (final filter in filters) ...[
+              _HomeFilterChip(
+                label: filter.label,
+                option: filter.option,
+                selectedFilter: selectedFilter,
+                onSelected: onFilterChanged,
+              ),
+              const SizedBox(width: 8),
+            ],
+            _HomeFilterChip(
+              label: 'Custom',
+              option: DateFilterOption.custom,
               selectedFilter: selectedFilter,
               onSelected: onFilterChanged,
+              icon: Icons.calendar_month_rounded,
             ),
-            const SizedBox(width: 8),
           ],
-          HomeFilterChip(
-            label: 'Custom',
-            option: DateFilterOption.custom,
-            selectedFilter: selectedFilter,
-            onSelected: onFilterChanged,
-            icon: Icons.calendar_month_rounded,
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class HomeFilterChip extends StatelessWidget {
+class _HomeFilterChip extends StatelessWidget {
   final String label;
   final DateFilterOption option;
   final DateFilterOption selectedFilter;
   final ValueChanged<DateFilterOption> onSelected;
   final IconData? icon;
 
-  const HomeFilterChip({
-    super.key,
+  const _HomeFilterChip({
     required this.label,
     required this.option,
     required this.selectedFilter,
@@ -79,12 +81,46 @@ class HomeFilterChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final isSelected = selectedFilter == option;
 
-    return M3EChip(
-      label: label,
-      type: M3EChipType.filter,
-      selected: isSelected,
-      leading: icon == null ? null : Icon(icon, size: 18),
-      onPressed: () => onSelected(option),
+    return Material(
+      color: isSelected
+          ? Theme.of(context).colorScheme.secondaryContainer
+          : Theme.of(context).colorScheme.surfaceContainerHigh,
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => onSelected(option),
+        customBorder: const StadiumBorder(),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(
+                  icon,
+                  size: 16,
+                  color: isSelected
+                      ? Theme.of(context).colorScheme.onSecondaryContainer
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                label,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: isSelected
+                      ? Theme.of(context)
+                      .colorScheme
+                      .onSecondaryContainer
+                      : Theme.of(context).colorScheme.onSurface,
+                  fontWeight:
+                  isSelected ? FontWeight.w700 : FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

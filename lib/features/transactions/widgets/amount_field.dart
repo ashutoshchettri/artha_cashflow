@@ -1,3 +1,4 @@
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,11 +9,17 @@ class AmountField extends ConsumerWidget {
   final TextEditingController controller;
   final Color color;
 
-  const AmountField({super.key, required this.controller, required this.color});
+  const AmountField({
+    super.key,
+    required this.controller,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final m3e = M3ETheme.of(context);
     final currency = ref.watch(selectedCurrencyProvider);
 
     return Container(
@@ -20,7 +27,10 @@ class AmountField extends ConsumerWidget {
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.25), width: 1.5),
+        border: Border.all(
+          color: color.withValues(alpha: 0.22),
+          width: 1.5,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -30,12 +40,10 @@ class AmountField extends ConsumerWidget {
               Icon(Icons.payments_outlined, size: 16, color: color),
               const SizedBox(width: 6),
               Text(
-                'AMOUNT',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.2,
+                'Amount',
+                style: m3e.typography.emphasized.labelSmall.copyWith(
                   color: color,
+                  letterSpacing: 0.4,
                 ),
               ),
             ],
@@ -43,7 +51,6 @@ class AmountField extends ConsumerWidget {
           const SizedBox(height: 12),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
                 currency.symbol,
@@ -69,7 +76,9 @@ class AmountField extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 38,
                     fontWeight: FontWeight.w800,
-                    color: colorScheme.onSurface,
+                    color: scheme.onSurface,
+                    letterSpacing: -0.8,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                   decoration: InputDecoration(
                     isDense: true,
@@ -77,9 +86,9 @@ class AmountField extends ConsumerWidget {
                     hintStyle: TextStyle(
                       fontSize: 38,
                       fontWeight: FontWeight.w800,
-                      // 45% keeps the placeholder clearly readable in dark
-                      // mode, where 20% collapsed into the black background.
-                      color: colorScheme.onSurface.withValues(alpha: 0.45),
+                      color: scheme.onSurface.withValues(alpha: 0.45),
+                      letterSpacing: -0.8,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,

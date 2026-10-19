@@ -281,7 +281,7 @@ class _StatusHero extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final m3e = M3ETheme.of(context);
-    final onContainer = scheme.onTertiaryContainer;
+    final onContainer = scheme.onPrimaryContainer;
 
     final headline = accessGranted ? 'Connected' : 'Access needed';
     final sub = accessGranted
@@ -292,7 +292,7 @@ class _StatusHero extends StatelessWidget {
 
     return M3ECard(
       variant: M3ECardVariant.filled,
-      color: scheme.tertiaryContainer,
+      color: scheme.primaryContainer,
       expanded: true,
       borderRadius: const BorderRadius.all(Radius.circular(36)),
       padding: const EdgeInsets.all(22),
@@ -336,7 +336,7 @@ class _StatusHero extends StatelessWidget {
                 width: 88,
                 height: 88,
                 decoration: ShapeDecoration(
-                  color: scheme.tertiary.withValues(alpha: 0.22),
+                  color: scheme.primary.withValues(alpha: 0.22),
                   shape: kScallop,
                 ),
                 alignment: Alignment.center,
@@ -473,7 +473,7 @@ class _Bullet extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: scheme.primary),
+        Icon(icon, size: 18, color: scheme.tertiary),
         const SizedBox(width: 10),
         Expanded(
           child: Text(

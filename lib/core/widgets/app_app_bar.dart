@@ -1,13 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Height of the header row (excluding the status bar and any [bottom]).
+import '../../features/settings/widgets/expressive_bits.dart';
+
 const double kAppAppBarHeight = 72;
 
-/// A single, consistent app bar used across every screen in the app.
-///
-/// Styled after Material 3 Expressive: a flat header on the page background,
-/// a round tonal back button, a bold title, and round tonal action buttons.
-/// The constructor is unchanged, so existing screens work as before.
 class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
   const AppAppBar({
     super.key,
@@ -21,22 +17,11 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
   });
 
   final String title;
-
-  /// Optional smaller line shown under the title.
   final String? subtitle;
-
-  /// Trailing widgets. Any [IconButton] in here is automatically drawn as a
-  /// round tonal button to match the back button.
   final List<Widget>? actions;
   final Widget? leading;
-
-  /// Optional bottom widget (tabs, filter strip, ...).
   final PreferredSizeWidget? bottom;
-
   final bool centerTitle;
-
-  /// Overrides whether the leading back button is shown. Defaults to showing
-  /// it when the route can be popped.
   final bool? showBackButton;
 
   @override
@@ -48,16 +33,16 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    final canPop = Navigator.of(context).canPop();
-    final showBack = leading == null && (showBackButton ?? canPop);
+    final routeCanPop = ModalRoute.of(context)?.canPop ?? false;
+    final showBack = leading == null && (showBackButton ?? routeCanPop);
 
-    final tonalButtonStyle = IconButton.styleFrom(
-      backgroundColor: scheme.surfaceContainerHigh,
-      foregroundColor: scheme.onSurface,
+    final scallopButtonStyle = IconButton.styleFrom(
+      backgroundColor: scheme.primary,
+      foregroundColor: scheme.onPrimary,
       fixedSize: const Size(46, 46),
       minimumSize: const Size(46, 46),
       padding: EdgeInsets.zero,
-      shape: const CircleBorder(),
+      shape: kScallop,
     );
 
     Widget? leadingWidget;
@@ -65,7 +50,7 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
       leadingWidget = leading;
     } else if (showBack) {
       leadingWidget = IconButton(
-        style: tonalButtonStyle,
+        style: scallopButtonStyle,
         tooltip: MaterialLocalizations.of(context).backButtonTooltip,
         icon: const Icon(Icons.arrow_back_rounded, size: 22),
         onPressed: () => Navigator.of(context).maybePop(),
@@ -143,7 +128,7 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
                       Theme(
                         data: theme.copyWith(
                           iconButtonTheme: IconButtonThemeData(
-                            style: tonalButtonStyle,
+                            style: scallopButtonStyle,
                           ),
                         ),
                         child: Row(

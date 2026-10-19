@@ -5,9 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/currency/currency.dart';
 import '../../../providers/currency_provider.dart';
 import '../../../providers/home_provider.dart';
+import '../../settings/widgets/expressive_bits.dart';
 
-const Color _incomeColor = Color(0xFF6EE7B7);
-const Color _expenseColor = Color(0xFFFCA5A5);
+const _droplet = StarBorder(
+  points: 8,
+  innerRadiusRatio: 0.88,
+  pointRounding: 0.5,
+  valleyRounding: 0.5,
+);
 
 class OverviewCard extends ConsumerWidget {
   final AsyncValue<HomeOverview> overview;
@@ -21,41 +26,34 @@ class OverviewCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     final currency = ref.watch(selectedCurrencyProvider);
-
-    // Derive the whole card from the primary hue. Material You's tertiary role
-    // intentionally uses a different hue, so blending it into the card made
-    // wallpaper palettes look muddy. Keeping one deep, saturated hue also
-    // keeps the white card content legible in every scheme.
-    final deepPrimary = _deepPrimary(colorScheme.primary);
 
     return M3ECard(
       variant: M3ECardVariant.filled,
-      color: deepPrimary,
-      elevation: 2,
+      color: scheme.primaryContainer,
       expanded: true,
-      borderRadius: const BorderRadius.all(Radius.circular(28)),
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+      borderRadius: BorderRadius.all(Radius.circular(36)),
+      padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
       child: overview.when(
-        loading: () => _buildContent(
-          context,
+        loading: () => _Content(
           currency: currency,
+          filterLabel: filterLabel,
           expense: null,
           income: null,
           net: null,
         ),
-        error: (_, _) => _buildContent(
-          context,
+        error: (_, _) => _Content(
           currency: currency,
+          filterLabel: filterLabel,
           expense: null,
           income: null,
           net: null,
           hasError: true,
         ),
-        data: (data) => _buildContent(
-          context,
+        data: (data) => _Content(
           currency: currency,
+          filterLabel: filterLabel,
           expense: data.expense,
           income: data.income,
           net: data.net,
@@ -63,332 +61,469 @@ class OverviewCard extends ConsumerWidget {
       ),
     );
   }
+}
 
-  Widget _buildContent(
-    BuildContext context, {
-    required Currency currency,
-    required int? expense,
-    required int? income,
-    required int? net,
-    bool hasError = false,
-  }) {
-    final m3e = M3ETheme.of(context);
-    final emphasized = m3e.typography.emphasized;
+class _Content extends StatelessWidget {
+  final Currency currency;
+  final String filterLabel;
+  final int? income;
+  final int? expense;
+  final int? net;
+  final bool hasError;
+
+  const _Content({
+    required this.currency,
+    required this.filterLabel,
+    required this.income,
+    required this.expense,
+    required this.net,
+    this.hasError = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final onContainer = scheme.onPrimaryContainer;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Text(
-              'SUMMARY',
-              style: emphasized.labelSmall.copyWith(
-                color: Colors.white.withValues(alpha: 0.82),
-                letterSpacing: 1.4,
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.calendar_today_rounded,
-                    size: 12,
-                    color: Colors.white,
-                  ),
-                  const SizedBox(width: 6),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 120),
-                    child: Text(
-                      filterLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: emphasized.labelSmall.copyWith(
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 22),
-
+        _topRow(context, scheme, onContainer),
+        const SizedBox(height: 20),
         if (hasError)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Text(
               'Unable to load',
-              style: emphasized.headlineSmall.copyWith(color: Colors.white),
+              style: M3ETheme.of(context)
+                  .typography
+                  .emphasized
+                  .titleMedium
+                  .copyWith(color: onContainer),
             ),
           )
-        else
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _HeadlineMetric(
-                  label: 'Income',
-                  icon: Icons.arrow_downward_rounded,
-                  color: _incomeColor,
-                  value: income,
-                  currency: currency,
-                ),
-              ),
-              Container(
-                width: 1,
-                height: 52,
-                margin: const EdgeInsets.symmetric(horizontal: 16),
-                color: Colors.white.withValues(alpha: 0.18),
-              ),
-              Expanded(
-                child: _HeadlineMetric(
-                  label: 'Expense',
-                  icon: Icons.arrow_upward_rounded,
-                  color: _expenseColor,
-                  value: expense,
-                  currency: currency,
-                ),
-              ),
-            ],
-          ),
-
-        const SizedBox(height: 20),
-
-        _SplitBar(income: income, expense: expense),
-
-        const SizedBox(height: 10),
-
-        Row(
-          children: [
-            _LegendDot(label: 'Income', color: _incomeColor),
-            const SizedBox(width: 14),
-            _LegendDot(label: 'Expense', color: _expenseColor),
+        else ...[
+          _incomeExpenseRow(context, scheme, onContainer),
+          const SizedBox(height: 18),
+          _splitSplit(context, scheme, onContainer),
+          if (net != null) ...[
+            const SizedBox(height: 14),
+            _netPill(context, scheme, onContainer),
           ],
+        ],
+      ],
+    );
+  }
+
+  Widget _topRow(
+      BuildContext context, ColorScheme scheme, Color onContainer) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        _SoftKnob(
+          text: 'Summary',
+          foreground: onContainer,
         ),
-
-        const SizedBox(height: 18),
-
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.account_balance_wallet_outlined,
-                size: 17,
-                color: Colors.white,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Net cash flow',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: emphasized.labelLarge.copyWith(color: Colors.white),
-                ),
-              ),
-              const SizedBox(width: 8),
-              if (hasError || net == null)
-                const OverviewAmountLoading()
-              else
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      _formatSigned(net, currency),
-                      style: emphasized.titleMedium.copyWith(
-                        color: net >= 0 ? _incomeColor : _expenseColor,
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
+        _PillChip(
+          icon: Icons.calendar_today_rounded,
+          label: filterLabel,
+          foreground: onContainer,
         ),
       ],
     );
   }
-}
 
-class _HeadlineMetric extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final Color color;
-  final int? value;
-  final Currency currency;
-
-  const _HeadlineMetric({
-    required this.label,
-    required this.icon,
-    required this.color,
-    required this.value,
-    required this.currency,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final emphasized = M3ETheme.of(context).typography.emphasized;
-
-    return Column(
+  Widget _incomeExpenseRow(
+      BuildContext context, ColorScheme scheme, Color onContainer) {
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Icon(icon, size: 16, color: color),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: emphasized.labelMedium.copyWith(
-                color: Colors.white.withValues(alpha: 0.9),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        if (value == null)
-          const OverviewAmountLoading()
-        else
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              _formatPlain(value!, currency),
-              style: emphasized.headlineMedium.copyWith(
-                color: Colors.white,
-                letterSpacing: -0.6,
-              ),
+        Expanded(
+          flex: 5,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: _StatTile(
+              label: 'Income',
+              amount: income,
+              currency: currency,
+              accent: scheme.primary,
+              foreground: onContainer,
             ),
           ),
-      ],
-    );
-  }
-}
-
-class _LegendDot extends StatelessWidget {
-  final String label;
-  final Color color;
-
-  const _LegendDot({required this.label, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    final labelStyle = M3ETheme.of(context).typography.emphasized.labelSmall;
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: labelStyle.copyWith(
-            color: Colors.white.withValues(alpha: 0.8),
+        const SizedBox(width: 14),
+        Expanded(
+          flex: 6,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: _DropletTile(
+              label: 'Expense',
+              amount: expense,
+              currency: currency,
+              fillColor: scheme.error,
+              foreground: scheme.onError,
+            ),
           ),
         ),
       ],
     );
   }
-}
 
-class _SplitBar extends StatelessWidget {
-  final int? income;
-  final int? expense;
+  Widget _splitSplit(
+      BuildContext context, ColorScheme scheme, Color onContainer) {
+    return _gradientSplit(context, scheme, onContainer);
+  }
 
-  const _SplitBar({required this.income, required this.expense});
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _gradientSplit(
+      BuildContext context, ColorScheme scheme, Color onContainer) {
     final incomeValue = income ?? 0;
     final expenseValue = expense ?? 0;
     final total = incomeValue + expenseValue;
 
-    const radius = BorderRadius.all(Radius.circular(8));
-
-    if (income == null || expense == null || total <= 0) {
-      return Container(
-        height: 10,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.18),
-          borderRadius: radius,
-        ),
-      );
+    if (total <= 0) {
+      return const SizedBox(height: 10);
     }
 
     return ClipRRect(
-      borderRadius: radius,
+      borderRadius: const BorderRadius.all(Radius.circular(999)),
       child: SizedBox(
         height: 10,
-        child: Row(
+        child: Stack(
           children: [
+            Container(color: onContainer.withValues(alpha: 0.16)),
             if (incomeValue > 0)
-              Expanded(
-                flex: incomeValue,
-                child: const ColoredBox(color: _incomeColor),
+              FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: incomeValue / total,
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        scheme.primary.withValues(alpha: 0.92),
+                        scheme.primary,
+                      ],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    ),
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(999),
+                      bottomLeft: Radius.circular(999),
+                    ),
+                  ),
+                ),
               ),
+            if (expenseValue > 0 && incomeValue > 0)
+              const SizedBox(width: 3),
             if (expenseValue > 0)
-              Expanded(
-                flex: expenseValue,
-                child: const ColoredBox(color: _expenseColor),
+              FractionallySizedBox(
+                alignment: Alignment.centerRight,
+                widthFactor: expenseValue / total,
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        scheme.error.withValues(alpha: 0.92),
+                        scheme.error,
+                      ],
+                      begin: Alignment.centerRight,
+                      end: Alignment.centerLeft,
+                    ),
+                    borderRadius: const BorderRadius.only(
+                      topRight: Radius.circular(999),
+                      bottomRight: Radius.circular(999),
+                    ),
+                  ),
+                ),
               ),
           ],
         ),
       ),
     );
   }
-}
 
-/// Narrows [color] to a deep tone with the same hue until white text is
-/// readable on it. This keeps the hero card rich and coherent for both custom
-/// accents and wallpaper-derived Material You palettes.
-Color _deepPrimary(Color color) {
-  var result = color;
+  Widget _netPill(
+      BuildContext context, ColorScheme scheme, Color onContainer) {
+    final positive = net! >= 0;
 
-  for (var i = 0; i < 14 && result.computeLuminance() > 0.14; i++) {
-    result = Color.lerp(result, Colors.black, 0.08)!;
+    return Align(
+      alignment: Alignment.centerRight,
+      child: HeroPill(
+        icon: positive ? Icons.trending_up_rounded : Icons.trending_down_rounded,
+        label: '${positive ? '+' : '-'}${_shortAmount(net!, currency)}',
+        color: positive ? scheme.primary : scheme.error,
+      ),
+    );
   }
-
-  return result;
 }
 
-String _formatPlain(int amountMinor, Currency currency) {
-  return formatMoney(amountMinor, currency);
-}
+// ─────────────────────────────────────────────────────────────────────────
+// Expressive stat tile — soft shadow, big expressive number
+// ─────────────────────────────────────────────────────────────────────────
 
-String _formatSigned(int amountMinor, Currency currency) {
-  final sign = amountMinor < 0 ? '-' : '+';
+class _StatTile extends StatelessWidget {
+  final String label;
+  final int? amount;
+  final Currency currency;
+  final Color accent;
+  final Color foreground;
 
-  return '$sign ${formatMoney(amountMinor.abs(), currency)}';
-}
-
-class OverviewAmountLoading extends StatelessWidget {
-  const OverviewAmountLoading({super.key});
+  const _StatTile({
+    required this.label,
+    required this.amount,
+    required this.currency,
+    required this.accent,
+    required this.foreground,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      '...',
-      style: M3ETheme.of(context).typography.emphasized.titleMedium
-          .copyWith(color: Colors.white),
+    final m3e = M3ETheme.of(context);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: 0.08),
+        borderRadius: const BorderRadius.all(Radius.circular(999)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _ScallopLabel(
+            icon: Icons.south_west_rounded,
+            label: label,
+            iconColor: accent,
+            labelForeground: foreground,
+          ),
+          const SizedBox(height: 12),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              amount == null ? '…' : formatMoney(amount!, currency),
+              style: m3e.typography.emphasized.headlineMedium.copyWith(
+                color: foreground,
+                fontSize: 28,
+                letterSpacing: -0.8,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Expense droplet — faceted scallop with leading soft knob
+// ─────────────────────────────────────────────────────────────────────────
+
+class _DropletTile extends StatelessWidget {
+  final String label;
+  final int? amount;
+  final Currency currency;
+  final Color fillColor;
+  final Color foreground;
+
+  const _DropletTile({
+    required this.label,
+    required this.amount,
+    required this.currency,
+    required this.fillColor,
+    required this.foreground,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final m3e = M3ETheme.of(context);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+      decoration: ShapeDecoration(
+        color: fillColor,
+        shape: _droplet,
+        shadows: [
+          BoxShadow(
+            color: fillColor.withValues(alpha: 0.32),
+            offset: const Offset(0, 10),
+            blurRadius: 18,
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _ScallopLabel(
+            icon: Icons.north_east_rounded,
+            label: label,
+            iconColor: foreground.withValues(alpha: 0.9),
+            labelForeground: foreground.withValues(alpha: 0.92),
+          ),
+          const SizedBox(height: 10),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              amount == null ? '…' : formatMoney(amount!, currency),
+              style: m3e.typography.emphasized.headlineMedium.copyWith(
+                color: foreground,
+                fontSize: 36,
+                letterSpacing: -1.0,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Shared expressive label with soft scallop knob
+// ─────────────────────────────────────────────────────────────────────────
+
+class _ScallopLabel extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color iconColor;
+  final Color labelForeground;
+
+  const _ScallopLabel({
+    required this.icon,
+    required this.label,
+    required this.iconColor,
+    required this.labelForeground,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final m3e = M3ETheme.of(context);
+
+    return Row(
+      children: [
+        Container(
+          width: 38,
+          height: 38,
+          padding: const EdgeInsets.all(9),
+          decoration: BoxDecoration(
+            color: iconColor.withValues(alpha: 0.14),
+            borderRadius: const BorderRadius.all(Radius.circular(999)),
+          ),
+          child: Icon(icon, size: 18, color: iconColor),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            label,
+            style: m3e.typography.emphasized.labelMedium.copyWith(
+              color: labelForeground,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Soft knob label pill
+// ─────────────────────────────────────────────────────────────────────────
+
+class _SoftKnob extends StatelessWidget {
+  final String text;
+  final Color foreground;
+
+  const _SoftKnob({
+    required this.text,
+    required this.foreground,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final m3e = M3ETheme.of(context);
+
+    return Text(
+      text,
+      style: m3e.typography.emphasized.titleSmall.copyWith(
+        color: foreground.withValues(alpha: 0.85),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Calendar chip pill
+// ─────────────────────────────────────────────────────────────────────────
+
+class _PillChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color foreground;
+
+  const _PillChip({
+    required this.icon,
+    required this.label,
+    required this.foreground,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: foreground.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: 12,
+            color: foreground,
+          ),
+          const SizedBox(width: 6),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 140),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: foreground,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────────────────────────────────
+
+String _shortAmount(int amountMinor, Currency currency) {
+  final amount = amountMinor.abs();
+  final whole = amount ~/ 100;
+  final digits = whole.toString();
+
+  final compact = digits.length >= 7
+      ? '${(whole / 1000000).toStringAsFixed(1)}M'
+      : digits.length >= 5
+          ? '${(whole / 1000).toStringAsFixed(1)}K'
+          : digits;
+
+  return '${moneySymbol(currency)}$compact';
 }

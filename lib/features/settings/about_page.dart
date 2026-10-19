@@ -237,11 +237,11 @@ class _AppHero extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final m3e = M3ETheme.of(context);
-    final onContainer = scheme.onTertiaryContainer;
+    final onContainer = scheme.onPrimaryContainer;
 
     return M3ECard(
       variant: M3ECardVariant.filled,
-      color: scheme.tertiaryContainer,
+      color: scheme.primaryContainer,
       expanded: true,
       borderRadius: const BorderRadius.all(Radius.circular(36)),
       padding: const EdgeInsets.all(22),
@@ -277,7 +277,7 @@ class _AppHero extends StatelessWidget {
                 width: 88,
                 height: 88,
                 decoration: ShapeDecoration(
-                  color: scheme.tertiary.withValues(alpha: 0.22),
+                  color: scheme.primary.withValues(alpha: 0.22),
                   shape: kScallop,
                 ),
                 alignment: Alignment.center,
@@ -444,7 +444,7 @@ class _PrivacyCard extends StatelessWidget {
             children: [
               ScallopBadge(
                 icon: Icons.shield_outlined,
-                accent: scheme.tertiary,
+                accent: scheme.primary,
                 size: 44,
               ),
               const SizedBox(width: 12),
@@ -475,17 +475,17 @@ class _PrivacyCard extends StatelessWidget {
               HeroPill(
                 icon: Icons.offline_bolt_rounded,
                 label: 'Offline-first',
-                color: scheme.tertiary,
+                color: scheme.primary,
               ),
               HeroPill(
                 icon: Icons.storage_rounded,
                 label: 'Stored locally',
-                color: scheme.tertiary,
+                color: scheme.primary,
               ),
               HeroPill(
                 icon: Icons.cloud_off_rounded,
                 label: 'No cloud required',
-                color: scheme.tertiary,
+                color: scheme.primary,
               ),
             ],
           ),

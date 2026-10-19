@@ -1,6 +1,8 @@
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../settings/widgets/expressive_bits.dart';
 
 class CategorySelectorField extends StatelessWidget {
   final List<Category> categories;
@@ -20,11 +22,13 @@ class CategorySelectorField extends StatelessWidget {
     final pickedId = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      useSafeArea: true,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
-      builder: (context) => CategoryPickerSheet(
+      showDragHandle: false,
+      builder: (_) => CategoryPickerSheet(
         categories: categories,
         selectedCategoryId: selectedCategoryId,
       ),
@@ -37,79 +41,75 @@ class CategorySelectorField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     Category? selectedCategory;
     try {
       selectedCategory = categories.firstWhere(
-        (c) => c.id == selectedCategoryId,
+            (c) => c.id == selectedCategoryId,
       );
     } catch (_) {
       selectedCategory = null;
     }
 
-    return InkWell(
-      onTap: () => _openPicker(context),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: colorScheme.outline.withValues(alpha: 0.3),
-            width: 1,
+    final emoji = selectedCategory?.icon?.trim();
+
+    return Material(
+      color: scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _openPicker(context),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          child: Row(
+            children: [
+              if (emoji != null && emoji.isNotEmpty)
+                ScallopBadge(emoji: emoji, accent: scheme.primary, size: 40)
+              else
+                ScallopBadge(
+                  icon: Icons.category_outlined,
+                  accent: scheme.primary,
+                  size: 40,
+                ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Category',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      selectedCategory?.name ?? 'Select a category',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: selectedCategory != null
+                            ? scheme.onSurface
+                            : scheme.onSurfaceVariant
+                            .withValues(alpha: 0.7),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.keyboard_arrow_down_rounded,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
           ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: colorScheme.primary.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                selectedCategory?.icon?.isNotEmpty == true
-                    ? selectedCategory!.icon!
-                    : '📁',
-                style: const TextStyle(fontSize: 18),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Category',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    selectedCategory?.name ?? 'Select a category',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: selectedCategory != null
-                          ? colorScheme.onSurface
-                          : colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.keyboard_arrow_down_rounded,
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ],
         ),
       ),
     );
@@ -126,116 +126,168 @@ class CategoryPickerSheet extends StatelessWidget {
     required this.selectedCategoryId,
   });
 
+  BorderRadius _radiusFor(int index, int count) {
+    const outer = Radius.circular(28);
+    const inner = Radius.circular(8);
+    final isFirst = index == 0;
+    final isLast = index == count - 1;
+
+    return BorderRadius.only(
+      topLeft: isFirst ? outer : inner,
+      topRight: isFirst ? outer : inner,
+      bottomLeft: isLast ? outer : inner,
+      bottomRight: isLast ? outer : inner,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final m3e = M3ETheme.of(context);
+
+    final media = MediaQuery.of(context);
+    final maxHeight = media.size.height * 0.65;
 
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Select Category',
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Choose a category for this transaction',
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 16),
-            Flexible(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(context).height * 0.5,
-                ),
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  itemCount: categories.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) {
-                    final category = categories[index];
-                    final isSelected = category.id == selectedCategoryId;
-
-                    return Material(
-                      color: isSelected
-                          ? colorScheme.primary.withValues(alpha: 0.12)
-                          : colorScheme.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(16),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () {
-                          Navigator.of(context).pop(category.id);
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 40,
-                                height: 40,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: colorScheme.primary.withValues(
-                                    alpha: 0.08,
-                                  ),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  category.icon?.isNotEmpty == true
-                                      ? category.icon!
-                                      : '•',
-                                  style: const TextStyle(fontSize: 20),
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Text(
-                                  category.name,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 15,
-                                    color: isSelected
-                                        ? colorScheme.primary
-                                        : colorScheme.onSurface,
-                                  ),
-                                ),
-                              ),
-                              if (isSelected)
-                                Icon(
-                                  Icons.check_circle_rounded,
-                                  color: colorScheme.primary,
-                                  size: 22,
-                                ),
-                            ],
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SheetHandle(),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  ScallopBadge(
+                    icon: Icons.category_outlined,
+                    accent: scheme.primary,
+                    size: 44,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Select category',
+                          style:
+                          m3e.typography.emphasized.titleLarge.copyWith(
+                            color: scheme.onSurface,
                           ),
                         ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Choose a category for this transaction.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: EdgeInsets.zero,
+                  children: [
+                    for (int i = 0; i < categories.length; i++) ...[
+                      _CategoryPickerRow(
+                        category: categories[i],
+                        isSelected: categories[i].id == selectedCategoryId,
+                        borderRadius: _radiusFor(i, categories.length),
+                        onTap: () => Navigator.of(context).pop(
+                          categories[i].id,
+                        ),
                       ),
-                    );
-                  },
+                      if (i != categories.length - 1)
+                        const SizedBox(height: 3),
+                    ],
+                  ],
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CategoryPickerRow extends StatelessWidget {
+  final Category category;
+  final bool isSelected;
+  final BorderRadius borderRadius;
+  final VoidCallback onTap;
+
+  const _CategoryPickerRow({
+    required this.category,
+    required this.isSelected,
+    required this.borderRadius,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    final emoji = category.icon?.trim();
+
+    final bg = isSelected
+        ? scheme.primaryContainer
+        : scheme.surfaceContainerHigh;
+    final fg =
+    isSelected ? scheme.onPrimaryContainer : scheme.onSurface;
+
+    return Material(
+      color: bg,
+      shape: RoundedRectangleBorder(borderRadius: borderRadius),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              if (emoji != null && emoji.isNotEmpty)
+                ScallopBadge(
+                  emoji: emoji,
+                  accent: scheme.primary,
+                  size: 44,
+                )
+              else
+                ScallopBadge(
+                  icon: Icons.category_outlined,
+                  accent: scheme.primary,
+                  size: 44,
+                ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  category.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: fg,
+                  ),
+                ),
+              ),
+              if (isSelected)
+                Icon(
+                  Icons.check_circle_rounded,
+                  color: scheme.onPrimaryContainer,
+                  size: 22,
+                ),
+            ],
+          ),
         ),
       ),
     );

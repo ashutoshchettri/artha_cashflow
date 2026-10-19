@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart' as drift;
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,6 +24,7 @@ class AddTransactionPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppAppBar(
         title: type == 'expense' ? 'Add Expense' : 'Add Income',
       ),
@@ -161,8 +163,39 @@ class _AddTransactionFormState extends ConsumerState<AddTransactionForm>
   }
 
   void _showError(String message) {
+    final scheme = Theme.of(context).colorScheme;
+
     ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              Icon(
+                Icons.error_outline_rounded,
+                color: scheme.onErrorContainer,
+                size: 20,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  message,
+                  style: TextStyle(
+                    color: scheme.onErrorContainer,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: scheme.errorContainer,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+        ),
+      );
   }
 
   @override
@@ -173,10 +206,11 @@ class _AddTransactionFormState extends ConsumerState<AddTransactionForm>
       widget.isExpense ? expenseCategoriesProvider : incomeCategoriesProvider,
     );
 
-    final colorScheme = Theme.of(context).colorScheme;
-    final accentColor = widget.isExpense
-        ? colorScheme.primary
-        : colorScheme.tertiary;
+    final scheme = Theme.of(context).colorScheme;
+
+    // Matches the transaction list: expenses read red, income reads primary.
+    final accentColor = widget.isExpense ? scheme.error : scheme.primary;
+    final onAccent = AppTheme.onAccent(accentColor);
     final title = widget.isExpense ? 'Add Expense' : 'Add Income';
 
     return GestureDetector(
@@ -185,45 +219,17 @@ class _AddTransactionFormState extends ConsumerState<AddTransactionForm>
       child: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
           children: [
             AmountField(controller: _amountController, color: accentColor),
-            const SizedBox(height: 24),
-            Text(
-              'Category',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 28),
+
+            const _FieldLabel('Category'),
+            const SizedBox(height: 10),
             categories.when(
-              loading: () => Container(
-                height: 56,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  color: colorScheme.surfaceContainerHighest.withValues(
-                    alpha: 0.4,
-                  ),
-                ),
-                child: const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
-              error: (_, _) => Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  color: colorScheme.errorContainer.withValues(alpha: 0.4),
-                ),
-                child: Text(
-                  'Unable to load categories.',
-                  style: TextStyle(color: colorScheme.error),
-                ),
-              ),
+              loading: () => const _LoadingPanel(),
+              error: (_, _) =>
+              const _ErrorPanel(message: 'Unable to load categories.'),
               data: (items) => CategorySelectorField(
                 categories: items,
                 selectedCategoryId: _selectedCategoryId,
@@ -233,45 +239,17 @@ class _AddTransactionFormState extends ConsumerState<AddTransactionForm>
                 },
               ),
             ),
-            const SizedBox(height: 20),
-            Text(
-              'Account',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 24),
+
+            const _FieldLabel('Account'),
+            const SizedBox(height: 10),
             Consumer(
               builder: (context, ref, _) {
                 final sources = ref.watch(activeFinancialSourcesProvider);
                 return sources.when(
-                  loading: () => Container(
-                    height: 56,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      color: colorScheme.surfaceContainerHighest.withValues(
-                        alpha: 0.4,
-                      ),
-                    ),
-                    child: const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  ),
-                  error: (_, _) => Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      color: colorScheme.errorContainer.withValues(alpha: 0.4),
-                    ),
-                    child: Text(
-                      'Unable to load accounts.',
-                      style: TextStyle(color: colorScheme.error),
-                    ),
-                  ),
+                  loading: () => const _LoadingPanel(),
+                  error: (_, _) =>
+                  const _ErrorPanel(message: 'Unable to load accounts.'),
                   data: (items) => _AccountSelectorField(
                     sources: items,
                     selectedSourceId: _selectedFinancialSourceId,
@@ -283,108 +261,196 @@ class _AddTransactionFormState extends ConsumerState<AddTransactionForm>
                 );
               },
             ),
-            const SizedBox(height: 20),
-            Text(
-              'Merchant / Payee',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 24),
+
+            const _FieldLabel('Merchant / Payee'),
+            const SizedBox(height: 10),
             TextFormField(
               controller: _merchantController,
               textInputAction: TextInputAction.next,
-              decoration: InputDecoration(
-                hintText: 'e.g. Starbucks, Amazon (Optional)',
-                prefixIcon: const Icon(Icons.storefront_outlined),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                filled: true,
-                fillColor: colorScheme.surfaceContainerHighest.withValues(
-                  alpha: 0.3,
-                ),
+              decoration: _fieldDecoration(
+                context,
+                hint: 'e.g. Starbucks, Amazon (Optional)',
+                prefix: const Icon(Icons.storefront_outlined),
               ),
             ),
-            const SizedBox(height: 20),
-            Text(
-              'Date',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 24),
+
+            const _FieldLabel('Date'),
+            const SizedBox(height: 10),
             TransactionDateField(
               selectedDate: _selectedDate,
               onTap: _selectDate,
             ),
-            const SizedBox(height: 20),
-            Text(
-              'Note',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 24),
+
+            const _FieldLabel('Note'),
+            const SizedBox(height: 10),
             TextFormField(
               controller: _noteController,
               maxLines: 3,
               textInputAction: TextInputAction.done,
-              decoration: InputDecoration(
-                hintText: 'Add extra details (Optional)',
-                alignLabelWithHint: true,
-                prefixIcon: const Padding(
+              decoration: _fieldDecoration(
+                context,
+                hint: 'Add extra details (Optional)',
+                prefix: const Padding(
                   padding: EdgeInsets.only(bottom: 40),
                   child: Icon(Icons.notes_outlined),
                 ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                filled: true,
-                fillColor: colorScheme.surfaceContainerHighest.withValues(
-                  alpha: 0.3,
-                ),
+                alignHint: true,
               ),
             ),
             const SizedBox(height: 32),
+
             SizedBox(
-              height: 54,
+              height: 56,
               child: FilledButton(
                 onPressed: _isSaving
                     ? null
                     : () {
-                        FocusManager.instance.primaryFocus?.unfocus();
-                        _saveTransaction();
-                      },
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  _saveTransaction();
+                },
                 style: FilledButton.styleFrom(
                   backgroundColor: accentColor,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
+                  foregroundColor: onAccent,
+                  shape: const StadiumBorder(),
                 ),
                 child: _isSaving
                     ? SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppTheme.onAccent(accentColor),
-                        ),
-                      )
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: onAccent,
+                  ),
+                )
                     : Text(
-                        title,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                  title,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Building blocks
+// ─────────────────────────────────────────────────────────────────────────
+
+/// Filled, fully rounded text field style shared by the text inputs.
+InputDecoration _fieldDecoration(
+    BuildContext context, {
+      required String hint,
+      required Widget prefix,
+      bool alignHint = false,
+    }) {
+  final scheme = Theme.of(context).colorScheme;
+
+  OutlineInputBorder border([BorderSide side = BorderSide.none]) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(24),
+        borderSide: side,
+      );
+
+  return InputDecoration(
+    hintText: hint,
+    alignLabelWithHint: alignHint,
+    prefixIcon: prefix,
+    filled: true,
+    fillColor: scheme.surfaceContainerHigh,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+    border: border(),
+    enabledBorder: border(),
+    focusedBorder: border(BorderSide(color: scheme.primary, width: 2)),
+  );
+}
+
+class _FieldLabel extends StatelessWidget {
+  final String text;
+
+  const _FieldLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final m3e = M3ETheme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Text(
+        text,
+        style: m3e.typography.emphasized.titleSmall.copyWith(
+          color: scheme.primary,
+        ),
+      ),
+    );
+  }
+}
+
+class _LoadingPanel extends StatelessWidget {
+  const _LoadingPanel();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Container(
+      height: 56,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        color: scheme.surfaceContainerHigh,
+      ),
+      child: const SizedBox(
+        width: 22,
+        height: 22,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      ),
+    );
+  }
+}
+
+class _ErrorPanel extends StatelessWidget {
+  final String message;
+
+  const _ErrorPanel({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        color: scheme.errorContainer,
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.error_outline_rounded,
+            size: 20,
+            color: scheme.onErrorContainer,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(
+                color: scheme.onErrorContainer,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -403,49 +469,39 @@ class _AccountSelectorField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      height: 56,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-        border: Border.all(color: colorScheme.outline.withValues(alpha: 0.2)),
-      ),
-      child: ListView(
+    final manual = FinancialSource(
+      id: 0,
+      name: 'Manual entry',
+      type: 'cash',
+      logoPath: null,
+      senderId: null,
+      parserId: null,
+      isActive: false,
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+
+    final options = <FinancialSource>[manual, ...sources];
+
+    return SizedBox(
+      height: 52,
+      child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        children: [
-          _OptionChip(
-            label: 'Manual entry',
-            isSelected: selectedSourceId == null,
-            onTap: () => onSourceSelected(null),
-            colorScheme: colorScheme,
-            source: FinancialSource(
-              id: 0,
-              name: 'Manual entry',
-              type: 'cash',
-              logoPath: null,
-              senderId: null,
-              parserId: null,
-              isActive: false,
-              createdAt: DateTime.now(),
-              updatedAt: DateTime.now(),
-            ),
-          ),
-          const SizedBox(width: 8),
-          ...sources.map(
-            (source) => Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: _OptionChip(
-                label: source.name,
-                isSelected: source.id == selectedSourceId,
-                onTap: () => onSourceSelected(source.id),
-                colorScheme: colorScheme,
-                source: source,
-              ),
-            ),
-          ),
-        ],
+        itemCount: options.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final source = options[index];
+          final isManual = index == 0;
+
+          return _OptionChip(
+            label: source.name,
+            isSelected: isManual
+                ? selectedSourceId == null
+                : source.id == selectedSourceId,
+            onTap: () => onSourceSelected(isManual ? null : source.id),
+            source: source,
+          );
+        },
       ),
     );
   }
@@ -455,67 +511,83 @@ class _OptionChip extends StatelessWidget {
   final String label;
   final bool isSelected;
   final VoidCallback onTap;
-  final ColorScheme colorScheme;
   final FinancialSource source;
 
   const _OptionChip({
     required this.label,
     required this.isSelected,
     required this.onTap,
-    required this.colorScheme,
     required this.source,
   });
 
   @override
   Widget build(BuildContext context) {
-    final logoWidget = _logoWidget();
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
-    return Material(
-      color: isSelected ? colorScheme.primaryContainer : Colors.transparent,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(width: 22, height: 22, child: logoWidget),
-              const SizedBox(width: 8),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: isSelected
-                      ? colorScheme.onPrimaryContainer
-                      : colorScheme.onSurfaceVariant,
+    final fg = isSelected
+        ? scheme.onPrimaryContainer
+        : scheme.onSurfaceVariant;
+
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: label,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          color: isSelected
+              ? scheme.primaryContainer
+              : scheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(999),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(width: 24, height: 24, child: _logoWidget(fg)),
+                    const SizedBox(width: 8),
+                    Text(
+                      label,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: fg,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _logoWidget() {
+  Widget _logoWidget(Color fg) {
     final packageName = _packageFromLogoPath(source.logoPath);
 
     if (packageName != null) {
       return InstalledAppIcon(
         packageName: packageName,
-        size: 22,
-        borderRadius: BorderRadius.circular(6),
-        fallback: _typedIcon(source.type),
+        size: 24,
+        borderRadius: BorderRadius.circular(8),
+        fallback: _typedIcon(source.type, fg),
       );
     }
 
-    return _typedIcon(source.type);
+    return _typedIcon(source.type, fg);
   }
 
-  Widget _typedIcon(String type) {
+  Widget _typedIcon(String type, Color fg) {
     final icon = switch (type) {
       'bank' => Icons.account_balance_rounded,
       'wallet' => Icons.account_balance_wallet_rounded,
@@ -523,13 +595,7 @@ class _OptionChip extends StatelessWidget {
       _ => Icons.account_balance_outlined,
     };
 
-    return Icon(
-      icon,
-      size: 20,
-      color: isSelected
-          ? colorScheme.onPrimaryContainer
-          : colorScheme.onSurfaceVariant,
-    );
+    return Icon(icon, size: 20, color: fg);
   }
 
   static String? _packageFromLogoPath(String? logoPath) {
