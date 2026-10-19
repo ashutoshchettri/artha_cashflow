@@ -23,6 +23,17 @@ import 'permission_page.dart';
 import 'theme_page.dart';
 import 'wallet_notifications_page.dart';
 
+const _scallop = StarBorder(
+  points: 8,
+  innerRadiusRatio: 0.88,
+  pointRounding: 0.5,
+  valleyRounding: 0.5,
+);
+
+void _open(BuildContext context, Widget page) {
+  Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+}
+
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
@@ -30,16 +41,15 @@ class SettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
     final primary = scheme.primary;
 
     final themeMode = ref
         .watch(themeModeProvider)
         .when(
-          data: (mode) => mode,
-          loading: () => ThemeMode.system,
-          error: (_, _) => ThemeMode.system,
-        );
+      data: (mode) => mode,
+      loading: () => ThemeMode.system,
+      error: (_, _) => ThemeMode.system,
+    );
     final themeLabel = switch (themeMode) {
       ThemeMode.light => 'Light',
       ThemeMode.dark => 'Dark',
@@ -55,17 +65,17 @@ class SettingsPage extends ConsumerWidget {
     final fontLabel = ref
         .watch(fontProvider)
         .when(
-          data: (font) => font.label,
-          loading: () => 'System default',
-          error: (_, _) => 'System default',
-        );
+      data: (font) => font.label,
+      loading: () => 'System default',
+      error: (_, _) => 'System default',
+    );
     final calendarLabel = ref
         .watch(calendarSystemProvider)
         .when(
-          data: (system) => system.label,
-          loading: () => CalendarSystem.english.label,
-          error: (_, _) => CalendarSystem.english.label,
-        );
+      data: (system) => system.label,
+      loading: () => CalendarSystem.english.label,
+      error: (_, _) => CalendarSystem.english.label,
+    );
 
     final bottomInset = MediaQuery.of(context).padding.bottom;
     final navBarSpace = bottomInset + 80 + 20 + 24;
@@ -77,9 +87,12 @@ class SettingsPage extends ConsumerWidget {
         top: false,
         bottom: false,
         child: ListView(
-          padding: EdgeInsets.fromLTRB(20, 12, 20, navBarSpace),
+          padding: EdgeInsets.fromLTRB(20, 8, 20, navBarSpace),
           children: [
-            _SettingsHeader(
+            const _Headline(),
+            const SizedBox(height: 20),
+
+            _HeroCard(
               themeLabel: themeLabel,
               themeIcon: themeIcon,
               currencyCode: currency.code,
@@ -88,228 +101,155 @@ class SettingsPage extends ConsumerWidget {
 
             const SizedBox(height: 28),
 
-            _SettingsSection(
+            // ── Appearance: quick-access grid ───────────────────────────
+            const _SectionLabel(title: 'Appearance'),
+            const SizedBox(height: 10),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _AppearanceCard(
+                      icon: themeIcon,
+                      label: 'Theme',
+                      value: themeLabel,
+                      accent: scheme.primary,
+                      onTap: () => _open(context, const ThemePage()),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _AppearanceCard(
+                      icon: Icons.text_fields_rounded,
+                      label: 'Font',
+                      value: fontLabel,
+                      accent: scheme.secondary,
+                      onTap: () => _open(context, const FontPage()),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _AppearanceCard(
+                      icon: Icons.event_note_rounded,
+                      label: 'Calendar',
+                      value: calendarLabel,
+                      accent: scheme.tertiary,
+                      onTap: () => _open(context, const CalendarPage()),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _AppearanceCard(
+                      icon: Icons.attach_money_rounded,
+                      label: 'Currency',
+                      value: currency.code,
+                      accent: scheme.primary,
+                      onTap: () => _open(context, const CurrencyPage()),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 28),
+
+            _SettingsGroup(
               title: 'Accounts & Categories',
-              icon: Icons.account_balance_rounded,
               accent: primary,
-              children: [
-                _SettingsTile(
+              tiles: [
+                _TileData(
                   icon: Icons.account_balance_rounded,
                   title: 'Accounts',
                   subtitle: 'Manage bank accounts',
-                  accent: primary,
-                  isDark: isDark,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const AccountsPage()),
-                    );
-                  },
+                  onTap: () => _open(context, const AccountsPage()),
                 ),
-                _SettingsTile(
+                _TileData(
                   icon: Icons.category_outlined,
                   title: 'Categories',
                   subtitle: 'Manage expense and income categories',
-                  accent: primary,
-                  isDark: isDark,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const CategoryPage()),
-                    );
-                  },
+                  onTap: () => _open(context, const CategoryPage()),
                 ),
-                _SettingsTile(
+                _TileData(
                   icon: Icons.notifications_active_outlined,
                   title: 'Wallet Notifications',
                   subtitle: 'Record payments from wallet apps',
-                  accent: primary,
-                  isDark: isDark,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const WalletNotificationsPage(),
-                      ),
-                    );
-                  },
+                  onTap: () => _open(context, const WalletNotificationsPage()),
                 ),
               ],
             ),
 
-            const SizedBox(height: 28),
+            const SizedBox(height: 24),
 
-            _SettingsSection(
+            _SettingsGroup(
               title: 'Automatic Import',
-              icon: Icons.auto_awesome_rounded,
               accent: scheme.tertiary,
-              children: [
-                _SettingsTile(
+              tiles: [
+                _TileData(
                   icon: Icons.sync_alt_rounded,
                   title: 'Bank SMS Sync',
                   subtitle: 'Import bank transactions from messages',
-                  accent: scheme.tertiary,
-                  isDark: isDark,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const SmsSyncPage()),
-                    );
-                  },
+                  onTap: () => _open(context, const SmsSyncPage()),
                 ),
-                _SettingsTile(
+                _TileData(
                   icon: Icons.rule_outlined,
                   title: 'Custom SMS Template',
                   subtitle: 'Teach Artha your bank\'s message format',
-                  accent: scheme.tertiary,
-                  isDark: isDark,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const SmsTemplatePage(),
-                      ),
-                    );
-                  },
+                  onTap: () => _open(context, const SmsTemplatePage()),
                 ),
-                _SettingsTile(
+                _TileData(
                   icon: Icons.shield_outlined,
                   title: 'Permissions',
                   subtitle: 'Manage SMS, notification and storage access',
-                  accent: scheme.tertiary,
-                  isDark: isDark,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const PermissionPage()),
-                    );
-                  },
+                  onTap: () => _open(context, const PermissionPage()),
                 ),
               ],
             ),
 
-            const SizedBox(height: 28),
+            const SizedBox(height: 24),
 
-            _SettingsSection(
-              title: 'Appearance',
-              icon: Icons.palette_outlined,
+            _SettingsGroup(
+              title: 'Privacy & Data',
               accent: scheme.secondary,
-              children: [
-                _SettingsTile(
-                  icon: themeIcon,
-                  title: 'Theme',
-                  subtitle: 'Light, dark or follow the system',
-                  value: themeLabel,
-                  accent: scheme.secondary,
-                  isDark: isDark,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const ThemePage()),
-                    );
-                  },
-                ),
-                _SettingsTile(
-                  icon: Icons.text_fields_rounded,
-                  title: 'Font',
-                  subtitle: 'Typeface used across Artha',
-                  value: fontLabel,
-                  accent: scheme.secondary,
-                  isDark: isDark,
-                  onTap: () {
-                    Navigator.of(
-                      context,
-                    ).push(MaterialPageRoute(builder: (_) => const FontPage()));
-                  },
-                ),
-                _SettingsTile(
-                  icon: Icons.event_note_rounded,
-                  title: 'Calendar',
-                  subtitle: 'Date system for transactions',
-                  value: calendarLabel,
-                  accent: scheme.secondary,
-                  isDark: isDark,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const CalendarPage()),
-                    );
-                  },
-                ),
-                _SettingsTile(
-                  icon: Icons.attach_money_rounded,
-                  title: 'Currency',
-                  subtitle: 'Currency used for amounts',
-                  value: currency.code,
-                  accent: scheme.secondary,
-                  isDark: isDark,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const CurrencyPage()),
-                    );
-                  },
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 28),
-
-            _SettingsSection(
-              title: 'Privacy & Security',
-              icon: Icons.lock_outline_rounded,
-              accent: primary,
-              children: [
-                _SettingsTile(
+              tiles: [
+                _TileData(
                   icon: Icons.fingerprint_rounded,
                   title: 'App Lock',
                   subtitle: 'Protect Artha with device authentication',
-                  accent: primary,
-                  isDark: isDark,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const AppLockPage()),
-                    );
-                  },
+                  onTap: () => _open(context, const AppLockPage()),
                 ),
-              ],
-            ),
-
-            const SizedBox(height: 28),
-
-            _SettingsSection(
-              title: 'Data',
-              icon: Icons.folder_copy_outlined,
-              accent: scheme.tertiary,
-              children: [
-                _SettingsTile(
+                _TileData(
                   icon: Icons.file_upload_outlined,
                   title: 'Export backup',
                   subtitle: 'Save or share a copy of your Artha data',
-                  accent: scheme.tertiary,
-                  isDark: isDark,
                   onTap: () => BackupActions.exportBackup(context, ref),
                 ),
-                _SettingsTile(
+                _TileData(
                   icon: Icons.restore_rounded,
                   title: 'Import backup',
                   subtitle: 'Restore your data from a JSON file',
-                  accent: scheme.tertiary,
-                  isDark: isDark,
                   onTap: () => BackupActions.importBackup(context, ref),
                 ),
               ],
             ),
 
-            const SizedBox(height: 28),
+            const SizedBox(height: 24),
 
-            _SettingsSection(
+            _SettingsGroup(
               title: 'About',
-              icon: Icons.info_outline_rounded,
               accent: scheme.onSurfaceVariant,
-              children: [
-                _SettingsTile(
+              tiles: [
+                _TileData(
                   icon: Icons.info_outline_rounded,
                   title: 'About Artha',
                   subtitle: 'Version and app information',
-                  accent: scheme.onSurfaceVariant,
-                  isDark: isDark,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const AboutPage()),
-                    );
-                  },
+                  onTap: () => _open(context, const AboutPage()),
                 ),
               ],
             ),
@@ -320,13 +260,52 @@ class SettingsPage extends ConsumerWidget {
   }
 }
 
-class _SettingsHeader extends StatelessWidget {
+// ─────────────────────────────────────────────────────────────────────────
+// Header
+// ─────────────────────────────────────────────────────────────────────────
+
+class _Headline extends StatelessWidget {
+  const _Headline();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Make it yours.',
+            style: theme.textTheme.displaySmall?.copyWith(
+              color: scheme.primary,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -1,
+              height: 1.1,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Tune Artha to the way you handle money.',
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroCard extends StatelessWidget {
   final String themeLabel;
   final IconData themeIcon;
   final String currencyCode;
   final String calendarLabel;
 
-  const _SettingsHeader({
+  const _HeroCard({
     required this.themeLabel,
     required this.themeIcon,
     required this.currencyCode,
@@ -338,50 +317,36 @@ class _SettingsHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final m3e = M3ETheme.of(context);
-    final onContainer = scheme.onPrimaryContainer;
+    final onContainer = scheme.onTertiaryContainer;
 
     return M3ECard(
       variant: M3ECardVariant.filled,
-      color: scheme.primaryContainer,
+      color: scheme.tertiaryContainer,
       expanded: true,
-      borderRadius: const BorderRadius.all(Radius.circular(28)),
-      padding: const EdgeInsets.all(20),
+      borderRadius: const BorderRadius.all(Radius.circular(36)),
+      padding: const EdgeInsets.all(22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: [
-                    BoxShadow(
-                      color: scheme.primary.withValues(alpha: 0.24),
-                      blurRadius: 18,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: Image.asset(
-                    'assets/images/app_icon.png',
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
+                      'Your setup',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: onContainer.withValues(alpha: 0.8),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
                       'Artha',
                       style: m3e.typography.emphasized.headlineSmall.copyWith(
                         color: onContainer,
-                        letterSpacing: -0.4,
+                        fontSize: 32,
+                        letterSpacing: -0.6,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -394,6 +359,27 @@ class _SettingsHeader extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: 12),
+              Container(
+                width: 88,
+                height: 88,
+                decoration: ShapeDecoration(
+                  color: scheme.tertiary.withValues(alpha: 0.22),
+                  shape: _scallop,
+                ),
+                alignment: Alignment.center,
+                child: ClipPath(
+                  clipper: ShapeBorderClipper(shape: _scallop),
+                  child: SizedBox(
+                    width: 68,
+                    height: 68,
+                    child: Image.asset(
+                      'assets/images/app_icon.png',
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 18),
@@ -401,17 +387,13 @@ class _SettingsHeader extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _HeaderPill(
-                icon: themeIcon,
-                label: themeLabel,
-                color: onContainer,
-              ),
-              _HeaderPill(
+              _HeroPill(icon: themeIcon, label: themeLabel, color: onContainer),
+              _HeroPill(
                 icon: Icons.attach_money_rounded,
                 label: currencyCode,
                 color: onContainer,
               ),
-              _HeaderPill(
+              _HeroPill(
                 icon: Icons.event_note_rounded,
                 label: calendarLabel,
                 color: onContainer,
@@ -424,12 +406,12 @@ class _SettingsHeader extends StatelessWidget {
   }
 }
 
-class _HeaderPill extends StatelessWidget {
+class _HeroPill extends StatelessWidget {
   final IconData icon;
   final String label;
   final Color color;
 
-  const _HeaderPill({
+  const _HeroPill({
     required this.icon,
     required this.label,
     required this.color,
@@ -440,17 +422,16 @@ class _HeaderPill extends StatelessWidget {
     final labelStyle = M3ETheme.of(context).typography.emphasized.labelSmall;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
+        color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.14)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: color),
-          const SizedBox(width: 5),
+          Icon(icon, size: 15, color: color),
+          const SizedBox(width: 6),
           Text(label, style: labelStyle.copyWith(color: color)),
         ],
       ),
@@ -458,151 +439,242 @@ class _HeaderPill extends StatelessWidget {
   }
 }
 
-class _SettingsSection extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final Color accent;
-  final List<Widget> children;
+// ─────────────────────────────────────────────────────────────────────────
+// Appearance grid
+// ─────────────────────────────────────────────────────────────────────────
 
-  const _SettingsSection({
-    required this.title,
+class _AppearanceCard extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color accent;
+  final VoidCallback onTap;
+
+  const _AppearanceCard({
     required this.icon,
+    required this.label,
+    required this.value,
     required this.accent,
-    required this.children,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-    final m3e = M3ETheme.of(context);
 
-    return M3ECard(
-      variant: M3ECardVariant.filled,
-      expanded: true,
-      borderRadius: const BorderRadius.all(Radius.circular(24)),
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: [
-          // The section title is part of the group card, so each card reads
-          // as one self-contained group rather than a label plus a list.
-          Container(
-            width: double.infinity,
-            color: accent.withValues(alpha: isDark ? 0.10 : 0.06),
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
-            child: Row(
-              children: [
-                Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: isDark ? 0.18 : 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(icon, size: 17, color: accent),
+    return Material(
+      color: scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _ScallopBadge(icon: icon, accent: accent, size: 52),
+              const SizedBox(height: 16),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onSurface,
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: m3e.typography.emphasized.titleSmall.copyWith(
-                      color: scheme.onSurface,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Divider(
-            height: 1,
-            color: scheme.outlineVariant.withValues(alpha: 0.45),
-          ),
-          for (int i = 0; i < children.length; i++) ...[
-            children[i],
-            if (i != children.length - 1)
-              Divider(
-                height: 1,
-                indent: 72,
-                endIndent: 16,
-                color: scheme.outlineVariant.withValues(alpha: 0.45),
               ),
-          ],
-        ],
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-class _SettingsTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String? value;
-  final Color accent;
-  final bool isDark;
-  final VoidCallback onTap;
+// ─────────────────────────────────────────────────────────────────────────
+// Grouped list
+// ─────────────────────────────────────────────────────────────────────────
 
-  const _SettingsTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.accent,
-    required this.isDark,
-    required this.onTap,
-    this.value,
-  });
+class _SectionLabel extends StatelessWidget {
+  final String title;
+  final Color? color;
+
+  const _SectionLabel({required this.title, this.color});
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final m3e = M3ETheme.of(context);
 
-    return M3EListItem(
-      headline: title,
-      supportingText: subtitle,
-      leading: Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(
-          color: accent.withValues(alpha: isDark ? 0.20 : 0.10),
-          borderRadius: BorderRadius.circular(14),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: m3e.typography.emphasized.titleSmall.copyWith(
+          color: color ?? scheme.primary,
         ),
-        child: Icon(icon, color: accent, size: 21),
       ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (value != null) ...[
-            Container(
-              constraints: const BoxConstraints(maxWidth: 132),
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                value!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: scheme.onSurfaceVariant,
+    );
+  }
+}
+
+class _TileData {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _TileData({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+}
+
+class _SettingsGroup extends StatelessWidget {
+  final String title;
+  final Color accent;
+  final List<_TileData> tiles;
+
+  const _SettingsGroup({
+    required this.title,
+    required this.accent,
+    required this.tiles,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const outer = Radius.circular(28);
+    const inner = Radius.circular(8);
+
+    BorderRadius radiusFor(int i) {
+      final isFirst = i == 0;
+      final isLast = i == tiles.length - 1;
+      return BorderRadius.only(
+        topLeft: isFirst ? outer : inner,
+        topRight: isFirst ? outer : inner,
+        bottomLeft: isLast ? outer : inner,
+        bottomRight: isLast ? outer : inner,
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionLabel(title: title, color: accent),
+        const SizedBox(height: 10),
+        for (int i = 0; i < tiles.length; i++) ...[
+          _SettingsTile(
+            data: tiles[i],
+            accent: accent,
+            borderRadius: radiusFor(i),
+          ),
+          if (i != tiles.length - 1) const SizedBox(height: 3),
+        ],
+      ],
+    );
+  }
+}
+
+class _SettingsTile extends StatelessWidget {
+  final _TileData data;
+  final Color accent;
+  final BorderRadius borderRadius;
+
+  const _SettingsTile({
+    required this.data,
+    required this.accent,
+    required this.borderRadius,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Material(
+      color: scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(borderRadius: borderRadius),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: data.onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              _ScallopBadge(icon: data.icon, accent: accent, size: 46),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      data.title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      data.subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            const SizedBox(width: 4),
-          ],
-          Icon(
-            Icons.chevron_right_rounded,
-            color: scheme.onSurfaceVariant,
-            size: 20,
+              const SizedBox(width: 8),
+              Icon(
+                Icons.arrow_forward_rounded,
+                size: 20,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
           ),
-        ],
+        ),
       ),
-      onTap: onTap,
+    );
+  }
+}
+
+class _ScallopBadge extends StatelessWidget {
+  final IconData icon;
+  final Color accent;
+  final double size;
+
+  const _ScallopBadge({
+    required this.icon,
+    required this.accent,
+    required this.size,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: ShapeDecoration(
+        color: accent.withValues(alpha: isDark ? 0.24 : 0.14),
+        shape: _scallop,
+      ),
+      alignment: Alignment.center,
+      child: Icon(icon, size: size * 0.46, color: accent),
     );
   }
 }
