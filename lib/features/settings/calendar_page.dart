@@ -1,3 +1,4 @@
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -7,6 +8,14 @@ import '../../core/calendar/nepali_date.dart';
 import '../../core/widgets/app_app_bar.dart';
 import '../../providers/calendar_provider.dart';
 
+/// Scalloped "cookie" shape used for badges (Material 3 Expressive look).
+const _scallop = StarBorder(
+  points: 8,
+  innerRadiusRatio: 0.88,
+  pointRounding: 0.5,
+  valleyRounding: 0.5,
+);
+
 class CalendarPage extends ConsumerWidget {
   const CalendarPage({super.key});
 
@@ -14,21 +23,15 @@ class CalendarPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-
-    final surface = scheme.surface;
-    final card = scheme.surfaceContainerLow;
-    final ink = scheme.onSurface;
     final muted = scheme.onSurfaceVariant;
-    final primary = scheme.primary;
 
     final selected = ref
         .watch(calendarSystemProvider)
         .when(
-          data: (system) => system,
-          loading: () => CalendarSystem.english,
-          error: (_, _) => CalendarSystem.english,
-        );
+      data: (system) => system,
+      loading: () => CalendarSystem.english,
+      error: (_, _) => CalendarSystem.english,
+    );
 
     Future<void> select(CalendarSystem system) async {
       if (system == selected) return;
@@ -36,89 +39,62 @@ class CalendarPage extends ConsumerWidget {
     }
 
     final today = DateTime.now();
+    final systems = CalendarSystem.values;
 
     return Scaffold(
-      backgroundColor: surface,
+      backgroundColor: scheme.surface,
       appBar: const AppAppBar(title: 'Calendar'),
       body: SafeArea(
         top: false,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
-            _SectionLabel(title: 'Date format', color: primary),
-            _Card(
-              card: card,
-              isDark: isDark,
+            // ── Headline ────────────────────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final system in CalendarSystem.values)
-                    _CalendarOptionTile(
-                      icon: system == CalendarSystem.nepali
-                          ? Icons.event_note_rounded
-                          : Icons.calendar_month_rounded,
-                      title: system.label,
-                      subtitle: system.description,
-                      selected: selected == system,
-                      ink: ink,
-                      muted: muted,
-                      primary: primary,
-                      isDark: isDark,
-                      onTap: () => select(system),
+                  Text(
+                    'Mark your days.',
+                    style: theme.textTheme.displaySmall?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -1,
+                      height: 1.1,
                     ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Choose how dates appear across Artha.',
+                    style: theme.textTheme.bodyLarge?.copyWith(color: muted),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-            _SectionLabel(title: 'Preview', color: primary),
-            _Card(
-              card: card,
-              isDark: isDark,
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Today',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.6,
-                        color: muted,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      DateFormat('EEEE, MMMM d, yyyy').format(today),
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: ink,
-                      ),
-                    ),
-                    if (selected == CalendarSystem.nepali) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        formatBsDate(today),
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: primary,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 14),
-                    Text(
-                      selected == CalendarSystem.nepali
-                          ? 'Transaction dates are shown in both calendars.'
-                          : 'Transaction dates are shown in the Gregorian '
-                                'calendar only.',
-                      style: TextStyle(fontSize: 12.5, color: muted),
-                    ),
-                  ],
-                ),
+            const SizedBox(height: 20),
+
+            // ── Live "Today" preview ────────────────────────────────────
+            _TodayCard(today: today, system: selected),
+
+            const SizedBox(height: 28),
+
+            // ── Options ─────────────────────────────────────────────────
+            const _SectionLabel(title: 'Date format'),
+            const SizedBox(height: 10),
+            for (int i = 0; i < systems.length; i++) ...[
+              _CalendarOptionTile(
+                icon: systems[i] == CalendarSystem.nepali
+                    ? Icons.event_note_rounded
+                    : Icons.calendar_month_rounded,
+                title: systems[i].label,
+                subtitle: systems[i].description,
+                selected: selected == systems[i],
+                borderRadius: _groupRadius(i, systems.length),
+                onTap: () => select(systems[i]),
               ),
-            ),
+              if (i != systems.length - 1) const SizedBox(height: 3),
+            ],
           ],
         ),
       ),
@@ -126,53 +102,173 @@ class CalendarPage extends ConsumerWidget {
   }
 }
 
+/// Large outer corners on the first/last row, small ones in between.
+BorderRadius _groupRadius(int index, int count) {
+  const outer = Radius.circular(28);
+  const inner = Radius.circular(8);
+  final isFirst = index == 0;
+  final isLast = index == count - 1;
+
+  return BorderRadius.only(
+    topLeft: isFirst ? outer : inner,
+    topRight: isFirst ? outer : inner,
+    bottomLeft: isLast ? outer : inner,
+    bottomRight: isLast ? outer : inner,
+  );
+}
+
 class _SectionLabel extends StatelessWidget {
   final String title;
-  final Color color;
 
-  const _SectionLabel({required this.title, required this.color});
+  const _SectionLabel({required this.title});
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final m3e = M3ETheme.of(context);
+
     return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Text(
         title,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w700,
-          color: color,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: m3e.typography.emphasized.titleSmall.copyWith(
+          color: scheme.primary,
         ),
       ),
     );
   }
 }
 
-class _Card extends StatelessWidget {
-  final Widget child;
-  final Color card;
-  final bool isDark;
+class _TodayCard extends StatelessWidget {
+  final DateTime today;
+  final CalendarSystem system;
 
-  const _Card({required this.child, required this.card, required this.isDark});
+  const _TodayCard({required this.today, required this.system});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: card,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final m3e = M3ETheme.of(context);
+    final onContainer = scheme.onTertiaryContainer;
+    final isNepali = system == CalendarSystem.nepali;
+
+    return M3ECard(
+      variant: M3ECardVariant.filled,
+      color: scheme.tertiaryContainer,
+      expanded: true,
+      borderRadius: const BorderRadius.all(Radius.circular(36)),
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Today',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: onContainer.withValues(alpha: 0.8),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      DateFormat('EEEE').format(today),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: m3e.typography.emphasized.headlineSmall.copyWith(
+                        color: onContainer,
+                        fontSize: 30,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      DateFormat('MMMM d, yyyy').format(today),
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: onContainer.withValues(alpha: 0.85),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
+              const SizedBox(width: 12),
+              Container(
+                width: 92,
+                height: 92,
+                decoration: ShapeDecoration(
+                  color: scheme.tertiary,
+                  shape: _scallop,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  DateFormat('d').format(today),
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    color: scheme.onTertiary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          // The Nepali date slides in when that system is selected.
+          AnimatedSize(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topLeft,
+            child: isNepali
+                ? Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  color: onContainer.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.event_note_rounded,
+                      size: 16,
+                      color: onContainer,
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        formatBsDate(today),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: m3e.typography.emphasized.labelLarge
+                            .copyWith(color: onContainer),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+                : const SizedBox(width: double.infinity),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            isNepali
+                ? 'Transaction dates are shown in both calendars.'
+                : 'Transaction dates are shown in the Gregorian calendar only.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: onContainer.withValues(alpha: 0.78),
+              height: 1.4,
+            ),
+          ),
+        ],
       ),
-      clipBehavior: Clip.antiAlias,
-      child: child,
     );
   }
 }
@@ -182,10 +278,7 @@ class _CalendarOptionTile extends StatelessWidget {
   final String title;
   final String subtitle;
   final bool selected;
-  final Color ink;
-  final Color muted;
-  final Color primary;
-  final bool isDark;
+  final BorderRadius borderRadius;
   final VoidCallback onTap;
 
   const _CalendarOptionTile({
@@ -193,62 +286,86 @@ class _CalendarOptionTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.selected,
-    required this.ink,
-    required this.muted,
-    required this.primary,
-    required this.isDark,
+    required this.borderRadius,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected
-          ? primary.withValues(alpha: isDark ? 0.10 : 0.05)
-          : Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: primary.withValues(alpha: isDark ? 0.20 : 0.10),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: primary, size: 21),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: ink,
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
+    final bg = selected ? scheme.primaryContainer : scheme.surfaceContainerHigh;
+    final fg = selected ? scheme.onPrimaryContainer : scheme.onSurface;
+    final fgMuted = selected
+        ? scheme.onPrimaryContainer.withValues(alpha: 0.78)
+        : scheme.onSurfaceVariant;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: title,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(color: bg, borderRadius: borderRadius),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: borderRadius,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    width: 46,
+                    height: 46,
+                    decoration: ShapeDecoration(
+                      color: selected
+                          ? scheme.primary
+                          : scheme.primary.withValues(
+                        alpha: isDark ? 0.24 : 0.14,
                       ),
+                      shape: _scallop,
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      subtitle,
-                      style: TextStyle(fontSize: 12, color: muted),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      icon,
+                      size: 21,
+                      color: selected ? scheme.onPrimary : scheme.primary,
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: fg,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: fgMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _SelectionIndicator(selected: selected),
+                ],
               ),
-              const SizedBox(width: 8),
-              _SelectionIndicator(
-                selected: selected,
-                primary: primary,
-                muted: muted,
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -258,36 +375,30 @@ class _CalendarOptionTile extends StatelessWidget {
 
 class _SelectionIndicator extends StatelessWidget {
   final bool selected;
-  final Color primary;
-  final Color muted;
 
-  const _SelectionIndicator({
-    required this.selected,
-    required this.primary,
-    required this.muted,
-  });
+  const _SelectionIndicator({required this.selected});
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       curve: Curves.easeOut,
-      width: 22,
-      height: 22,
+      width: 24,
+      height: 24,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: selected ? primary : Colors.transparent,
+        color: selected ? scheme.primary : Colors.transparent,
         border: Border.all(
-          color: selected ? primary : muted.withValues(alpha: 0.5),
+          color: selected
+              ? scheme.primary
+              : scheme.onSurfaceVariant.withValues(alpha: 0.5),
           width: 2,
         ),
       ),
       child: selected
-          ? Icon(
-              Icons.check_rounded,
-              size: 14,
-              color: Theme.of(context).colorScheme.onPrimary,
-            )
+          ? Icon(Icons.check_rounded, size: 15, color: scheme.onPrimary)
           : null,
     );
   }

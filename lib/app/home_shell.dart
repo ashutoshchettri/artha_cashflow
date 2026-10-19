@@ -1,4 +1,4 @@
-import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/home/home_page.dart';
@@ -6,9 +6,14 @@ import '../features/insights/insights_page.dart';
 import '../features/loans/loans_page.dart';
 import '../features/settings/settings_page.dart';
 
+// Kept as-is so other pages that reserve space for the bar don't shift.
 const double kNavBarHeight = 80;
 const double kNavBarBottomMargin = 12;
 const double kNavBarHorizontalMargin = 16;
+
+// Actual height of the floating capsule.
+const double _kBarHeight = 60;
+const double _kBarPadding = 6;
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -20,6 +25,10 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _currentIndex = 0;
 
+  // True while a tap-triggered page animation is running, so the nav bar
+  // doesn't flicker through the tabs in between (e.g. Home -> Settings).
+  bool _isAnimatingToPage = false;
+
   late final PageController _pageController;
 
   final List<Widget> _pages = const [
@@ -27,6 +36,29 @@ class _HomeShellState extends State<HomeShell> {
     LoansPage(),
     InsightsPage(),
     SettingsPage(),
+  ];
+
+  static const List<_NavItem> _items = [
+    _NavItem(
+      icon: Icons.home_outlined,
+      selectedIcon: Icons.home_rounded,
+      label: 'Home',
+    ),
+    _NavItem(
+      icon: Icons.handshake_outlined,
+      selectedIcon: Icons.handshake_rounded,
+      label: 'Loans',
+    ),
+    _NavItem(
+      icon: Icons.insights_outlined,
+      selectedIcon: Icons.insights_rounded,
+      label: 'Insights',
+    ),
+    _NavItem(
+      icon: Icons.settings_outlined,
+      selectedIcon: Icons.settings_rounded,
+      label: 'Settings',
+    ),
   ];
 
   @override
@@ -41,38 +73,33 @@ class _HomeShellState extends State<HomeShell> {
     super.dispose();
   }
 
-  void _selectTab(int index) {
+  Future<void> _selectTab(int index) async {
     if (_currentIndex == index) return;
 
-    // Move the expressive selection pill immediately; the page transition
-    // follows right behind it.
+    HapticFeedback.selectionClick();
+
+    // Move the selection pill immediately; the page transition follows.
     setState(() => _currentIndex = index);
 
-    _pageController.animateToPage(
+    _isAnimatingToPage = true;
+    await _pageController.animateToPage(
       index,
       duration: const Duration(milliseconds: 400),
       curve: Curves.easeOutCubic,
     );
+    _isAnimatingToPage = false;
   }
 
   void _onPageChanged(int index) {
-    setState(() => _currentIndex = index);
+    if (_isAnimatingToPage) return;
+    if (_currentIndex != index) {
+      HapticFeedback.selectionClick();
+      setState(() => _currentIndex = index);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-
-    final barColor = isDark
-        ? scheme.surfaceContainerHigh
-        : scheme.surfaceContainerLowest;
-
-    final barBorder = isDark
-        ? Colors.white.withValues(alpha: 0.16)
-        : scheme.outlineVariant.withValues(alpha: 0.55);
-
     return Scaffold(
       extendBody: true,
       body: PageView(
@@ -88,61 +115,141 @@ class _HomeShellState extends State<HomeShell> {
           kNavBarHorizontalMargin,
           MediaQuery.of(context).padding.bottom + kNavBarBottomMargin,
         ),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(32),
-            color: barColor,
-            border: Border.all(color: barBorder, width: 1),
-            boxShadow: [
-              BoxShadow(
-                color: scheme.primary.withValues(alpha: isDark ? 0.12 : 0.16),
-                blurRadius: 28,
-                spreadRadius: -8,
-                offset: const Offset(0, 10),
-              ),
-              BoxShadow(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.04)
-                    : Colors.black.withValues(alpha: 0.10),
-                blurRadius: isDark ? 16 : 20,
-                offset: const Offset(0, 8),
-              ),
-            ],
+        child: Center(
+          heightFactor: 1,
+          child: _FloatingNavBar(
+            items: _items,
+            selectedIndex: _currentIndex,
+            onSelected: _selectTab,
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(31),
-            child: M3ENavigationBar(
-              destinations: const [
-                M3ENavigationBarDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home_rounded),
-                  label: 'Home',
-                ),
-                M3ENavigationBarDestination(
-                  icon: Icon(Icons.handshake_outlined),
-                  selectedIcon: Icon(Icons.handshake_rounded),
-                  label: 'Loans',
-                ),
-                M3ENavigationBarDestination(
-                  icon: Icon(Icons.insights_outlined),
-                  selectedIcon: Icon(Icons.insights_rounded),
-                  label: 'Insights',
-                ),
-                M3ENavigationBarDestination(
-                  icon: Icon(Icons.settings_outlined),
-                  selectedIcon: Icon(Icons.settings_rounded),
-                  label: 'Settings',
-                ),
-              ],
-              selectedIndex: _currentIndex,
-              onDestinationSelected: _selectTab,
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              safeArea: false,
-              size: M3ENavBarSize.medium,
-              indicatorStyle: M3ENavBarIndicatorStyle.pill,
-              labelBehavior: M3ENavBarLabelBehavior.alwaysShow,
-              iconBehavior: M3ENavBarIconBehavior.alwaysShow,
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem {
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+
+  const _NavItem({
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+  });
+}
+
+/// Floating tonal capsule. The selected destination grows into a dark pill
+/// that shows its label; the others collapse to icons.
+class _FloatingNavBar extends StatelessWidget {
+  final List<_NavItem> items;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  const _FloatingNavBar({
+    required this.items,
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  static const double _itemWidth = 48;
+  static const double _selectedWidth = 68;
+  static const double _gap = 4;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final barColor = scheme.secondaryContainer;
+    final onBar = scheme.onSecondaryContainer;
+    final pillColor = isDark ? scheme.surfaceContainerLowest : scheme.primary;
+    final onPill = isDark ? scheme.onSurface : scheme.onPrimary;
+
+    return Container(
+      height: _kBarHeight,
+      padding: const EdgeInsets.all(_kBarPadding),
+      decoration: BoxDecoration(
+        color: barColor,
+        borderRadius: BorderRadius.circular(_kBarHeight / 2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.14),
+            blurRadius: 24,
+            spreadRadius: -4,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (int i = 0; i < items.length; i++) ...[
+            if (i != 0) const SizedBox(width: _gap),
+            _NavBarButton(
+              item: items[i],
+              selected: i == selectedIndex,
+              width: i == selectedIndex ? _selectedWidth : _itemWidth,
+              pillColor: pillColor,
+              onPill: onPill,
+              onBar: onBar,
+              onTap: () => onSelected(i),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _NavBarButton extends StatelessWidget {
+  final _NavItem item;
+  final bool selected;
+  final double width;
+  final Color pillColor;
+  final Color onPill;
+  final Color onBar;
+  final VoidCallback onTap;
+
+  const _NavBarButton({
+    required this.item,
+    required this.selected,
+    required this.width,
+    required this.pillColor,
+    required this.onPill,
+    required this.onBar,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular((_kBarHeight - _kBarPadding * 2) / 2);
+    final contentColor = selected ? onPill : onBar;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: item.label,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+        width: width,
+        decoration: BoxDecoration(
+          color: selected ? pillColor : Colors.transparent,
+          borderRadius: radius,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: radius,
+            child: Center(
+              child: Icon(
+                selected ? item.selectedIcon : item.icon,
+                size: 24,
+                color: contentColor,
+              ),
             ),
           ),
         ),

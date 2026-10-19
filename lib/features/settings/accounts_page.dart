@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart' show Value;
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:installed_apps/installed_apps.dart';
@@ -21,6 +22,51 @@ String? _packageFromLogoPath(String? logoPath) {
 
   final packageName = logoPath.substring(_appLogoPrefix.length);
   return packageName.isEmpty ? null : packageName;
+}
+
+/// Scalloped "cookie" shape used for badges (Material 3 Expressive look).
+const _scallop = StarBorder(
+  points: 8,
+  innerRadiusRatio: 0.88,
+  pointRounding: 0.5,
+  valleyRounding: 0.5,
+);
+
+const _kSheetShape = RoundedRectangleBorder(
+  borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
+);
+
+/// Large outer corners on the first/last row, small ones in between.
+BorderRadius _groupRadius(int index, int count) {
+  const outer = Radius.circular(28);
+  const inner = Radius.circular(8);
+  final isFirst = index == 0;
+  final isLast = index == count - 1;
+
+  return BorderRadius.only(
+    topLeft: isFirst ? outer : inner,
+    topRight: isFirst ? outer : inner,
+    bottomLeft: isLast ? outer : inner,
+    bottomRight: isLast ? outer : inner,
+  );
+}
+
+String _accountTypeLabel(String type) {
+  return switch (type) {
+    'bank' => 'Bank account',
+    'wallet' => 'Digital wallet',
+    'cash' => 'Cash',
+    _ => type,
+  };
+}
+
+IconData _accountTypeIcon(String type) {
+  return switch (type) {
+    'bank' => Icons.account_balance_rounded,
+    'wallet' => Icons.account_balance_wallet_rounded,
+    'cash' => Icons.payments_rounded,
+    _ => Icons.account_balance_outlined,
+  };
 }
 
 class AccountsPage extends ConsumerStatefulWidget {
@@ -141,18 +187,18 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
       await ref
           .read(smsProviderDaoProvider)
           .assignFinancialSource(
-            providerId: providerId,
-            financialSourceId: financialSourceId,
-          );
+        providerId: providerId,
+        financialSourceId: financialSourceId,
+      );
 
       // Link transactions that were imported before this sender was mapped so
       // the change shows up immediately instead of after the next sync.
       final relinked = await ref
           .read(transactionDaoProvider)
           .linkSmsTransactionsForSender(
-            senderId: senderId,
-            financialSourceId: financialSourceId,
-          );
+        senderId: senderId,
+        financialSourceId: financialSourceId,
+      );
 
       ref.read(transactionControllerProvider).refreshTransactionProviders();
 
@@ -189,9 +235,8 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: _sheetColor(context),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
+      shape: _kSheetShape,
+      showDragHandle: false,
       builder: (_) => _LinkAccountSheet(
         providerName: provider.displayName as String,
         senderId: provider.senderId as String,
@@ -233,9 +278,8 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: _sheetColor(context),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
+      shape: _kSheetShape,
+      showDragHandle: false,
       builder: (_) => _AccountSheet(
         existing: source,
         initialApp: _matchInstalledApp(source?.logoPath),
@@ -262,14 +306,14 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
       final sourceId = await ref
           .read(financialSourceDaoProvider)
           .insertSource(
-            FinancialSourcesCompanion.insert(
-              name: result.name,
-              type: result.type,
-              logoPath: Value(logoPath),
-              createdAt: now,
-              updatedAt: now,
-            ),
-          );
+        FinancialSourcesCompanion.insert(
+          name: result.name,
+          type: result.type,
+          logoPath: Value(logoPath),
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
 
       // Link wallet notifications that were imported before this app was
       // attached to an account, so they show up immediately instead of staying
@@ -278,9 +322,9 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
         await ref
             .read(transactionDaoProvider)
             .linkNotificationTransactionsForPackage(
-              packageName: packageName,
-              financialSourceId: sourceId,
-            );
+          packageName: packageName,
+          financialSourceId: sourceId,
+        );
       }
 
       if (!mounted) return;
@@ -297,9 +341,9 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
   }
 
   Future<void> _updateAccount(
-    FinancialSource existing,
-    _AccountFormData result,
-  ) async {
+      FinancialSource existing,
+      _AccountFormData result,
+      ) async {
     try {
       final previousPackage = _packageFromLogoPath(existing.logoPath);
       final newPackage = _packageFromLogoPath(result.logoPath);
@@ -323,9 +367,9 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
         await ref
             .read(transactionDaoProvider)
             .linkNotificationTransactionsForPackage(
-              packageName: newPackage,
-              financialSourceId: existing.id,
-            );
+          packageName: newPackage,
+          financialSourceId: existing.id,
+        );
       }
 
       if (!mounted) return;
@@ -355,8 +399,8 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
         ),
         content: Text(
           '"${account.name}" will be removed. Its transactions are kept but '
-          'will no longer appear in lists, and SMS senders linked to it '
-          'become unassigned.',
+              'will no longer appear in lists, and SMS senders linked to it '
+              'become unassigned.',
         ),
         actions: [
           TextButton(
@@ -413,9 +457,8 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: _sheetColor(context),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
+      shape: _kSheetShape,
+      showDragHandle: false,
       builder: (_) => _AppPickerSheet(installedApps: _installedApps),
     );
 
@@ -431,7 +474,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
       return InstalledAppIcon(
         packageName: packageName,
         size: size,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         fallback: _typedAccountIcon(source.type as String, size: size),
       );
     }
@@ -442,40 +485,19 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
   Widget _typedAccountIcon(String type, {required double size}) {
     final scheme = Theme.of(context).colorScheme;
 
-    final icon = switch (type) {
-      'bank' => Icons.account_balance_rounded,
-      'wallet' => Icons.account_balance_wallet_rounded,
-      'cash' => Icons.payments_rounded,
-      _ => Icons.account_balance_outlined,
-    };
-
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: scheme.primary.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Icon(icon, color: scheme.primary),
+    return _ScallopBadge(
+      icon: _accountTypeIcon(type),
+      accent: scheme.primary,
+      size: size,
     );
-  }
-
-  String _accountTypeLabel(String type) {
-    return switch (type) {
-      'bank' => 'Bank account',
-      'wallet' => 'Digital wallet',
-      'cash' => 'Cash',
-      _ => type,
-    };
   }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final surface = scheme.surface;
 
     return Scaffold(
-      backgroundColor: surface,
+      backgroundColor: scheme.surface,
       appBar: AppAppBar(
         title: 'Accounts',
         actions: [
@@ -488,8 +510,10 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showAccountSheet(),
-        backgroundColor: scheme.primary,
-        foregroundColor: scheme.onPrimary,
+        backgroundColor: scheme.primaryContainer,
+        foregroundColor: scheme.onPrimaryContainer,
+        elevation: 2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         icon: const Icon(Icons.add_rounded),
         label: const Text(
           'Add account',
@@ -501,8 +525,9 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
   }
 
   Widget _buildBody(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final muted = scheme.onSurfaceVariant;
 
     if (_isLoading) {
       return Center(child: CircularProgressIndicator(color: scheme.primary));
@@ -515,23 +540,34 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.error_outline_rounded, size: 44, color: scheme.error),
-              const SizedBox(height: 12),
+              Container(
+                width: 84,
+                height: 84,
+                decoration: ShapeDecoration(
+                  color: scheme.errorContainer,
+                  shape: _scallop,
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.error_outline_rounded,
+                  size: 36,
+                  color: scheme.onErrorContainer,
+                ),
+              ),
+              const SizedBox(height: 18),
               Text(
                 'Could not load accounts',
-                style: TextStyle(
-                  fontSize: 17,
+                style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: scheme.onSurface,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 _error!,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+                style: theme.textTheme.bodySmall?.copyWith(color: muted),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               FilledButton.icon(
                 onPressed: _loadData,
                 icon: const Icon(Icons.refresh_rounded),
@@ -544,79 +580,111 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     }
 
     final bottomInset = MediaQuery.of(context).padding.bottom;
+    final linkedSenders = _assignments.values
+        .where((v) => v != _unassigned)
+        .length;
 
     return RefreshIndicator(
       color: scheme.primary,
       onRefresh: _loadData,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(20, 8, 20, 100 + bottomInset),
+        padding: EdgeInsets.fromLTRB(20, 8, 20, 110 + bottomInset),
         children: [
+          // ── Headline ──────────────────────────────────────────────────
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Your money, sorted.',
+                  style: theme.textTheme.displaySmall?.copyWith(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -1,
+                    height: 1.1,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Banks, wallets and cash, all in one place.',
+                  style: theme.textTheme.bodyLarge?.copyWith(color: muted),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+
           if (_financialSources.isEmpty)
             _buildNoAccountsState(context)
           else ...[
+            _SummaryCard(
+              total: _financialSources.length,
+              banks: _financialSources.where((s) => s.type == 'bank').length,
+              wallets: _financialSources
+                  .where((s) => s.type == 'wallet')
+                  .length,
+              cash: _financialSources.where((s) => s.type == 'cash').length,
+              linkedSenders: linkedSenders,
+              totalSenders: _providers.length,
+            ),
+            const SizedBox(height: 28),
             _SectionLabel(
               label: 'Your accounts',
               count: _financialSources.length,
-              scheme: scheme,
             ),
             const SizedBox(height: 10),
-            ..._financialSources.map(
-              (source) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _buildAccountCard(context, source, isDark),
+            for (int i = 0; i < _financialSources.length; i++) ...[
+              _buildAccountTile(
+                context,
+                _financialSources[i],
+                _groupRadius(i, _financialSources.length),
               ),
-            ),
+              if (i != _financialSources.length - 1) const SizedBox(height: 3),
+            ],
           ],
+
           const SizedBox(height: 28),
-          _SectionLabel(
-            label: 'SMS sender mapping',
-            count: _providers.length,
-            scheme: scheme,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Link each SMS sender to the account where its transactions belong.',
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.45,
-              color: scheme.onSurfaceVariant,
+          _SectionLabel(label: 'SMS sender mapping', count: _providers.length),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Text(
+              'Link each SMS sender to the account where its transactions belong.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                height: 1.45,
+                color: muted,
+              ),
             ),
           ),
           const SizedBox(height: 14),
           if (_providers.isEmpty)
             _buildEmptyProvidersState(context)
           else
-            _buildLinkSenderPrompt(context, isDark: isDark),
+            _buildLinkSenderPrompt(context),
         ],
       ),
     );
   }
 
-  Widget _buildAccountCard(BuildContext context, dynamic source, bool isDark) {
-    final scheme = Theme.of(context).colorScheme;
+  Widget _buildAccountTile(
+      BuildContext context,
+      dynamic source,
+      BorderRadius borderRadius,
+      ) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final account = source as FinancialSource;
 
     return Material(
-      color: scheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(20),
+      color: scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(borderRadius: borderRadius),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
         onTap: () => _showAccountSheet(existing: account),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: isDark
-                ? null
-                : [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-          ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 6, 12),
           child: Row(
             children: [
               _buildAccountIcon(account),
@@ -627,17 +695,16 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
                   children: [
                     Text(
                       account.name,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: scheme.onSurface,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     Text(
                       _accountTypeLabel(account.type),
-                      style: TextStyle(
-                        fontSize: 12,
+                      style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
@@ -646,10 +713,13 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
               ),
               PopupMenuButton<_AccountAction>(
                 tooltip: 'Account options',
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
                 icon: Icon(
                   Icons.more_vert_rounded,
                   color: scheme.onSurfaceVariant,
-                  size: 20,
+                  size: 22,
                 ),
                 onSelected: (action) {
                   switch (action) {
@@ -694,138 +764,107 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
   }
 
   Widget _buildNoAccountsState(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: scheme.primary.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
+    return Material(
+      color: scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(36)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 24),
+        child: Column(
+          children: [
+            Container(
+              width: 92,
+              height: 92,
+              decoration: ShapeDecoration(
+                color: scheme.primary.withValues(alpha: 0.16),
+                shape: _scallop,
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                Icons.account_balance_wallet_outlined,
+                color: scheme.primary,
+                size: 38,
+              ),
             ),
-            child: Icon(
-              Icons.account_balance_wallet_outlined,
-              color: scheme.primary,
-              size: 26,
+            const SizedBox(height: 20),
+            Text(
+              'No accounts yet',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'No accounts yet',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: scheme.onSurface,
+            const SizedBox(height: 6),
+            Text(
+              'Create your first bank, wallet, or cash account.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Create your first bank, wallet, or cash account.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 18),
-          FilledButton.icon(
-            onPressed: () => _showAccountSheet(),
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Create account'),
-          ),
-        ],
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              onPressed: () => _showAccountSheet(),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Create account'),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildEmptyProvidersState(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            Icons.mark_email_unread_outlined,
-            color: scheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'No SMS senders discovered yet. Run SMS inbox sync, then refresh this page.',
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.4,
-                color: scheme.onSurfaceVariant,
+    return Material(
+      color: scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            _ScallopBadge(
+              icon: Icons.mark_email_unread_outlined,
+              accent: scheme.onSurfaceVariant,
+              size: 46,
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                'No SMS senders discovered yet. Run SMS inbox sync, then refresh this page.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  height: 1.4,
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildLinkSenderPrompt(BuildContext context, {required bool isDark}) {
-    final scheme = Theme.of(context).colorScheme;
+  Widget _buildLinkSenderPrompt(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     return Material(
-      color: scheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(20),
+      color: scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => _showAllSendersSheet(context),
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: scheme.outlineVariant.withValues(alpha: 0.4),
-              width: 1,
-            ),
-            boxShadow: isDark
-                ? null
-                : [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: scheme.primary.withValues(alpha: isDark ? 0.20 : 0.10),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.link_rounded,
-                  color: scheme.primary,
-                  size: 22,
-                ),
+              _ScallopBadge(
+                icon: Icons.link_rounded,
+                accent: scheme.primary,
+                size: 46,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -834,17 +873,14 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
                   children: [
                     Text(
                       'Link a sender',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: scheme.onSurface,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     Text(
                       '${_providers.length} sender(s) discovered · tap to map',
-                      style: TextStyle(
-                        fontSize: 12,
+                      style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
@@ -852,7 +888,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
                 ),
               ),
               Icon(
-                Icons.chevron_right_rounded,
+                Icons.arrow_forward_rounded,
                 color: scheme.onSurfaceVariant,
                 size: 20,
               ),
@@ -869,9 +905,8 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: _sheetColor(context),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
+      shape: _kSheetShape,
+      showDragHandle: false,
       builder: (_) => SafeArea(
         child: _AllSendersSheet(
           providers: _providers,
@@ -927,7 +962,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
               : scheme.primaryContainer,
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
           ),
         ),
       );
@@ -948,73 +983,478 @@ class _AccountFormData {
   });
 }
 
-class _SectionLabel extends StatelessWidget {
-  final String label;
-  final int count;
-  final ColorScheme scheme;
+// ─────────────────────────────────────────────────────────────────────────
+// Shared building blocks
+// ─────────────────────────────────────────────────────────────────────────
 
-  const _SectionLabel({
-    required this.label,
-    required this.count,
-    required this.scheme,
+class _ScallopBadge extends StatelessWidget {
+  final IconData icon;
+  final Color accent;
+  final double size;
+
+  /// Solid fill with [onAccent] glyph, used for selected states.
+  final bool solid;
+  final Color? onAccent;
+
+  const _ScallopBadge({
+    required this.icon,
+    required this.accent,
+    required this.size,
+    this.solid = false,
+    this.onAccent,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.3,
-            color: scheme.onSurface,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          decoration: BoxDecoration(
-            color: scheme.primary.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(100),
-          ),
-          child: Text(
-            '$count',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: scheme.primary,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: ShapeDecoration(
+        color: solid ? accent : accent.withValues(alpha: isDark ? 0.24 : 0.14),
+        shape: _scallop,
+      ),
+      alignment: Alignment.center,
+      child: Icon(
+        icon,
+        size: size * 0.46,
+        color: solid ? (onAccent ?? Colors.white) : accent,
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  final String label;
+  final int count;
+
+  const _SectionLabel({required this.label, required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final m3e = M3ETheme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        children: [
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: m3e.typography.emphasized.titleSmall.copyWith(
+                color: scheme.primary,
+              ),
             ),
           ),
-        ),
-      ],
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              '$count',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: scheme.onPrimaryContainer,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoPill extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  const _InfoPill({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final labelStyle = M3ETheme.of(context).typography.emphasized.labelSmall;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: color),
+          const SizedBox(width: 6),
+          Text(label, style: labelStyle.copyWith(color: color)),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryCard extends StatelessWidget {
+  final int total;
+  final int banks;
+  final int wallets;
+  final int cash;
+  final int linkedSenders;
+  final int totalSenders;
+
+  const _SummaryCard({
+    required this.total,
+    required this.banks,
+    required this.wallets,
+    required this.cash,
+    required this.linkedSenders,
+    required this.totalSenders,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final m3e = M3ETheme.of(context);
+    final onContainer = scheme.onTertiaryContainer;
+
+    return M3ECard(
+      variant: M3ECardVariant.filled,
+      color: scheme.tertiaryContainer,
+      expanded: true,
+      borderRadius: const BorderRadius.all(Radius.circular(36)),
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Total accounts',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: onContainer.withValues(alpha: 0.8),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '$total',
+                      style: m3e.typography.emphasized.headlineSmall.copyWith(
+                        color: onContainer,
+                        fontSize: 44,
+                        letterSpacing: -1,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Container(
+                width: 92,
+                height: 92,
+                decoration: ShapeDecoration(
+                  color: scheme.tertiary,
+                  shape: _scallop,
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.account_balance_wallet_rounded,
+                  size: 40,
+                  color: scheme.onTertiary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (banks > 0)
+                _InfoPill(
+                  icon: Icons.account_balance_rounded,
+                  label: '$banks bank',
+                  color: onContainer,
+                ),
+              if (wallets > 0)
+                _InfoPill(
+                  icon: Icons.account_balance_wallet_rounded,
+                  label: '$wallets wallet',
+                  color: onContainer,
+                ),
+              if (cash > 0)
+                _InfoPill(
+                  icon: Icons.payments_rounded,
+                  label: '$cash cash',
+                  color: onContainer,
+                ),
+              if (totalSenders > 0)
+                _InfoPill(
+                  icon: Icons.link_rounded,
+                  label: '$linkedSenders/$totalSenders senders linked',
+                  color: onContainer,
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
 
 class _SheetHandle extends StatelessWidget {
-  final ColorScheme scheme;
-  final bool isDark;
-
-  const _SheetHandle({required this.scheme, required this.isDark});
+  const _SheetHandle();
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Center(
       child: Container(
         width: 40,
         height: 4,
         decoration: BoxDecoration(
-          color: isDark
-              ? scheme.outlineVariant.withValues(alpha: 0.6)
-              : const Color(0xFFE2E8F0),
+          color: scheme.onSurfaceVariant.withValues(alpha: 0.4),
           borderRadius: BorderRadius.circular(2),
         ),
       ),
     );
   }
 }
+
+class _SheetHeader extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final bool showClose;
+
+  const _SheetHeader({
+    required this.title,
+    this.subtitle,
+    this.showClose = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.4,
+                ),
+              ),
+              if (subtitle != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  subtitle!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (showClose)
+          IconButton(
+            onPressed: () => Navigator.of(context).pop(),
+            tooltip: 'Close',
+            style: IconButton.styleFrom(
+              backgroundColor: scheme.surfaceContainerHighest,
+              foregroundColor: scheme.onSurface,
+              fixedSize: const Size(44, 44),
+              shape: const CircleBorder(),
+            ),
+            icon: const Icon(Icons.close_rounded, size: 22),
+          ),
+      ],
+    );
+  }
+}
+
+class _PillSearchField extends StatelessWidget {
+  final TextEditingController controller;
+  final String hint;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onClear;
+
+  const _PillSearchField({
+    required this.controller,
+    required this.hint,
+    required this.onChanged,
+    required this.onClear,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    OutlineInputBorder border([BorderSide side = BorderSide.none]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(999),
+          borderSide: side,
+        );
+
+    return TextField(
+      controller: controller,
+      onChanged: onChanged,
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        hintText: hint,
+        prefixIcon: const Icon(Icons.search_rounded),
+        suffixIcon: controller.text.isEmpty
+            ? null
+            : IconButton(
+          tooltip: 'Clear',
+          icon: const Icon(Icons.close_rounded),
+          onPressed: onClear,
+        ),
+        filled: true,
+        fillColor: scheme.surfaceContainerHigh,
+        contentPadding: const EdgeInsets.symmetric(vertical: 16),
+        border: border(),
+        enabledBorder: border(),
+        focusedBorder: border(BorderSide(color: scheme.primary, width: 2)),
+      ),
+    );
+  }
+}
+
+/// Selectable row with a scalloped badge; the selected row is filled.
+class _OptionTile extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final bool selected;
+  final BorderRadius borderRadius;
+  final VoidCallback onTap;
+
+  const _OptionTile({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.selected,
+    required this.borderRadius,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    final bg = selected ? scheme.primaryContainer : scheme.surfaceContainerHigh;
+    final fg = selected ? scheme.onPrimaryContainer : scheme.onSurface;
+    final fgMuted = selected
+        ? scheme.onPrimaryContainer.withValues(alpha: 0.78)
+        : scheme.onSurfaceVariant;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: title,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(color: bg, borderRadius: borderRadius),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: borderRadius,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  _ScallopBadge(
+                    icon: icon,
+                    accent: scheme.primary,
+                    onAccent: scheme.onPrimary,
+                    solid: selected,
+                    size: 46,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: fg,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: fgMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOut,
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: selected ? scheme.primary : Colors.transparent,
+                    ),
+                    child: selected
+                        ? Icon(
+                      Icons.check_rounded,
+                      size: 16,
+                      color: scheme.onPrimary,
+                    )
+                        : null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Sheets
+// ─────────────────────────────────────────────────────────────────────────
 
 class _AllSendersSheet extends StatefulWidget {
   final List<dynamic> providers;
@@ -1060,14 +1500,15 @@ class _AllSendersSheetState extends State<_AllSendersSheet> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final media = MediaQuery.of(context);
     final bottomInset = media.viewInsets.bottom;
-    final maxHeight = (media.size.height * 0.7 - bottomInset).clamp(
+    final maxHeight = (media.size.height * 0.75 - bottomInset).clamp(
       200.0,
       media.size.height,
     );
+
+    final filtered = _filteredProviders;
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
@@ -1077,162 +1518,105 @@ class _AllSendersSheetState extends State<_AllSendersSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             const SizedBox(height: 12),
-            _SheetHandle(scheme: scheme, isDark: isDark),
-            const SizedBox(height: 16),
+            const _SheetHandle(),
+            const SizedBox(height: 18),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Link SMS senders',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.4,
-                            color: scheme.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${_filteredProviders.length} of ${widget.providers.length} senders',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
+              child: _SheetHeader(
+                title: 'Link SMS senders',
+                subtitle:
+                '${filtered.length} of ${widget.providers.length} senders',
+                showClose: true,
               ),
             ),
             const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: TextField(
+              child: _PillSearchField(
                 controller: _searchController,
+                hint: 'Search by sender name or ID',
                 onChanged: (_) => setState(() {}),
-                style: TextStyle(color: scheme.onSurface),
-                decoration: InputDecoration(
-                  hintText: 'Search by sender name or ID',
-                  hintStyle: TextStyle(color: scheme.onSurfaceVariant),
-                  prefixIcon: Icon(
-                    Icons.search_rounded,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                  suffixIcon: _searchController.text.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() {});
-                          },
-                        )
-                      : null,
-                  filled: true,
-                  fillColor: scheme.surfaceContainerHighest,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(
-                      color: scheme.outlineVariant.withValues(alpha: 0.4),
-                    ),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(
-                      color: scheme.outlineVariant.withValues(alpha: 0.4),
-                    ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: scheme.primary, width: 1.5),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 13,
-                  ),
-                ),
+                onClear: () {
+                  _searchController.clear();
+                  setState(() {});
+                },
               ),
             ),
             const SizedBox(height: 16),
             Flexible(
-              child: _filteredProviders.isEmpty
-                  ? _buildEmptySearchState(scheme, isDark)
+              child: filtered.isEmpty
+                  ? _buildEmptySearchState(scheme)
                   : ListView.builder(
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      itemCount: _filteredProviders.length,
-                      itemBuilder: (context, index) {
-                        final provider = _filteredProviders[index];
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: _AllSenderCard(
-                            provider: provider,
-                            selectedSourceId:
-                                widget.assignments[provider.id as int] ??
-                                widget.unassignedValue,
-                            financialSources: widget.financialSources,
-                            savingProviderIds: widget.savingProviderIds,
-                            unassignedValue: widget.unassignedValue,
-                            scheme: scheme,
-                            isDark: isDark,
-                            onTap: () => widget.onLink(provider),
-                          ),
-                        );
-                      },
+                shrinkWrap: true,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                itemCount: filtered.length,
+                itemBuilder: (context, index) {
+                  final provider = filtered[index];
+                  return Padding(
+                    padding: EdgeInsets.only(
+                      bottom: index == filtered.length - 1 ? 0 : 3,
                     ),
+                    child: _AllSenderCard(
+                      provider: provider,
+                      selectedSourceId:
+                      widget.assignments[provider.id as int] ??
+                          widget.unassignedValue,
+                      financialSources: widget.financialSources,
+                      savingProviderIds: widget.savingProviderIds,
+                      unassignedValue: widget.unassignedValue,
+                      borderRadius: _groupRadius(index, filtered.length),
+                      onTap: () => widget.onLink(provider),
+                    ),
+                  );
+                },
+              ),
             ),
-            SizedBox(height: MediaQuery.of(context).padding.bottom + 8),
+            SizedBox(height: MediaQuery.of(context).padding.bottom + 12),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildEmptySearchState(ColorScheme scheme, bool isDark) {
+  Widget _buildEmptySearchState(ColorScheme scheme) {
+    final theme = Theme.of(context);
+    final hasQuery = _searchController.text.isNotEmpty;
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.fromLTRB(32, 16, 32, 16),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: scheme.outlineVariant.withValues(alpha: 0.25),
-              shape: BoxShape.circle,
+            width: 76,
+            height: 76,
+            decoration: ShapeDecoration(
+              color: scheme.primary.withValues(alpha: 0.14),
+              shape: _scallop,
             ),
+            alignment: Alignment.center,
             child: Icon(
               Icons.search_off_rounded,
-              color: scheme.onSurfaceVariant,
-              size: 24,
+              color: scheme.primary,
+              size: 32,
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Text(
-            _searchController.text.isNotEmpty
-                ? 'No matching senders'
-                : 'No senders discovered yet',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: scheme.onSurface,
+            hasQuery ? 'No matching senders' : 'No senders discovered yet',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 4),
           Text(
-            _searchController.text.isNotEmpty
+            hasQuery
                 ? 'Try a different search term.'
                 : 'Run SMS inbox sync to discover senders.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -1246,8 +1630,7 @@ class _AllSenderCard extends StatelessWidget {
   final List<dynamic> financialSources;
   final Set<int> savingProviderIds;
   final int unassignedValue;
-  final ColorScheme scheme;
-  final bool isDark;
+  final BorderRadius borderRadius;
   final VoidCallback onTap;
 
   const _AllSenderCard({
@@ -1256,13 +1639,15 @@ class _AllSenderCard extends StatelessWidget {
     required this.financialSources,
     required this.savingProviderIds,
     required this.unassignedValue,
-    required this.scheme,
-    required this.isDark,
+    required this.borderRadius,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
     final providerId = provider.id as int;
     final isSaving = savingProviderIds.contains(providerId);
 
@@ -1276,142 +1661,112 @@ class _AllSenderCard extends StatelessWidget {
       }
     }
 
+    final isLinked = linkedSource != null;
+
     return Material(
-      color: Colors.transparent,
+      color: scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(borderRadius: borderRadius),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: isSaving ? null : onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isDark
-                  ? scheme.outlineVariant.withValues(alpha: 0.5)
-                  : scheme.outlineVariant.withValues(alpha: 0.25),
-              width: 1,
-            ),
-            boxShadow: isDark
-                ? null
-                : [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 12,
-                      offset: const Offset(0, 3),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              _ScallopBadge(
+                icon: Icons.sms_outlined,
+                accent: scheme.primary,
+                size: 48,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      provider.displayName as String,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      provider.senderId as String,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isLinked
+                            ? scheme.primaryContainer
+                            : scheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            isLinked
+                                ? Icons.link_rounded
+                                : Icons.link_off_rounded,
+                            size: 13,
+                            color: isLinked
+                                ? scheme.onPrimaryContainer
+                                : scheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              isLinked
+                                  ? 'Linked to ${linkedSource.name as String}'
+                                  : 'Not linked',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: isLinked
+                                    ? scheme.onPrimaryContainer
+                                    : scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      color: scheme.primary.withValues(
-                        alpha: isDark ? 0.25 : 0.10,
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(
-                      Icons.sms_outlined,
-                      color: scheme.primary,
-                      size: 24,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          provider.displayName as String,
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: scheme.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          provider.senderId as String,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Spacer(),
-                  if (isSaving)
-                    SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: scheme.primary,
-                      ),
-                    )
-                  else
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      color: scheme.onSurfaceVariant,
-                      size: 22,
-                    ),
-                ],
+                ),
               ),
-              const SizedBox(height: 14),
-              _SenderMetaRow(
-                linkedSource: linkedSource,
-                scheme: scheme,
-                isDark: isDark,
-              ),
+              const SizedBox(width: 8),
+              if (isSaving)
+                SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: scheme.primary,
+                  ),
+                )
+              else
+                Icon(
+                  Icons.arrow_forward_rounded,
+                  color: scheme.onSurfaceVariant,
+                  size: 20,
+                ),
             ],
           ),
         ),
       ),
-    );
-  }
-}
-
-class _SenderMetaRow extends StatelessWidget {
-  final dynamic linkedSource;
-  final ColorScheme scheme;
-  final bool isDark;
-
-  const _SenderMetaRow({
-    required this.linkedSource,
-    required this.scheme,
-    required this.isDark,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isLinked = linkedSource != null;
-
-    return Row(
-      children: [
-        Icon(
-          isLinked ? Icons.link_rounded : Icons.link_off_rounded,
-          size: 14,
-          color: isLinked ? scheme.primary : scheme.onSurfaceVariant,
-        ),
-        const SizedBox(width: 6),
-        Text(
-          isLinked
-              ? 'Linked to ${linkedSource.name as String}'
-              : 'Not linked to any account',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: isLinked ? scheme.primary : scheme.onSurfaceVariant,
-          ),
-        ),
-      ],
     );
   }
 }
@@ -1435,8 +1790,7 @@ class _LinkAccountSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final count = sources.length + 1;
 
     return SafeArea(
       child: Padding(
@@ -1445,159 +1799,41 @@ class _LinkAccountSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _SheetHandle(scheme: scheme, isDark: isDark),
-            const SizedBox(height: 20),
-            Text(
-              'Link SMS sender',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.4,
-                color: scheme.onSurface,
-              ),
+            const _SheetHandle(),
+            const SizedBox(height: 18),
+            _SheetHeader(
+              title: 'Link SMS sender',
+              subtitle: '$providerName · $senderId',
             ),
-            const SizedBox(height: 4),
-            Text(
-              '$providerName · $senderId',
-              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 20),
-            _LinkOption(
-              title: 'Not assigned',
-              subtitle: 'Leave this sender unlinked',
-              icon: Icons.link_off_rounded,
-              isSelected: selectedSourceId == unassignedValue,
-              onTap: () => onSelect(unassignedValue),
-              scheme: scheme,
-              isDark: isDark,
-            ),
-            const SizedBox(height: 8),
-            ...sources.map(
-              (source) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: _LinkOption(
-                  title: source.name as String,
-                  subtitle: _typeLabel(source.type as String),
-                  icon: _typeIcon(source.type as String),
-                  isSelected: selectedSourceId == source.id,
-                  onTap: () => onSelect(source.id as int),
-                  scheme: scheme,
-                  isDark: isDark,
-                ),
+            const SizedBox(height: 18),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: EdgeInsets.zero,
+                children: [
+                  _OptionTile(
+                    title: 'Not assigned',
+                    subtitle: 'Leave this sender unlinked',
+                    icon: Icons.link_off_rounded,
+                    selected: selectedSourceId == unassignedValue,
+                    borderRadius: _groupRadius(0, count),
+                    onTap: () => onSelect(unassignedValue),
+                  ),
+                  for (int i = 0; i < sources.length; i++) ...[
+                    const SizedBox(height: 3),
+                    _OptionTile(
+                      title: sources[i].name as String,
+                      subtitle: _accountTypeLabel(sources[i].type as String),
+                      icon: _accountTypeIcon(sources[i].type as String),
+                      selected: selectedSourceId == sources[i].id,
+                      borderRadius: _groupRadius(i + 1, count),
+                      onTap: () => onSelect(sources[i].id as int),
+                    ),
+                  ],
+                ],
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  static String _typeLabel(String type) => switch (type) {
-    'bank' => 'Bank account',
-    'wallet' => 'Digital wallet',
-    'cash' => 'Cash',
-    _ => type,
-  };
-
-  static IconData _typeIcon(String type) => switch (type) {
-    'bank' => Icons.account_balance_rounded,
-    'wallet' => Icons.account_balance_wallet_rounded,
-    'cash' => Icons.payments_rounded,
-    _ => Icons.account_balance_outlined,
-  };
-}
-
-class _LinkOption extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final bool isSelected;
-  final VoidCallback onTap;
-  final ColorScheme scheme;
-  final bool isDark;
-
-  const _LinkOption({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.isSelected,
-    required this.onTap,
-    required this.scheme,
-    required this.isDark,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: isSelected
-          ? scheme.primary.withValues(alpha: isDark ? 0.15 : 0.08)
-          : Colors.transparent,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isSelected
-                  ? scheme.primary.withValues(alpha: 0.5)
-                  : scheme.outlineVariant.withValues(alpha: 0.3),
-              width: 1,
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? scheme.primary.withValues(alpha: isDark ? 0.20 : 0.12)
-                      : (isDark
-                            ? Colors.white.withValues(alpha: 0.05)
-                            : const Color(0xFFF1F5F9)),
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Icon(
-                  icon,
-                  size: 20,
-                  color: isSelected ? scheme.primary : scheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: scheme.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (isSelected)
-                Icon(
-                  Icons.check_circle_rounded,
-                  color: scheme.primary,
-                  size: 22,
-                ),
-            ],
-          ),
         ),
       ),
     );
@@ -1652,10 +1888,15 @@ class _AccountSheetState extends State<_AccountSheet> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final maxHeight = MediaQuery.of(context).size.height * 0.9;
+
+    OutlineInputBorder border([BorderSide side = BorderSide.none]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(20),
+          borderSide: side,
+        );
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
@@ -1669,29 +1910,16 @@ class _AccountSheetState extends State<_AccountSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _SheetHandle(scheme: scheme, isDark: isDark),
-                const SizedBox(height: 20),
-                Text(
-                  _isEditing ? 'Edit account' : 'Add account',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                    color: scheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _isEditing
+                const _SheetHandle(),
+                const SizedBox(height: 18),
+                _SheetHeader(
+                  title: _isEditing ? 'Edit account' : 'Add account',
+                  subtitle: _isEditing
                       ? 'Update this account\'s details'
                       : 'Set up a bank, wallet, or cash account',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: scheme.onSurfaceVariant,
-                  ),
                 ),
                 const SizedBox(height: 24),
-                _FieldLabel(label: 'Account name', scheme: scheme),
+                const _FieldLabel(label: 'Account name'),
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _nameController,
@@ -1700,8 +1928,19 @@ class _AccountSheetState extends State<_AccountSheet> {
                   decoration: InputDecoration(
                     hintText: 'e.g. Nabil Bank',
                     prefixIcon: const Icon(Icons.account_balance_outlined),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
+                    filled: true,
+                    fillColor: scheme.surfaceContainerHigh,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 18),
+                    border: border(),
+                    enabledBorder: border(),
+                    focusedBorder: border(
+                      BorderSide(color: scheme.primary, width: 2),
+                    ),
+                    errorBorder: border(
+                      BorderSide(color: scheme.error, width: 1.5),
+                    ),
+                    focusedErrorBorder: border(
+                      BorderSide(color: scheme.error, width: 2),
                     ),
                   ),
                   validator: (value) {
@@ -1711,29 +1950,21 @@ class _AccountSheetState extends State<_AccountSheet> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 20),
-                _FieldLabel(label: 'Account type', scheme: scheme),
+                const SizedBox(height: 22),
+                const _FieldLabel(label: 'Account type'),
                 const SizedBox(height: 8),
                 _TypeSelector(
                   value: _type,
                   onChanged: (value) => setState(() => _type = value),
-                  scheme: scheme,
-                  isDark: isDark,
                 ),
-                const SizedBox(height: 20),
-                _FieldLabel(
-                  label: 'App icon',
-                  subtitle: 'Optional',
-                  scheme: scheme,
-                ),
+                const SizedBox(height: 22),
+                const _FieldLabel(label: 'App icon', subtitle: 'Optional'),
                 const SizedBox(height: 8),
                 _AppPickerTile(
                   app: _selectedApp,
                   uninstalledPackageName: _selectedApp == null
                       ? _packageFromLogoPath(_logoPath)
                       : null,
-                  scheme: scheme,
-                  isDark: isDark,
                   onTap: () async {
                     final app = await widget.onPickApp();
                     if (app != null && mounted) {
@@ -1768,11 +1999,7 @@ class _AccountSheetState extends State<_AccountSheet> {
                   child: FilledButton(
                     onPressed: _submit,
                     style: FilledButton.styleFrom(
-                      backgroundColor: scheme.primary,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
+                      minimumSize: const Size.fromHeight(56),
                     ),
                     child: Text(
                       _isEditing ? 'Save changes' : 'Create account',
@@ -1825,8 +2052,8 @@ class _AppPickerSheetState extends State<_AppPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     final query = _searchController.text.trim().toLowerCase();
     final filteredApps = widget.installedApps.where((app) {
@@ -1834,7 +2061,7 @@ class _AppPickerSheetState extends State<_AppPickerSheet> {
           app.packageName.toLowerCase().contains(query);
     }).toList();
 
-    final maxHeight = MediaQuery.of(context).size.height * 0.75;
+    final maxHeight = MediaQuery.of(context).size.height * 0.8;
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
@@ -1842,91 +2069,102 @@ class _AppPickerSheetState extends State<_AppPickerSheet> {
         mainAxisSize: MainAxisSize.min,
         children: [
           const SizedBox(height: 12),
-          _SheetHandle(scheme: scheme, isDark: isDark),
+          const _SheetHandle(),
+          const SizedBox(height: 18),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 20),
+            child: _SheetHeader(title: 'Choose app icon', showClose: true),
+          ),
           const SizedBox(height: 16),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Choose app icon',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.4,
-                      color: scheme.onSurface,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: TextField(
+            child: _PillSearchField(
               controller: _searchController,
+              hint: 'Search installed apps',
               onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                hintText: 'Search installed apps',
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffixIcon: _searchController.text.isEmpty
-                    ? null
-                    : IconButton(
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() {});
-                        },
-                        icon: const Icon(Icons.close_rounded),
-                      ),
-                border: const OutlineInputBorder(),
-              ),
+              onClear: () {
+                _searchController.clear();
+                setState(() {});
+              },
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Flexible(
             child: filteredApps.isEmpty
-                ? Center(
-                    child: Text(
-                      'No matching apps.',
-                      style: TextStyle(color: scheme.onSurfaceVariant),
-                    ),
-                  )
+                ? Padding(
+              padding: const EdgeInsets.all(32),
+              child: Text(
+                'No matching apps.',
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
+            )
                 : ListView.builder(
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    itemCount: filteredApps.length,
-                    itemBuilder: (context, index) {
-                      final app = filteredApps[index];
-                      return ListTile(
-                        leading: InstalledAppIcon(
-                          packageName: app.packageName,
-                          size: 40,
-                        ),
-                        title: Text(
-                          app.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text(
-                          app.packageName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        onTap: () => Navigator.of(context).pop(app),
-                      );
-                    },
+              shrinkWrap: true,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              itemCount: filteredApps.length,
+              itemBuilder: (context, index) {
+                final app = filteredApps[index];
+                final radius = _groupRadius(index, filteredApps.length);
+
+                return Padding(
+                  padding: EdgeInsets.only(
+                    bottom: index == filteredApps.length - 1 ? 0 : 3,
                   ),
+                  child: Material(
+                    color: scheme.surfaceContainerHigh,
+                    shape: RoundedRectangleBorder(borderRadius: radius),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).pop(app),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        child: Row(
+                          children: [
+                            InstalledAppIcon(
+                              packageName: app.packageName,
+                              size: 44,
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment:
+                                CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    app.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.titleSmall
+                                        ?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    app.packageName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodySmall
+                                        ?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
-          SizedBox(height: MediaQuery.of(context).padding.bottom + 8),
+          SizedBox(height: MediaQuery.of(context).padding.bottom + 12),
         ],
       ),
     );
@@ -1936,30 +2174,33 @@ class _AppPickerSheetState extends State<_AppPickerSheet> {
 class _FieldLabel extends StatelessWidget {
   final String label;
   final String? subtitle;
-  final ColorScheme scheme;
 
-  const _FieldLabel({required this.label, this.subtitle, required this.scheme});
+  const _FieldLabel({required this.label, this.subtitle});
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: scheme.onSurface,
-          ),
-        ),
-        if (subtitle != null) ...[
-          const SizedBox(width: 6),
+    final scheme = Theme.of(context).colorScheme;
+    final m3e = M3ETheme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Row(
+        children: [
           Text(
-            subtitle!,
-            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            label,
+            style: m3e.typography.emphasized.titleSmall.copyWith(
+              color: scheme.primary,
+            ),
           ),
+          if (subtitle != null) ...[
+            const SizedBox(width: 6),
+            Text(
+              subtitle!,
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -1967,77 +2208,85 @@ class _FieldLabel extends StatelessWidget {
 class _TypeSelector extends StatelessWidget {
   final String value;
   final ValueChanged<String> onChanged;
-  final ColorScheme scheme;
-  final bool isDark;
 
-  const _TypeSelector({
-    required this.value,
-    required this.onChanged,
-    required this.scheme,
-    required this.isDark,
-  });
+  const _TypeSelector({required this.value, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
     const options = [
       ('bank', 'Bank', Icons.account_balance_rounded),
       ('wallet', 'Wallet', Icons.account_balance_wallet_rounded),
       ('cash', 'Cash', Icons.payments_rounded),
     ];
 
-    return Row(
-      children: options.map((option) {
-        final isSelected = value == option.$1;
+    final radius = BorderRadius.circular(24);
 
-        return Expanded(
-          child: Padding(
-            padding: EdgeInsets.only(right: option.$1 == 'cash' ? 0 : 8),
-            child: Material(
-              color: isSelected
-                  ? scheme.primary.withValues(alpha: isDark ? 0.15 : 0.08)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(14),
-              child: InkWell(
-                onTap: () => onChanged(option.$1),
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
+    return Row(
+      children: [
+        for (int i = 0; i < options.length; i++) ...[
+          if (i != 0) const SizedBox(width: 8),
+          Expanded(
+            child: Builder(
+              builder: (context) {
+                final option = options[i];
+                final isSelected = value == option.$1;
+
+                return Semantics(
+                  button: true,
+                  selected: isSelected,
+                  label: option.$2,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    decoration: BoxDecoration(
                       color: isSelected
-                          ? scheme.primary.withValues(alpha: 0.5)
-                          : scheme.outlineVariant.withValues(alpha: 0.3),
+                          ? scheme.primaryContainer
+                          : scheme.surfaceContainerHigh,
+                      borderRadius: radius,
                     ),
-                  ),
-                  child: Column(
-                    children: [
-                      Icon(
-                        option.$3,
-                        size: 22,
-                        color: isSelected
-                            ? scheme.primary
-                            : scheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        option.$2,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: isSelected
-                              ? scheme.primary
-                              : scheme.onSurfaceVariant,
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        onTap: () => onChanged(option.$1),
+                        borderRadius: radius,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          child: Column(
+                            children: [
+                              _ScallopBadge(
+                                icon: isSelected
+                                    ? Icons.check_rounded
+                                    : option.$3,
+                                accent: scheme.primary,
+                                onAccent: scheme.onPrimary,
+                                solid: isSelected,
+                                size: 44,
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                option.$2,
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: isSelected
+                                      ? scheme.onPrimaryContainer
+                                      : scheme.onSurface,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ),
-        );
-      }).toList(),
+        ],
+      ],
     );
   }
 }
@@ -2049,40 +2298,31 @@ class _AppPickerTile extends StatelessWidget {
   /// so the edit form can still show which app the account was linked to.
   final String? uninstalledPackageName;
 
-  final ColorScheme scheme;
-  final bool isDark;
   final VoidCallback onTap;
 
   const _AppPickerTile({
     required this.app,
     this.uninstalledPackageName,
-    required this.scheme,
-    required this.isDark,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
     return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(14),
+      color: scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: isDark
-                  ? scheme.outlineVariant.withValues(alpha: 0.4)
-                  : const Color(0xFFE2E8F0),
-            ),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
-              InstalledAppIcon(packageName: app?.packageName ?? '', size: 42),
-              const SizedBox(width: 12),
+              InstalledAppIcon(packageName: app?.packageName ?? '', size: 44),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -2091,10 +2331,8 @@ class _AppPickerTile extends StatelessWidget {
                       app?.name ?? (uninstalledPackageName ?? 'Choose app'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14,
+                      style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: scheme.onSurface,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -2105,13 +2343,18 @@ class _AppPickerTile extends StatelessWidget {
                               : 'No app selected'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
+                      style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.arrow_forward_rounded,
+                size: 20,
+                color: scheme.onSurfaceVariant,
               ),
             ],
           ),

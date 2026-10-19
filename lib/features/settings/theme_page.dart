@@ -6,6 +6,14 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_app_bar.dart';
 import '../../providers/theme_provider.dart';
 
+/// Scalloped "cookie" shape used for badges (Material 3 Expressive look).
+const _scallop = StarBorder(
+  points: 8,
+  innerRadiusRatio: 0.88,
+  pointRounding: 0.5,
+  valleyRounding: 0.5,
+);
+
 class ThemePage extends ConsumerWidget {
   const ThemePage({super.key});
 
@@ -14,28 +22,23 @@ class ThemePage extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-
-    final surface = scheme.surface;
-    final card = scheme.surfaceContainerLow;
-    final ink = scheme.onSurface;
     final muted = scheme.onSurfaceVariant;
-    final primary = scheme.primary;
 
     final selectedTheme = ref
         .watch(themeModeProvider)
         .when(
-          data: (mode) => mode,
-          loading: () => ThemeMode.system,
-          error: (_, _) => ThemeMode.system,
-        );
+      data: (mode) => mode,
+      loading: () => ThemeMode.system,
+      error: (_, _) => ThemeMode.system,
+    );
 
     final selectedPalette = ref
         .watch(backgroundPaletteProvider)
         .when(
-          data: (p) => p,
-          loading: () => BackgroundPalette.system,
-          error: (_, _) => BackgroundPalette.system,
-        );
+      data: (p) => p,
+      loading: () => BackgroundPalette.system,
+      error: (_, _) => BackgroundPalette.system,
+    );
 
     final accentColor =
         ref.watch(accentColorProvider).value ?? AppColors.primary;
@@ -78,254 +81,323 @@ class ThemePage extends ConsumerWidget {
       }
     }
 
+    final modeLabel = switch (selectedTheme) {
+      ThemeMode.light => 'Light',
+      ThemeMode.dark => 'Dark',
+      ThemeMode.system => 'System',
+    };
+
+    final canToggleMaterialYou = materialYouSupported || materialYouEnabled;
+
     return Scaffold(
-      backgroundColor: surface,
+      backgroundColor: scheme.surface,
       appBar: const AppAppBar(title: 'Theme'),
       body: SafeArea(
         top: false,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
-            _SectionLabel(title: 'Material You', color: primary),
-            _Card(
-              card: card,
+            // ── Headline ────────────────────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _ThemeOptionTile(
-                    icon: Icons.wallpaper_rounded,
-                    title: 'Wallpaper colours',
-                    subtitle: materialYouEnabled
-                        ? 'On · colours are taken from your wallpaper'
-                        : materialYouSupported
-                        ? 'Match Artha to your wallpaper'
-                        : 'Not available on this device',
-                    selected: materialYouEnabled,
-                    ink: ink,
-                    muted: muted,
-                    primary: primary,
-                    isDark: isDark,
-                    trailing: Switch.adaptive(
-                      value: materialYouEnabled,
-                      onChanged: materialYouSupported || materialYouEnabled
-                          ? setMaterialYou
-                          : null,
+                  Text(
+                    'Pick your look.',
+                    style: theme.textTheme.displaySmall?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -1,
+                      height: 1.1,
                     ),
-                    onTap: materialYouSupported || materialYouEnabled
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Light, dark and every colour in between.',
+                    style: theme.textTheme.bodyLarge?.copyWith(color: muted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            // ── Live preview hero ───────────────────────────────────────
+            _PreviewCard(
+              modeLabel: modeLabel,
+              accentLabel: materialYouEnabled
+                  ? 'Wallpaper colours'
+                  : '#${_toHex(accentColor)} accent',
+              paletteLabel: selectedPalette.label,
+            ),
+
+            const SizedBox(height: 28),
+
+            // ── Material You ────────────────────────────────────────────
+            const _SectionLabel(title: 'Material You'),
+            const SizedBox(height: 10),
+            _Panel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  InkWell(
+                    onTap: canToggleMaterialYou
                         ? () => setMaterialYou(!materialYouEnabled)
                         : null,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                      child: Row(
+                        children: [
+                          _ScallopBadge(
+                            icon: Icons.wallpaper_rounded,
+                            accent: scheme.primary,
+                            size: 46,
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Wallpaper colours',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  materialYouEnabled
+                                      ? 'On · colours are taken from your wallpaper'
+                                      : materialYouSupported
+                                      ? 'Match Artha to your wallpaper'
+                                      : 'Not available on this device',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Switch.adaptive(
+                            value: materialYouEnabled,
+                            onChanged: canToggleMaterialYou
+                                ? setMaterialYou
+                                : null,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  if (materialYouEnabled) ...[
-                    const _TileDivider(),
+                  if (materialYouEnabled)
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+                      padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
                       child: Text(
                         'Wallpaper colours replace the accent colour and the '
-                        'dark background palette while Material You is on.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          height: 1.4,
+                            'dark background palette while Material You is on.',
+                        style: theme.textTheme.bodySmall?.copyWith(
                           color: muted,
+                          height: 1.4,
                         ),
                       ),
                     ),
-                  ],
                 ],
               ),
             ),
 
-            const SizedBox(height: 24),
-            _SectionLabel(title: 'Appearance', color: primary),
-            _Card(
-              card: card,
-              child: Column(
+            const SizedBox(height: 28),
+
+            // ── Appearance ──────────────────────────────────────────────
+            const _SectionLabel(title: 'Appearance'),
+            const SizedBox(height: 10),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _ThemeOptionTile(
-                    icon: Icons.brightness_auto_rounded,
-                    title: 'System default',
-                    subtitle: 'Follow your device settings',
-                    subtitle2: 'Light, dark and background palette are still applied on top',
-                    selected: selectedTheme == ThemeMode.system,
-                    ink: ink,
-                    muted: muted,
-                    primary: primary,
-                    isDark: isDark,
-                    onTap: () => selectThemeMode(ThemeMode.system),
+                  Expanded(
+                    child: _ModeCard(
+                      icon: Icons.brightness_auto_rounded,
+                      label: 'System',
+                      selected: selectedTheme == ThemeMode.system,
+                      onTap: () => selectThemeMode(ThemeMode.system),
+                    ),
                   ),
-                  const _TileDivider(),
-                  _ThemeOptionTile(
-                    icon: Icons.light_mode_outlined,
-                    title: 'Light',
-                    subtitle: 'Always use the light theme',
-                    selected: selectedTheme == ThemeMode.light,
-                    ink: ink,
-                    muted: muted,
-                    primary: primary,
-                    isDark: isDark,
-                    onTap: () => selectThemeMode(ThemeMode.light),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _ModeCard(
+                      icon: Icons.light_mode_outlined,
+                      label: 'Light',
+                      selected: selectedTheme == ThemeMode.light,
+                      onTap: () => selectThemeMode(ThemeMode.light),
+                    ),
                   ),
-                  const _TileDivider(),
-                  _ThemeOptionTile(
-                    icon: Icons.dark_mode_outlined,
-                    title: 'Dark',
-                    subtitle: 'Always use the dark theme',
-                    selected: selectedTheme == ThemeMode.dark,
-                    ink: ink,
-                    muted: muted,
-                    primary: primary,
-                    isDark: isDark,
-                    onTap: () => selectThemeMode(ThemeMode.dark),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _ModeCard(
+                      icon: Icons.dark_mode_outlined,
+                      label: 'Dark',
+                      selected: selectedTheme == ThemeMode.dark,
+                      onTap: () => selectThemeMode(ThemeMode.dark),
+                    ),
                   ),
                 ],
               ),
             ),
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(
+                'System follows your device settings. The background palette '
+                    'still applies on top in dark mode.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: muted,
+                  height: 1.4,
+                ),
+              ),
+            ),
 
-            const SizedBox(height: 24),
-            _SectionLabel(title: 'Background palette', color: primary),
-            IgnorePointer(
-              ignoring: materialYouEnabled,
-              child: Opacity(
-                opacity: materialYouEnabled ? 0.5 : 1,
-                child: _Card(
-                  card: card,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Pick the dark surface background used by cards, '
-                          'dialogs and the scaffold. Palettes are only applied '
-                          'in dark mode; light mode keeps the default light '
-                          'background.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            height: 1.4,
-                            color: muted,
-                          ),
+            const SizedBox(height: 28),
+
+            // ── Background palette ──────────────────────────────────────
+            const _SectionLabel(title: 'Background palette'),
+            const SizedBox(height: 10),
+            _Dimmable(
+              dimmed: materialYouEnabled,
+              child: _Panel(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Pick the dark surface background used by cards, '
+                            'dialogs and the scaffold. Palettes are only applied '
+                            'in dark mode; light mode keeps the default light '
+                            'background.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: muted,
+                          height: 1.4,
                         ),
-                        const SizedBox(height: 16),
-                        Wrap(
-                          spacing: 14,
-                          runSpacing: 14,
-                          children: [
-                            for (final palette in BackgroundPalette.values)
-                              _PaletteSwatch(
-                                key: ValueKey('palette-${palette.name}'),
-                                palette: palette,
-                                selected: selectedPalette == palette,
-                                isDark: isDark,
-                                onTap: () => selectPalette(palette),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 16),
+                      Wrap(
+                        spacing: 14,
+                        runSpacing: 14,
+                        children: [
+                          for (final palette in BackgroundPalette.values)
+                            _PaletteSwatch(
+                              key: ValueKey('palette-${palette.name}'),
+                              palette: palette,
+                              selected: selectedPalette == palette,
+                              isDark: isDark,
+                              onTap: () => selectPalette(palette),
+                            ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
 
-            const SizedBox(height: 24),
-            _SectionLabel(title: 'Accent colour', color: primary),
-            IgnorePointer(
-              ignoring: materialYouEnabled,
-              child: Opacity(
-                opacity: materialYouEnabled ? 0.5 : 1,
-                child: _Card(
-                  card: card,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Pick a colour for buttons, highlights and charts. '
-                          'The whole app updates instantly.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            height: 1.4,
-                            color: muted,
+            const SizedBox(height: 28),
+
+            // ── Accent colour ───────────────────────────────────────────
+            const _SectionLabel(title: 'Accent colour'),
+            const SizedBox(height: 10),
+            _Dimmable(
+              dimmed: materialYouEnabled,
+              child: _Panel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Pick a colour for buttons, highlights and charts. '
+                                'The whole app updates instantly.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: muted,
+                              height: 1.4,
+                            ),
                           ),
+                          const SizedBox(height: 16),
+                          Wrap(
+                            spacing: 14,
+                            runSpacing: 14,
+                            children: [
+                              for (final color in AppColors.accentPresets)
+                                _ColorSwatch(
+                                  key: ValueKey('accent-${color.toARGB32()}'),
+                                  color: color,
+                                  selected: accentColor == color,
+                                  onTap: () => selectAccent(color),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    Divider(
+                      height: 1,
+                      color: scheme.outlineVariant.withValues(alpha: 0.5),
+                    ),
+                    InkWell(
+                      onTap: openCustomPicker,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
                         ),
-                        const SizedBox(height: 16),
-                        Wrap(
-                          spacing: 14,
-                          runSpacing: 14,
+                        child: Row(
                           children: [
-                            for (final color in AppColors.accentPresets)
-                              _ColorSwatch(
-                                key: ValueKey('accent-${color.toARGB32()}'),
-                                color: color,
-                                selected: accentColor == color,
-                                onTap: () => selectAccent(color),
+                            Container(
+                              width: 46,
+                              height: 46,
+                              decoration: ShapeDecoration(
+                                color: accentColor,
+                                shape: _scallop,
                               ),
-                          ],
-                        ),
-                        const SizedBox(height: 18),
-                        const Divider(height: 1),
-                        const SizedBox(height: 6),
-                        Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: openCustomPicker,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              child: Row(
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Container(
-                                    width: 30,
-                                    height: 30,
-                                    decoration: BoxDecoration(
-                                      color: accentColor,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Colors.black.withValues(
-                                          alpha: 0.08,
-                                        ),
-                                      ),
-                                    ),
+                                  Text(
+                                    'Custom colour',
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.w600),
                                   ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'Custom colour',
-                                          style: TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w600,
-                                            color: ink,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          isPreset
-                                              ? 'Choose your own colour'
-                                              : 'Using #${_toHex(accentColor)}',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: muted,
-                                          ),
-                                        ),
-                                      ],
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    isPreset
+                                        ? 'Choose your own colour'
+                                        : 'Using #${_toHex(accentColor)}',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: muted,
                                     ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Icon(
-                                    Icons.tune_rounded,
-                                    color: primary,
-                                    size: 20,
                                   ),
                                 ],
                               ),
                             ),
-                          ),
+                            const SizedBox(width: 8),
+                            Icon(
+                              Icons.tune_rounded,
+                              color: scheme.primary,
+                              size: 22,
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),
@@ -336,43 +408,286 @@ class ThemePage extends ConsumerWidget {
   }
 }
 
+// ─────────────────────────────────────────────────────────────────────────
+// Building blocks
+// ─────────────────────────────────────────────────────────────────────────
+
 class _SectionLabel extends StatelessWidget {
   final String title;
-  final Color color;
 
-  const _SectionLabel({required this.title, required this.color});
+  const _SectionLabel({required this.title});
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final m3e = M3ETheme.of(context);
+
     return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Text(
         title,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w700,
-          color: color,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: m3e.typography.emphasized.titleSmall.copyWith(
+          color: scheme.primary,
         ),
       ),
     );
   }
 }
 
-class _Card extends StatelessWidget {
+/// Rounded surface container used for each group.
+class _Panel extends StatelessWidget {
   final Widget child;
-  final Color card;
 
-  const _Card({required this.child, required this.card});
+  const _Panel({required this.child});
 
   @override
   Widget build(BuildContext context) {
+    return Material(
+      color: Theme.of(context).colorScheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    );
+  }
+}
+
+/// Fades and disables its child (used when Material You overrides colours).
+class _Dimmable extends StatelessWidget {
+  final bool dimmed;
+  final Widget child;
+
+  const _Dimmable({required this.dimmed, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      ignoring: dimmed,
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 200),
+        opacity: dimmed ? 0.45 : 1,
+        child: child,
+      ),
+    );
+  }
+}
+
+class _ScallopBadge extends StatelessWidget {
+  final IconData icon;
+  final Color accent;
+  final double size;
+
+  const _ScallopBadge({
+    required this.icon,
+    required this.accent,
+    required this.size,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: ShapeDecoration(
+        color: accent.withValues(alpha: isDark ? 0.24 : 0.14),
+        shape: _scallop,
+      ),
+      alignment: Alignment.center,
+      child: Icon(icon, size: size * 0.46, color: accent),
+    );
+  }
+}
+
+/// Live preview of the current theme, mirroring the "Current font" card idea.
+class _PreviewCard extends StatelessWidget {
+  final String modeLabel;
+  final String accentLabel;
+  final String paletteLabel;
+
+  const _PreviewCard({
+    required this.modeLabel,
+    required this.accentLabel,
+    required this.paletteLabel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final m3e = M3ETheme.of(context);
+    final onContainer = scheme.onPrimaryContainer;
+
     return M3ECard(
       variant: M3ECardVariant.filled,
-      color: card,
+      color: scheme.primaryContainer,
       expanded: true,
-      borderRadius: AppShapes.extraLargeRadius,
-      padding: EdgeInsets.zero,
-      child: child,
+      borderRadius: const BorderRadius.all(Radius.circular(36)),
+      padding: const EdgeInsets.all(22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Current theme',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: onContainer.withValues(alpha: 0.8),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      modeLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: m3e.typography.emphasized.headlineSmall.copyWith(
+                        color: onContainer,
+                        fontSize: 32,
+                        letterSpacing: -0.6,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      accentLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: onContainer.withValues(alpha: 0.78),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Container(
+                width: 92,
+                height: 92,
+                decoration: ShapeDecoration(
+                  color: scheme.primary,
+                  shape: _scallop,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  'Aa',
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    color: scheme.onPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              color: onContainer.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.layers_outlined, size: 15, color: onContainer),
+                const SizedBox(width: 6),
+                Text(
+                  paletteLabel,
+                  style: m3e.typography.emphasized.labelSmall.copyWith(
+                    color: onContainer,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One of the three Light / Dark / System choices.
+class _ModeCard extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ModeCard({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final radius = BorderRadius.circular(28);
+
+    final bg = selected ? scheme.primaryContainer : scheme.surfaceContainerHigh;
+    final fg = selected ? scheme.onPrimaryContainer : scheme.onSurface;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(color: bg, borderRadius: radius),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: radius,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    width: 48,
+                    height: 48,
+                    decoration: ShapeDecoration(
+                      color: selected
+                          ? scheme.primary
+                          : scheme.primary.withValues(
+                        alpha: isDark ? 0.24 : 0.14,
+                      ),
+                      shape: _scallop,
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      selected ? Icons.check_rounded : icon,
+                      size: 22,
+                      color: selected ? scheme.onPrimary : scheme.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: fg,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -428,10 +743,10 @@ class _ColorSwatch extends StatelessWidget {
               ),
               child: selected
                   ? Icon(
-                      Icons.check_rounded,
-                      size: size * 0.5,
-                      color: checkColor,
-                    )
+                Icons.check_rounded,
+                size: size * 0.5,
+                color: checkColor,
+              )
                   : null,
             ),
           ),
@@ -550,147 +865,9 @@ class _PaletteSwatch extends StatelessWidget {
   }
 }
 
-class _ThemeOptionTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String? subtitle2;
-  final bool selected;
-  final Color ink;
-  final Color muted;
-  final Color primary;
-  final bool isDark;
-  final VoidCallback? onTap;
-  final Widget? trailing;
-
-  const _ThemeOptionTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    this.subtitle2,
-    required this.selected,
-    required this.ink,
-    required this.muted,
-    required this.primary,
-    required this.isDark,
-    this.onTap,
-    this.trailing,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected
-          ? primary.withValues(alpha: isDark ? 0.10 : 0.05)
-          : Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: primary.withValues(alpha: isDark ? 0.20 : 0.10),
-                  borderRadius: AppShapes.smallRadius,
-                ),
-                child: Icon(icon, color: primary, size: 21),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: ink,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      subtitle,
-                      style: TextStyle(fontSize: 12, color: muted),
-                    ),
-                    if (subtitle2 != null) ...[
-                      const SizedBox(height: 1),
-                      Text(
-                        subtitle2!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: muted.withValues(alpha: 0.7),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              trailing ??
-                  _SelectionIndicator(
-                    selected: selected,
-                    primary: primary,
-                    muted: muted,
-                  ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TileDivider extends StatelessWidget {
-  const _TileDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Divider(height: 1, thickness: 1, indent: 74);
-  }
-}
-
-class _SelectionIndicator extends StatelessWidget {
-  final bool selected;
-  final Color primary;
-  final Color muted;
-
-  const _SelectionIndicator({
-    required this.selected,
-    required this.primary,
-    required this.muted,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOut,
-      width: 22,
-      height: 22,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: selected ? primary : Colors.transparent,
-        border: Border.all(
-          color: selected ? primary : muted.withValues(alpha: 0.5),
-          width: 2,
-        ),
-      ),
-      child: selected
-          ? Icon(
-              Icons.check_rounded,
-              size: 14,
-              color: Theme.of(context).colorScheme.onPrimary,
-            )
-          : null,
-    );
-  }
-}
+// ─────────────────────────────────────────────────────────────────────────
+// Custom colour dialog (unchanged behaviour)
+// ─────────────────────────────────────────────────────────────────────────
 
 /// A simple HSV picker with a hex field, so the user can dial in any colour.
 class _CustomColorDialog extends StatefulWidget {
@@ -755,12 +932,13 @@ class _CustomColorDialogState extends State<_CustomColorDialog> {
           children: [
             Center(
               child: Container(
-                width: 84,
-                height: 84,
-                decoration: BoxDecoration(
+                width: 92,
+                height: 92,
+                decoration: ShapeDecoration(
                   color: _color,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: scheme.outlineVariant),
+                  shape: _scallop.copyWith(
+                    side: BorderSide(color: scheme.outlineVariant),
+                  ),
                 ),
                 alignment: Alignment.center,
                 child: Text(

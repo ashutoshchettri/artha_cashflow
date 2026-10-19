@@ -1,10 +1,13 @@
-import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Height of the header row (excluding the status bar and any [bottom]).
+const double kAppAppBarHeight = 72;
 
 /// A single, consistent app bar used across every screen in the app.
 ///
-/// Built on the Material 3 Expressive [M3EAppBar], so every header shares the
-/// same expressive type scale, spacing and motion in light and dark themes.
+/// Styled after Material 3 Expressive: a flat header on the page background,
+/// a round tonal back button, a bold title, and round tonal action buttons.
+/// The constructor is unchanged, so existing screens work as before.
 class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
   const AppAppBar({
     super.key,
@@ -22,6 +25,8 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// Optional smaller line shown under the title.
   final String? subtitle;
 
+  /// Trailing widgets. Any [IconButton] in here is automatically drawn as a
+  /// round tonal button to match the back button.
   final List<Widget>? actions;
   final Widget? leading;
 
@@ -30,94 +35,136 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   final bool centerTitle;
 
-  /// Overrides whether the leading back button is shown. Defaults to the
-  /// framework's behaviour (shown when the route can be popped).
+  /// Overrides whether the leading back button is shown. Defaults to showing
+  /// it when the route can be popped.
   final bool? showBackButton;
 
   @override
-  Size get preferredSize {
-    if (bottom != null) {
-      return Size.fromHeight(kToolbarHeight + bottom!.preferredSize.height);
-    }
-
-    return M3EAppBar.top(
-      titleText: title,
-      subtitleText: subtitle,
-      leading: leading,
-      actions: actions,
-      centerTitle: centerTitle,
-      automaticallyImplyLeading: leading == null && (showBackButton ?? true),
-    ).preferredSize;
-  }
+  Size get preferredSize =>
+      Size.fromHeight(kAppAppBarHeight + (bottom?.preferredSize.height ?? 0));
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    // M3E has no bottom slot on the top bar. Keep the standard Material app bar
-    // for the rare screen that needs tabs or a filter strip attached.
-    if (bottom != null) {
-      return AppBar(
-        backgroundColor: theme.scaffoldBackgroundColor,
-        foregroundColor: scheme.onSurface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        centerTitle: centerTitle,
-        toolbarHeight: kToolbarHeight,
-        titleSpacing: 20,
-        leading: leading,
-        automaticallyImplyLeading: leading == null && (showBackButton ?? true),
-        iconTheme: IconThemeData(color: scheme.onSurface, size: 22),
-        actionsIconTheme: IconThemeData(color: scheme.onSurface, size: 22),
-        title: _titleColumn(theme, scheme),
-        actions: actions,
-        bottom: bottom,
+    final canPop = Navigator.of(context).canPop();
+    final showBack = leading == null && (showBackButton ?? canPop);
+
+    final tonalButtonStyle = IconButton.styleFrom(
+      backgroundColor: scheme.surfaceContainerHigh,
+      foregroundColor: scheme.onSurface,
+      fixedSize: const Size(46, 46),
+      minimumSize: const Size(46, 46),
+      padding: EdgeInsets.zero,
+      shape: const CircleBorder(),
+    );
+
+    Widget? leadingWidget;
+    if (leading != null) {
+      leadingWidget = leading;
+    } else if (showBack) {
+      leadingWidget = IconButton(
+        style: tonalButtonStyle,
+        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+        icon: const Icon(Icons.arrow_back_rounded, size: 22),
+        onPressed: () => Navigator.of(context).maybePop(),
       );
     }
 
-    return M3EAppBar.top(
-      titleText: title,
-      subtitleText: subtitle,
-      leading: leading,
-      actions: actions,
-      centerTitle: centerTitle,
-      automaticallyImplyLeading: leading == null && (showBackButton ?? true),
-      backgroundColor: theme.scaffoldBackgroundColor,
-      foregroundColor: scheme.onSurface,
-      elevation: 0,
-      variant: M3EAppBarVariant.small,
-    );
-  }
-
-  Widget _titleColumn(ThemeData theme, ColorScheme scheme) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: centerTitle
-          ? CrossAxisAlignment.center
-          : CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: (theme.textTheme.titleLarge ?? const TextStyle()).copyWith(
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.3,
-            color: scheme.onSurface,
-          ),
-        ),
-        if (subtitle != null) ...[
-          const SizedBox(height: 2),
+    final titleBlock = Semantics(
+      header: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: centerTitle
+            ? CrossAxisAlignment.center
+            : CrossAxisAlignment.start,
+        children: [
           Text(
-            subtitle!,
-            style: (theme.textTheme.labelMedium ?? const TextStyle()).copyWith(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: (theme.textTheme.headlineSmall ?? const TextStyle())
+                .copyWith(
+              fontSize: 26,
               fontWeight: FontWeight.w600,
-              color: scheme.onSurfaceVariant,
+              letterSpacing: -0.4,
+              height: 1.1,
+              color: scheme.onSurface,
             ),
           ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              subtitle!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: (theme.textTheme.labelMedium ?? const TextStyle())
+                  .copyWith(
+                fontWeight: FontWeight.w600,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
+    );
+
+    final actionWidgets = actions ?? const <Widget>[];
+
+    return Material(
+      color: theme.scaffoldBackgroundColor,
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: kAppAppBarHeight,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                child: Row(
+                  children: [
+                    if (leadingWidget != null) ...[
+                      leadingWidget,
+                      const SizedBox(width: 14),
+                    ] else
+                      const SizedBox(width: 4),
+                    Expanded(
+                      child: Align(
+                        alignment: centerTitle
+                            ? Alignment.center
+                            : Alignment.centerLeft,
+                        child: titleBlock,
+                      ),
+                    ),
+                    if (actionWidgets.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      Theme(
+                        data: theme.copyWith(
+                          iconButtonTheme: IconButtonThemeData(
+                            style: tonalButtonStyle,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (int i = 0; i < actionWidgets.length; i++) ...[
+                              if (i != 0) const SizedBox(width: 8),
+                              actionWidgets[i],
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            if (bottom != null) bottom!,
+          ],
+        ),
+      ),
     );
   }
 }
