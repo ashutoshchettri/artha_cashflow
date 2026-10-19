@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -42,23 +43,21 @@ class RecentTransactionsSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colorScheme = Theme.of(context).colorScheme;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         transactions.when(
           skipLoadingOnReload: false,
           skipLoadingOnRefresh: false,
-          loading: () => _card(colorScheme, const TransactionsLoading()),
-          error: (_, _) => _card(colorScheme, const TransactionsError()),
+          loading: () => _card(const TransactionsLoading()),
+          error: (_, _) => _card(const TransactionsError()),
           data: (overview) {
             final items = overview.transactions
                 .where(_shouldShowTransaction)
                 .toList();
 
             if (items.isEmpty) {
-              return _card(colorScheme, const TransactionEmptyState());
+              return _card(const TransactionEmptyState());
             }
 
             final days = _groupByDay(items);
@@ -70,7 +69,6 @@ class RecentTransactionsSection extends ConsumerWidget {
                   _DateHeader(date: days[d].date),
                   const SizedBox(height: 8),
                   _card(
-                    colorScheme,
                     Column(
                       children: [
                         for (int i = 0; i < days[d].transactions.length; i++)
@@ -92,13 +90,14 @@ class RecentTransactionsSection extends ConsumerWidget {
     );
   }
 
-  Widget _card(ColorScheme colorScheme, Widget child) {
+  Widget _card(Widget child) {
     return SizedBox(
       width: double.infinity,
-      child: Material(
-        color: colorScheme.surfaceContainerLow,
-        shape: AppShapes.card,
-        clipBehavior: Clip.antiAlias,
+      child: M3ECard(
+        variant: M3ECardVariant.filled,
+        expanded: true,
+        borderRadius: AppShapes.extraLargeRadius,
+        padding: EdgeInsets.zero,
         child: child,
       ),
     );

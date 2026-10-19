@@ -1,5 +1,5 @@
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,8 +39,9 @@ void main() {
 
   tearDown(() async => db.close());
 
-  testWidgets('choosing an accent colour changes the theme immediately',
-      (tester) async {
+  testWidgets('choosing an accent colour changes the theme immediately', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [databaseProvider.overrideWithValue(db)],

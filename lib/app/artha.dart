@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -174,6 +175,13 @@ class _ArthaAppState extends ConsumerState<ArthaApp>
         data: (mode) => mode,
         loading: () => ThemeMode.system,
         error: (_, _) => ThemeMode.system,
+      ),
+      // Expose the same Material theme (accent, dark palette, wallpaper colours
+      // and font) as expressive M3E tokens so every M3E component follows the
+      // user's appearance settings.
+      builder: (context, child) => M3ETheme(
+        data: M3EThemeData.fromMaterial(Theme.of(context)),
+        child: child ?? const SizedBox.shrink(),
       ),
       // When App Lock is enabled, AppLockGate prompts for authentication
       // immediately without showing the splash screen. When App Lock is

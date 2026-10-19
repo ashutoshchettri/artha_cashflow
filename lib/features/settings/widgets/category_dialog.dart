@@ -1,5 +1,5 @@
 import 'package:drift/drift.dart' as drift;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
@@ -9,11 +9,7 @@ class CategoryDialog extends ConsumerStatefulWidget {
   final Category? category;
   final String initialType;
 
-  const CategoryDialog({
-    super.key,
-    this.category,
-    required this.initialType,
-  });
+  const CategoryDialog({super.key, this.category, required this.initialType});
 
   @override
   ConsumerState<CategoryDialog> createState() => _CategoryDialogState();
@@ -31,12 +27,8 @@ class _CategoryDialogState extends ConsumerState<CategoryDialog> {
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(
-      text: widget.category?.name ?? '',
-    );
-    _iconController = TextEditingController(
-      text: widget.category?.icon ?? '',
-    );
+    _nameController = TextEditingController(text: widget.category?.name ?? '');
+    _iconController = TextEditingController(text: widget.category?.icon ?? '');
     _type = widget.category?.type ?? widget.initialType;
   }
 
@@ -98,9 +90,7 @@ class _CategoryDialogState extends ConsumerState<CategoryDialog> {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(28),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       backgroundColor: colorScheme.surface,
       surfaceTintColor: colorScheme.surfaceTint,
       child: Padding(
@@ -117,10 +107,8 @@ class _CategoryDialogState extends ConsumerState<CategoryDialog> {
                   children: [
                     Text(
                       isEditing ? 'Edit Category' : 'New Category',
-                      style:
-                          Theme.of(context).textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     IconButton(
                       visualDensity: VisualDensity.compact,
@@ -145,8 +133,7 @@ class _CategoryDialogState extends ConsumerState<CategoryDialog> {
                       ButtonSegment(
                         value: 'expense',
                         label: Text('Expense'),
-                        icon:
-                            Icon(Icons.arrow_upward_rounded, size: 16),
+                        icon: Icon(Icons.arrow_upward_rounded, size: 16),
                       ),
                       ButtonSegment(
                         value: 'income',
@@ -175,8 +162,9 @@ class _CategoryDialogState extends ConsumerState<CategoryDialog> {
                       borderRadius: BorderRadius.circular(16),
                     ),
                     filled: true,
-                    fillColor: colorScheme.surfaceContainerHighest
-                        .withValues(alpha: 0.3),
+                    fillColor: colorScheme.surfaceContainerHighest.withValues(
+                      alpha: 0.3,
+                    ),
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
@@ -198,8 +186,9 @@ class _CategoryDialogState extends ConsumerState<CategoryDialog> {
                       borderRadius: BorderRadius.circular(16),
                     ),
                     filled: true,
-                    fillColor: colorScheme.surfaceContainerHighest
-                        .withValues(alpha: 0.3),
+                    fillColor: colorScheme.surfaceContainerHighest.withValues(
+                      alpha: 0.3,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 24),

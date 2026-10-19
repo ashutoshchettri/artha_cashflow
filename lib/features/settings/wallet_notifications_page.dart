@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/widgets/app_app_bar.dart';
@@ -140,7 +140,8 @@ class _WalletNotificationsPageState
       setState(() {
         _listener = listener;
         _unrecognized = result.unrecognized;
-        _status = 'Sync complete: ${result.imported} imported, '
+        _status =
+            'Sync complete: ${result.imported} imported, '
             '${result.skipped} skipped, ${result.transfers} transfers.';
       });
     } catch (_) {
@@ -214,9 +215,9 @@ class _WalletNotificationsPageState
                         : Icons.sensors_off_rounded,
                     _listener!.connected
                         ? 'Live reading is active. Artha sees wallet '
-                            'notifications as they arrive.'
+                              'notifications as they arrive.'
                         : 'Live reading is not connected. Re-allow '
-                            'notification access above if this persists.',
+                              'notification access above if this persists.',
                   ),
                   const SizedBox(height: 8),
                   _statusLine(
@@ -224,8 +225,8 @@ class _WalletNotificationsPageState
                     _listener!.lastQueuedAt == null
                         ? 'No wallet notification has been seen yet.'
                         : 'Last wallet notification seen '
-                            '${_timeAgo(_listener!.lastQueuedAt!)} '
-                            '(${_listener!.queuedTotal} read in total).',
+                              '${_timeAgo(_listener!.lastQueuedAt!)} '
+                              '(${_listener!.queuedTotal} read in total).',
                   ),
                 ],
               ],
@@ -299,7 +300,8 @@ class _WalletNotificationsPageState
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
-                    onPressed: _syncing ||
+                    onPressed:
+                        _syncing ||
                             defaultTargetPlatform != TargetPlatform.android
                         ? null
                         : _syncNow,
@@ -363,10 +365,7 @@ class _WalletNotificationsPageState
     );
   }
 
-  Widget _card({
-    required Color cardColor,
-    required Widget child,
-  }) {
+  Widget _card({required Color cardColor, required Widget child}) {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -413,10 +412,7 @@ class _AccessRow extends StatelessWidget {
   final bool granted;
   final Future<void> Function() onGrant;
 
-  const _AccessRow({
-    required this.granted,
-    required this.onGrant,
-  });
+  const _AccessRow({required this.granted, required this.onGrant});
 
   @override
   Widget build(BuildContext context) {
@@ -432,7 +428,9 @@ class _AccessRow extends StatelessWidget {
     return Row(
       children: [
         Icon(
-          granted ? Icons.check_circle_outline_rounded : Icons.error_outline_rounded,
+          granted
+              ? Icons.check_circle_outline_rounded
+              : Icons.error_outline_rounded,
           color: granted ? scheme.primary : scheme.error,
           size: 20,
         ),
@@ -446,10 +444,7 @@ class _AccessRow extends StatelessWidget {
           ),
         ),
         if (!granted)
-          TextButton(
-            onPressed: onGrant,
-            child: const Text('Allow'),
-          ),
+          TextButton(onPressed: onGrant, child: const Text('Allow')),
       ],
     );
   }

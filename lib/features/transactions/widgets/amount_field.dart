@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,11 +8,7 @@ class AmountField extends ConsumerWidget {
   final TextEditingController controller;
   final Color color;
 
-  const AmountField({
-    super.key,
-    required this.controller,
-    required this.color,
-  });
+  const AmountField({super.key, required this.controller, required this.color});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -24,10 +20,7 @@ class AmountField extends ConsumerWidget {
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: color.withValues(alpha: 0.25),
-          width: 1.5,
-        ),
+        border: Border.all(color: color.withValues(alpha: 0.25), width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -65,11 +58,13 @@ class AmountField extends ConsumerWidget {
                 child: TextFormField(
                   controller: controller,
                   autofocus: false,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   inputFormatters: [
                     FilteringTextInputFormatter.allow(
-                        RegExp(r'^\d*\.?\d{0,2}')),
+                      RegExp(r'^\d*\.?\d{0,2}'),
+                    ),
                   ],
                   style: TextStyle(
                     fontSize: 38,

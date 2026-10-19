@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/widgets/app_app_bar.dart';
@@ -15,9 +15,7 @@ class CategoryPage extends ConsumerWidget {
   }) {
     showDialog(
       context: context,
-      builder: (_) => CategoryDialog(
-        initialType: initialType,
-      ),
+      builder: (_) => CategoryDialog(initialType: initialType),
     );
   }
 

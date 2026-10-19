@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -27,9 +27,7 @@ class TransactionDateField extends ConsumerWidget {
       child: InputDecorator(
         decoration: InputDecoration(
           prefixIcon: const Icon(Icons.calendar_today_outlined),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
           filled: true,
           fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
         ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -49,8 +49,9 @@ void main() {
   group('TransactionDateField', () {
     final date = DateTime(2026, 10, 14);
 
-    testWidgets('shows the BS and Gregorian dates together when enabled',
-        (tester) async {
+    testWidgets('shows the BS and Gregorian dates together when enabled', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _withBs(
           TransactionDateField(selectedDate: date, onTap: () {}),
@@ -62,8 +63,9 @@ void main() {
       expect(find.text('Ashwin 28, 2083'), findsOneWidget);
     });
 
-    testWidgets('puts the BS date above the Gregorian date when enabled',
-        (tester) async {
+    testWidgets('puts the BS date above the Gregorian date when enabled', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _withBs(
           TransactionDateField(selectedDate: date, onTap: () {}),
@@ -91,8 +93,9 @@ void main() {
   });
 
   group('transaction day headers', () {
-    testWidgets('show the BS date under the Gregorian day when enabled',
-        (tester) async {
+    testWidgets('show the BS date under the Gregorian day when enabled', (
+      tester,
+    ) async {
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day, 9);
 
@@ -121,8 +124,9 @@ void main() {
       expect(find.text('${bs.monthName} ${bs.day}'), findsOneWidget);
     });
 
-    testWidgets('put the BS date above the Gregorian day when enabled',
-        (tester) async {
+    testWidgets('put the BS date above the Gregorian day when enabled', (
+      tester,
+    ) async {
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day, 9);
 
@@ -146,7 +150,9 @@ void main() {
       await tester.pumpAndSettle();
 
       final bs = bsDateFromAd(today);
-      final bsTop = tester.getTopLeft(find.text('${bs.monthName} ${bs.day}')).dy;
+      final bsTop = tester
+          .getTopLeft(find.text('${bs.monthName} ${bs.day}'))
+          .dy;
       final adTop = tester.getTopLeft(find.text('Today')).dy;
 
       expect(bsTop, lessThan(adTop));
@@ -181,8 +187,9 @@ void main() {
       expect(find.text('${bs.monthName} ${bs.day}'), findsNothing);
     });
 
-    testWidgets('include the BS year for dates outside the current BS year',
-        (tester) async {
+    testWidgets('include the BS year for dates outside the current BS year', (
+      tester,
+    ) async {
       // Ashwin 28 2083 is the current BS date; a date a BS year earlier must
       // carry its year so the header is not ambiguous.
       final now = DateTime.now();

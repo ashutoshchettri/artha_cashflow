@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' as drift;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../providers/home_provider.dart';
 import '../../core/database/app_database.dart';
 import '../../core/widgets/app_app_bar.dart';
@@ -17,10 +18,7 @@ import 'widgets/transaction_date_field.dart';
 class AddTransactionPage extends StatelessWidget {
   final String type;
 
-  const AddTransactionPage({
-    super.key,
-    required this.type,
-  });
+  const AddTransactionPage({super.key, required this.type});
 
   @override
   Widget build(BuildContext context) {
@@ -49,8 +47,7 @@ class AddTransactionForm extends ConsumerStatefulWidget {
   bool get isExpense => type == 'expense';
 
   @override
-  ConsumerState<AddTransactionForm> createState() =>
-      _AddTransactionFormState();
+  ConsumerState<AddTransactionForm> createState() => _AddTransactionFormState();
 }
 
 class _AddTransactionFormState extends ConsumerState<AddTransactionForm>
@@ -117,9 +114,7 @@ class _AddTransactionFormState extends ConsumerState<AddTransactionForm>
         updatedAt: drift.Value(now),
       );
 
-      await ref
-          .read(transactionControllerProvider)
-          .addTransaction(transaction);
+      await ref.read(transactionControllerProvider).addTransaction(transaction);
 
       ref.invalidate(homeOverviewProvider);
       ref.invalidate(todayTransactionsProvider);
@@ -179,8 +174,9 @@ class _AddTransactionFormState extends ConsumerState<AddTransactionForm>
     );
 
     final colorScheme = Theme.of(context).colorScheme;
-    final accentColor =
-    widget.isExpense ? colorScheme.primary : colorScheme.tertiary;
+    final accentColor = widget.isExpense
+        ? colorScheme.primary
+        : colorScheme.tertiary;
     final title = widget.isExpense ? 'Add Expense' : 'Add Income';
 
     return GestureDetector(
@@ -191,10 +187,7 @@ class _AddTransactionFormState extends ConsumerState<AddTransactionForm>
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           children: [
-            AmountField(
-              controller: _amountController,
-              color: accentColor,
-            ),
+            AmountField(controller: _amountController, color: accentColor),
             const SizedBox(height: 24),
             Text(
               'Category',
@@ -210,8 +203,9 @@ class _AddTransactionFormState extends ConsumerState<AddTransactionForm>
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
-                  color: colorScheme.surfaceContainerHighest
-                      .withValues(alpha: 0.4),
+                  color: colorScheme.surfaceContainerHighest.withValues(
+                    alpha: 0.4,
+                  ),
                 ),
                 child: const SizedBox(
                   width: 22,
@@ -257,8 +251,9 @@ class _AddTransactionFormState extends ConsumerState<AddTransactionForm>
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(16),
-                      color: colorScheme.surfaceContainerHighest
-                          .withValues(alpha: 0.4),
+                      color: colorScheme.surfaceContainerHighest.withValues(
+                        alpha: 0.4,
+                      ),
                     ),
                     child: const SizedBox(
                       width: 22,
@@ -307,8 +302,9 @@ class _AddTransactionFormState extends ConsumerState<AddTransactionForm>
                   borderRadius: BorderRadius.circular(16),
                 ),
                 filled: true,
-                fillColor:
-                colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                fillColor: colorScheme.surfaceContainerHighest.withValues(
+                  alpha: 0.3,
+                ),
               ),
             ),
             const SizedBox(height: 20),
@@ -348,8 +344,9 @@ class _AddTransactionFormState extends ConsumerState<AddTransactionForm>
                   borderRadius: BorderRadius.circular(16),
                 ),
                 filled: true,
-                fillColor:
-                colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                fillColor: colorScheme.surfaceContainerHighest.withValues(
+                  alpha: 0.3,
+                ),
               ),
             ),
             const SizedBox(height: 32),
@@ -359,9 +356,9 @@ class _AddTransactionFormState extends ConsumerState<AddTransactionForm>
                 onPressed: _isSaving
                     ? null
                     : () {
-                  FocusManager.instance.primaryFocus?.unfocus();
-                  _saveTransaction();
-                },
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        _saveTransaction();
+                      },
                 style: FilledButton.styleFrom(
                   backgroundColor: accentColor,
                   shape: RoundedRectangleBorder(
@@ -370,20 +367,20 @@ class _AddTransactionFormState extends ConsumerState<AddTransactionForm>
                 ),
                 child: _isSaving
                     ? SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: AppTheme.onAccent(accentColor),
-                  ),
-                )
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppTheme.onAccent(accentColor),
+                        ),
+                      )
                     : Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                        title,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
               ),
             ),
           ],
@@ -412,9 +409,7 @@ class _AccountSelectorField extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-        border: Border.all(
-          color: colorScheme.outline.withValues(alpha: 0.2),
-        ),
+        border: Border.all(color: colorScheme.outline.withValues(alpha: 0.2)),
       ),
       child: ListView(
         scrollDirection: Axis.horizontal,
@@ -439,7 +434,7 @@ class _AccountSelectorField extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           ...sources.map(
-                (source) => Padding(
+            (source) => Padding(
               padding: const EdgeInsets.only(right: 8),
               child: _OptionChip(
                 label: source.name,
@@ -486,11 +481,7 @@ class _OptionChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(
-                width: 22,
-                height: 22,
-                child: logoWidget,
-              ),
+              SizedBox(width: 22, height: 22, child: logoWidget),
               const SizedBox(width: 8),
               Text(
                 label,

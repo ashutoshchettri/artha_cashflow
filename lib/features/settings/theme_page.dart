@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
@@ -365,12 +366,12 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: card,
-        borderRadius: AppShapes.extraLargeRadius,
-      ),
-      clipBehavior: Clip.antiAlias,
+    return M3ECard(
+      variant: M3ECardVariant.filled,
+      color: card,
+      expanded: true,
+      borderRadius: AppShapes.extraLargeRadius,
+      padding: EdgeInsets.zero,
       child: child,
     );
   }

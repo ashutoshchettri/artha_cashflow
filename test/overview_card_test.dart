@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -9,9 +9,7 @@ import 'package:artha_cashflow/providers/home_provider.dart';
 
 Widget _wrap(HomeOverview overview) {
   return ProviderScope(
-    overrides: [
-      selectedCurrencyProvider.overrideWithValue(defaultCurrency),
-    ],
+    overrides: [selectedCurrencyProvider.overrideWithValue(defaultCurrency)],
     child: MaterialApp(
       home: Scaffold(
         body: OverviewCard(
@@ -24,8 +22,9 @@ Widget _wrap(HomeOverview overview) {
 }
 
 void main() {
-  testWidgets('shows income, expense and net cash flow distinctly',
-      (tester) async {
+  testWidgets('shows income, expense and net cash flow distinctly', (
+    tester,
+  ) async {
     final overview = HomeOverview(
       expense: 1234500,
       income: 2000000,
@@ -46,8 +45,9 @@ void main() {
     expect(find.text('+ NPR 7,655.00'), findsOneWidget);
   });
 
-  testWidgets('shows a negative net cash flow with a minus sign',
-      (tester) async {
+  testWidgets('shows a negative net cash flow with a minus sign', (
+    tester,
+  ) async {
     final overview = HomeOverview(
       expense: 500000,
       income: 200000,

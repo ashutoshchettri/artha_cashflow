@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/currency/currency.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../providers/currency_provider.dart';
 import '../../../providers/home_provider.dart';
 
@@ -24,31 +24,18 @@ class OverviewCard extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final currency = ref.watch(selectedCurrencyProvider);
 
-    // Derive the whole gradient from the primary hue. Material You's tertiary
-    // role intentionally uses a different hue, so blending it into the card
-    // made wallpaper palettes look muddy. Keeping one deep, saturated hue also
+    // Derive the whole card from the primary hue. Material You's tertiary role
+    // intentionally uses a different hue, so blending it into the card made
+    // wallpaper palettes look muddy. Keeping one deep, saturated hue also
     // keeps the white card content legible in every scheme.
     final deepPrimary = _deepPrimary(colorScheme.primary);
-    final gradientStart = Color.lerp(deepPrimary, Colors.white, 0.08)!;
-    final gradientEnd = Color.lerp(deepPrimary, Colors.black, 0.22)!;
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: AppShapes.hugeRadius,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [gradientStart, gradientEnd],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: deepPrimary.withValues(alpha: 0.28),
-            blurRadius: 24,
-            spreadRadius: -6,
-            offset: const Offset(0, 12),
-          ),
-        ],
-      ),
+    return M3ECard(
+      variant: M3ECardVariant.filled,
+      color: deepPrimary,
+      elevation: 2,
+      expanded: true,
+      borderRadius: const BorderRadius.all(Radius.circular(28)),
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
       child: overview.when(
         loading: () => _buildContent(
@@ -85,6 +72,9 @@ class OverviewCard extends ConsumerWidget {
     required int? net,
     bool hasError = false,
   }) {
+    final m3e = M3ETheme.of(context);
+    final emphasized = m3e.typography.emphasized;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -93,17 +83,15 @@ class OverviewCard extends ConsumerWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            const Text(
+            Text(
               'SUMMARY',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
+              style: emphasized.labelSmall.copyWith(
+                color: Colors.white.withValues(alpha: 0.82),
                 letterSpacing: 1.4,
               ),
             ),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(20),
@@ -113,20 +101,18 @@ class OverviewCard extends ConsumerWidget {
                 children: [
                   const Icon(
                     Icons.calendar_today_rounded,
-                    size: 11,
+                    size: 12,
                     color: Colors.white,
                   ),
-                  const SizedBox(width: 5),
+                  const SizedBox(width: 6),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 120),
                     child: Text(
                       filterLabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: emphasized.labelSmall.copyWith(
                         color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -136,18 +122,14 @@ class OverviewCard extends ConsumerWidget {
           ],
         ),
 
-        const SizedBox(height: 20),
+        const SizedBox(height: 22),
 
         if (hasError)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 6),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
             child: Text(
               'Unable to load',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-              ),
+              style: emphasized.headlineSmall.copyWith(color: Colors.white),
             ),
           )
         else
@@ -181,42 +163,63 @@ class OverviewCard extends ConsumerWidget {
             ],
           ),
 
-        const SizedBox(height: 18),
+        const SizedBox(height: 20),
 
         _SplitBar(income: income, expense: expense),
 
-        const SizedBox(height: 18),
+        const SizedBox(height: 10),
 
         Row(
           children: [
-            const Icon(
-              Icons.account_balance_wallet_outlined,
-              size: 16,
-              color: Colors.white,
-            ),
-            const SizedBox(width: 7),
-            const Text(
-              'Net cash flow',
-              style: TextStyle(
+            _LegendDot(label: 'Income', color: _incomeColor),
+            const SizedBox(width: 14),
+            _LegendDot(label: 'Expense', color: _expenseColor),
+          ],
+        ),
+
+        const SizedBox(height: 18),
+
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.account_balance_wallet_outlined,
+                size: 17,
                 color: Colors.white,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
               ),
-            ),
-            const Spacer(),
-            if (hasError || net == null)
-              const OverviewAmountLoading()
-            else
-              Text(
-                _formatSigned(net, currency),
-                style: TextStyle(
-                  color: net >= 0 ? _incomeColor : _expenseColor,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.3,
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Net cash flow',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: emphasized.labelLarge.copyWith(color: Colors.white),
                 ),
               ),
-          ],
+              const SizedBox(width: 8),
+              if (hasError || net == null)
+                const OverviewAmountLoading()
+              else
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      _formatSigned(net, currency),
+                      style: emphasized.titleMedium.copyWith(
+                        color: net >= 0 ? _incomeColor : _expenseColor,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ],
     );
@@ -240,19 +243,19 @@ class _HeadlineMetric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final emphasized = M3ETheme.of(context).typography.emphasized;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Icon(icon, size: 15, color: color),
-            const SizedBox(width: 5),
+            Icon(icon, size: 16, color: color),
+            const SizedBox(width: 6),
             Text(
               label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
+              style: emphasized.labelMedium.copyWith(
+                color: Colors.white.withValues(alpha: 0.9),
               ),
             ),
           ],
@@ -266,14 +269,42 @@ class _HeadlineMetric extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               _formatPlain(value!, currency),
-              style: const TextStyle(
+              style: emphasized.headlineMedium.copyWith(
                 color: Colors.white,
-                fontSize: 24,
-                fontWeight: FontWeight.w800,
                 letterSpacing: -0.6,
               ),
             ),
           ),
+      ],
+    );
+  }
+}
+
+class _LegendDot extends StatelessWidget {
+  final String label;
+  final Color color;
+
+  const _LegendDot({required this.label, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    final labelStyle = M3ETheme.of(context).typography.emphasized.labelSmall;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: labelStyle.copyWith(
+            color: Colors.white.withValues(alpha: 0.8),
+          ),
+        ),
       ],
     );
   }
@@ -291,11 +322,11 @@ class _SplitBar extends StatelessWidget {
     final expenseValue = expense ?? 0;
     final total = incomeValue + expenseValue;
 
-    const radius = BorderRadius.all(Radius.circular(6));
+    const radius = BorderRadius.all(Radius.circular(8));
 
     if (income == null || expense == null || total <= 0) {
       return Container(
-        height: 8,
+        height: 10,
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.18),
           borderRadius: radius,
@@ -306,7 +337,7 @@ class _SplitBar extends StatelessWidget {
     return ClipRRect(
       borderRadius: radius,
       child: SizedBox(
-        height: 8,
+        height: 10,
         child: Row(
           children: [
             if (incomeValue > 0)
@@ -354,13 +385,10 @@ class OverviewAmountLoading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Text(
+    return Text(
       '...',
-      style: TextStyle(
-        color: Colors.white,
-        fontSize: 16,
-        fontWeight: FontWeight.w700,
-      ),
+      style: M3ETheme.of(context).typography.emphasized.titleMedium
+          .copyWith(color: Colors.white),
     );
   }
 }

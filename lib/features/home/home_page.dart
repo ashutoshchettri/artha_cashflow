@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_app_bar.dart';
 import '../../providers/home_provider.dart';
 import 'widgets/date_filter_strip.dart';
@@ -183,24 +183,14 @@ class _HomePageState extends ConsumerState<HomePage>
     await ref.read(homeOverviewProvider(range).future);
   }
 
-  Widget _addTransactionButton({
-    required Color primary,
-    required Color onPrimary,
-  }) {
+  Widget _addTransactionButton() {
     return Padding(
       padding: const EdgeInsets.only(right: 12),
-      child: Material(
-        color: primary,
-        shape: AppShapes.pill,
-        child: InkWell(
-          customBorder: AppShapes.pill,
-          onTap: _showAddTransactionSheet,
-          child: SizedBox(
-            width: 42,
-            height: 42,
-            child: Icon(Icons.add_rounded, color: onPrimary, size: 22),
-          ),
-        ),
+      child: M3EIconButton(
+        icon: const Icon(Icons.add_rounded),
+        tooltip: 'Add transaction',
+        onPressed: _showAddTransactionSheet,
+        variant: M3EIconButtonVariant.filled,
       ),
     );
   }
@@ -218,15 +208,7 @@ class _HomePageState extends ConsumerState<HomePage>
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppAppBar(
-        title: 'Ledger',
-        actions: [
-          _addTransactionButton(
-            primary: scheme.primary,
-            onPrimary: scheme.onPrimary,
-          ),
-        ],
-      ),
+      appBar: AppAppBar(title: 'Ledger', actions: [_addTransactionButton()]),
       body: SafeArea(
         top: false,
         bottom: false,
@@ -255,6 +237,18 @@ class _HomePageState extends ConsumerState<HomePage>
                     ),
 
                     const SizedBox(height: 28),
+
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4, bottom: 12),
+                      child: Text(
+                        'Recent activity',
+                        style: M3ETheme.of(context)
+                            .typography
+                            .emphasized
+                            .titleMedium
+                            .copyWith(color: scheme.onSurface),
+                      ),
+                    ),
 
                     RecentTransactionsSection(transactions: overview),
                   ]),

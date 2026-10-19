@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show Value;
-import 'package:flutter/material.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/currency/currency.dart';
@@ -50,14 +51,11 @@ class _LoansPageState extends ConsumerState<LoansPage> {
     final overviewAsync = ref.watch(loanOverviewProvider);
 
     final bottomInset = MediaQuery.of(context).padding.bottom;
-    final navBarSpace = bottomInset + 58 + 20 + 24;
+    final navBarSpace = bottomInset + 80 + 20 + 24;
 
     return Scaffold(
       backgroundColor: surface,
-      appBar: AppAppBar(
-        title: 'Loans',
-        actions: [_addLoanButton(primary: primary)],
-      ),
+      appBar: AppAppBar(title: 'Loans', actions: [_addLoanButton()]),
       body: SafeArea(
         top: false,
         bottom: false,
@@ -104,7 +102,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
                 ),
               ),
               const SizedBox(height: 24),
-              _filterRow(card: card, muted: muted, primary: primary),
+              _filterRow(),
               const SizedBox(height: 16),
               loansAsync.when(
                 loading: () => Padding(
@@ -160,78 +158,32 @@ class _LoansPageState extends ConsumerState<LoansPage> {
     );
   }
 
-  Widget _addLoanButton({required Color primary}) {
+  Widget _addLoanButton() {
     return Padding(
       padding: const EdgeInsets.only(right: 12),
-      child: Material(
-        color: primary,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: _addLoan,
-          child: SizedBox(
-            width: 40,
-            height: 40,
-            child: Icon(
-              Icons.add_rounded,
-              color: Theme.of(context).colorScheme.onPrimary,
-              size: 22,
-            ),
-          ),
-        ),
+      child: M3EIconButton(
+        icon: const Icon(Icons.add_rounded),
+        tooltip: 'Add loan',
+        onPressed: _addLoan,
+        variant: M3EIconButtonVariant.filled,
       ),
     );
   }
 
-  Widget _filterRow({
-    required Color card,
-    required Color muted,
-    required Color primary,
-  }) {
-    return Row(
-      children: [
-        _filterChip('All', 'all', card: card, muted: muted, primary: primary),
-        const SizedBox(width: 8),
-        _filterChip('Lent', 'lent', card: card, muted: muted, primary: primary),
-        const SizedBox(width: 8),
-        _filterChip(
-          'Borrowed',
-          'borrowed',
-          card: card,
-          muted: muted,
-          primary: primary,
-        ),
-      ],
-    );
-  }
-
-  Widget _filterChip(
-    String label,
-    String value, {
-    required Color card,
-    required Color muted,
-    required Color primary,
-  }) {
-    final selected = filter == value;
-    final onPrimary = Theme.of(context).colorScheme.onPrimary;
-    return GestureDetector(
-      onTap: () => setState(() => filter = value),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-        decoration: BoxDecoration(
-          color: selected ? primary : card,
-          borderRadius: BorderRadius.circular(100),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-            color: selected ? onPrimary : muted,
-          ),
-        ),
+  Widget _filterRow() {
+    return SizedBox(
+      width: double.infinity,
+      child: M3ESegmentedButton<String>(
+        segments: const [
+          M3ESegment(value: 'all', label: 'All'),
+          M3ESegment(value: 'lent', label: 'Lent'),
+          M3ESegment(value: 'borrowed', label: 'Borrowed'),
+        ],
+        selected: {filter},
+        onSelectionChanged: (values) {
+          if (values.isEmpty) return;
+          setState(() => filter = values.first);
+        },
       ),
     );
   }
@@ -242,12 +194,12 @@ class _LoansPageState extends ConsumerState<LoansPage> {
     required Color muted,
     required Color primary,
   }) {
-    return Container(
+    return M3ECard(
+      variant: M3ECardVariant.filled,
+      color: card,
+      expanded: true,
+      borderRadius: const BorderRadius.all(Radius.circular(24)),
       padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
-      decoration: BoxDecoration(
-        color: card,
-        borderRadius: BorderRadius.circular(20),
-      ),
       child: Column(
         children: [
           Container(
@@ -289,12 +241,12 @@ class _LoansPageState extends ConsumerState<LoansPage> {
     required Color card,
     required Color muted,
   }) {
-    return Container(
+    return M3ECard(
+      variant: M3ECardVariant.filled,
+      color: card,
+      expanded: true,
+      borderRadius: const BorderRadius.all(Radius.circular(20)),
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: card,
-        borderRadius: BorderRadius.circular(16),
-      ),
       child: Row(
         children: [
           const Icon(Icons.error_outline_rounded, color: Colors.redAccent),
@@ -332,181 +284,157 @@ class _LoansPageState extends ConsumerState<LoansPage> {
     final isPaid = loan.status == 'paid';
     final isCancelled = loan.status == 'cancelled';
 
-    return Material(
+    return M3ECard(
+      variant: M3ECardVariant.filled,
       color: card,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () {
-          showModalBottomSheet<void>(
-            context: context,
-            isScrollControlled: true,
-            backgroundColor:
-                Theme.of(context).colorScheme.surfaceContainerLow,
-            shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-            ),
-            builder: (_) => LoanDetailsSheet(loan: loan),
-          );
-        },
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: isDark
-                ? null
-                : [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+      expanded: true,
+      borderRadius: const BorderRadius.all(Radius.circular(24)),
+      padding: const EdgeInsets.all(16),
+      onPressed: () {
+        showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
-          child: Column(
+          builder: (_) => LoanDetailsSheet(loan: loan),
+        );
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: isDark ? 0.20 : 0.10),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      isLent
-                          ? Icons.volunteer_activism_outlined
-                          : Icons.request_quote_outlined,
-                      color: accent,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          loan.personName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: ink,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          isLent ? 'You lent' : 'You borrowed',
-                          style: TextStyle(fontSize: 12, color: muted),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  _statusPill(isPaid, isCancelled, isDark: isDark),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Outstanding',
-                          style: TextStyle(fontSize: 11, color: muted),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          remainingAsync.hasValue
-                              ? _formatMoney(remaining)
-                              : '—',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.3,
-                            color: isPaid ? const Color(0xFF16A34A) : ink,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        'Principal',
-                        style: TextStyle(fontSize: 11, color: muted),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _formatMoney(principal),
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: LinearProgressIndicator(
-                  value: progress,
-                  minHeight: 5,
-                  backgroundColor:
-                      Theme.of(context).colorScheme.surfaceContainerHighest,
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    isPaid ? const Color(0xFF16A34A) : accent,
-                  ),
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: isDark ? 0.20 : 0.10),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  isLent
+                      ? Icons.volunteer_activism_outlined
+                      : Icons.request_quote_outlined,
+                  color: accent,
+                  size: 22,
                 ),
               ),
-              const SizedBox(height: 8),
-              Row(
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      loan.personName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: ink,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      isLent ? 'You lent' : 'You borrowed',
+                      style: TextStyle(fontSize: 12, color: muted),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              _statusPill(isPaid, isCancelled, isDark: isDark),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Outstanding',
+                      style: TextStyle(fontSize: 11, color: muted),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      remainingAsync.hasValue ? _formatMoney(remaining) : '—',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                        color: isPaid ? const Color(0xFF16A34A) : ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    '${(progress * 100).round()}% ${isLent ? 'received' : 'repaid'}',
+                    'Principal',
+                    style: TextStyle(fontSize: 11, color: muted),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _formatMoney(principal),
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: muted,
                     ),
                   ),
-                  const Spacer(),
-                  Text(
-                    '${_formatMoney(paid)} ${isLent ? 'received' : 'paid'}',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: accent,
-                    ),
-                  ),
                 ],
               ),
-              if (loan.note?.isNotEmpty == true) ...[
-                const SizedBox(height: 14),
-                const Divider(height: 1),
-                const SizedBox(height: 12),
-                Text(
-                  loan.note!,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, height: 1.4, color: muted),
-                ),
-              ],
             ],
           ),
-        ),
+          const SizedBox(height: 14),
+          M3EProgressIndicator.linear(
+            value: progress,
+            linearSize: M3EProgressIndicatorSize.s,
+            color: isPaid ? const Color(0xFF16A34A) : accent,
+            trackColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Text(
+                '${(progress * 100).round()}% ${isLent ? 'received' : 'repaid'}',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: muted,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '${_formatMoney(paid)} ${isLent ? 'received' : 'paid'}',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: accent,
+                ),
+              ),
+            ],
+          ),
+          if (loan.note?.isNotEmpty == true) ...[
+            const SizedBox(height: 14),
+            const Divider(height: 1),
+            const SizedBox(height: 12),
+            Text(
+              loan.note!,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, height: 1.4, color: muted),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -776,21 +704,12 @@ class _SummaryCard extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    return Container(
+    return M3ECard(
+      variant: M3ECardVariant.filled,
+      color: card,
+      expanded: true,
+      borderRadius: const BorderRadius.all(Radius.circular(24)),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: card,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: color.withValues(alpha: 0.045),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

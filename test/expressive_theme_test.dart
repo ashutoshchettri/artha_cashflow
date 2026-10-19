@@ -1,5 +1,5 @@
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,10 +20,7 @@ void main() {
         theme.filledButtonTheme.style?.shape?.resolve({}),
         const StadiumBorder(),
       );
-      expect(
-        theme.floatingActionButtonTheme.shape,
-        AppShapes.fab,
-      );
+      expect(theme.floatingActionButtonTheme.shape, AppShapes.fab);
     });
 
     test('uses expressive typography weights and emphasized easing', () {
@@ -32,8 +29,10 @@ void main() {
       expect(theme.textTheme.titleLarge?.fontWeight, FontWeight.w800);
       expect(theme.textTheme.headlineSmall?.fontWeight, FontWeight.w800);
       expect(theme.textTheme.labelLarge?.fontWeight, FontWeight.w700);
-      expect(theme.pageTransitionsTheme.builders[TargetPlatform.android],
-          isA<FadeForwardsPageTransitionsBuilder>());
+      expect(
+        theme.pageTransitionsTheme.builders[TargetPlatform.android],
+        isA<FadeForwardsPageTransitionsBuilder>(),
+      );
       expect(theme.splashFactory, InkSparkle.splashFactory);
     });
 
@@ -94,8 +93,9 @@ void main() {
     setUp(() => db = AppDatabase.forTesting(NativeDatabase.memory()));
     tearDown(() async => db.close());
 
-    testWidgets('toggling wallpaper colours persists the choice',
-        (tester) async {
+    testWidgets('toggling wallpaper colours persists the choice', (
+      tester,
+    ) async {
       final wallpaper = MaterialYouColors(
         light: ColorScheme.fromSeed(seedColor: const Color(0xFF6750A4)),
         dark: ColorScheme.fromSeed(

@@ -1,21 +1,19 @@
 import 'package:artha_cashflow/app/app_lock_gate.dart';
 import 'package:artha_cashflow/app/splash_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('AppLockGate shows splash screen when lock is disabled', (tester) async {
+  testWidgets('AppLockGate shows splash screen when lock is disabled', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({'app_lock_enabled': false});
 
     await tester.pumpWidget(
-      const MaterialApp(
-        home: AppLockGate(
-          child: Text('main-content'),
-        ),
-      ),
+      const MaterialApp(home: AppLockGate(child: Text('main-content'))),
     );
 
     await tester.pump();
@@ -32,15 +30,13 @@ void main() {
     expect(find.text('main-content'), findsOneWidget);
   });
 
-  testWidgets('AppLockGate skips splash screen when lock is enabled', (tester) async {
+  testWidgets('AppLockGate skips splash screen when lock is enabled', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({'app_lock_enabled': true});
 
     await tester.pumpWidget(
-      const MaterialApp(
-        home: AppLockGate(
-          child: Text('main-content'),
-        ),
-      ),
+      const MaterialApp(home: AppLockGate(child: Text('main-content'))),
     );
 
     await tester.pump();

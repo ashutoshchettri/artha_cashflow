@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SplashGate extends StatefulWidget {
   const SplashGate({
@@ -63,13 +63,10 @@ class _SplashGateState extends State<SplashGate> {
       },
       child: _showSplash
           ? SplashScreen(
-        key: const ValueKey('splash'),
-        duration: widget.duration,
-      )
-          : KeyedSubtree(
-        key: const ValueKey('app'),
-        child: widget.child,
-      ),
+              key: const ValueKey('splash'),
+              duration: widget.duration,
+            )
+          : KeyedSubtree(key: const ValueKey('app'), child: widget.child),
     );
   }
 }
@@ -157,14 +154,18 @@ class _SplashScreenState extends State<SplashScreen>
                 0.82,
                 curve: Curves.easeInOutSine,
               ).transform(v);
-              final rules = const Interval(0, 0.35, curve: Curves.easeOut)
-                  .transform(v);
-              final bloom =
-              ((p - plan.centerFraction) / 0.08).clamp(0.0, 1.0);
-              final ripple =
-              ((p - plan.centerFraction) / 0.3).clamp(0.0, 1.0);
-              final text = const Interval(0.6, 1, curve: Curves.easeOutCubic)
-                  .transform(v);
+              final rules = const Interval(
+                0,
+                0.35,
+                curve: Curves.easeOut,
+              ).transform(v);
+              final bloom = ((p - plan.centerFraction) / 0.08).clamp(0.0, 1.0);
+              final ripple = ((p - plan.centerFraction) / 0.3).clamp(0.0, 1.0);
+              final text = const Interval(
+                0.6,
+                1,
+                curve: Curves.easeOutCubic,
+              ).transform(v);
 
               return Stack(
                 fit: StackFit.expand,
@@ -365,16 +366,17 @@ class _ChartPainter extends CustomPainter {
     canvas.drawPath(
       fill,
       Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            color.withValues(alpha: 0.26),
-            color.withValues(alpha: 0),
-          ],
-        ).createShader(
-          Rect.fromLTRB(0, plan.chartTop, size.width, plan.baseline),
-        ),
+        ..shader =
+            LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                color.withValues(alpha: 0.26),
+                color.withValues(alpha: 0),
+              ],
+            ).createShader(
+              Rect.fromLTRB(0, plan.chartTop, size.width, plan.baseline),
+            ),
     );
 
     canvas.drawPath(
@@ -385,11 +387,7 @@ class _ChartPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
         ..shader = LinearGradient(
-          colors: [
-            color.withValues(alpha: 0.25),
-            color,
-            color,
-          ],
+          colors: [color.withValues(alpha: 0.25), color, color],
           stops: const [0, 0.5, 1],
         ).createShader(Rect.fromLTWH(0, 0, size.width, 1)),
     );
@@ -414,18 +412,14 @@ class _ChartPainter extends CustomPainter {
   @override
   bool shouldRepaint(_ChartPainter old) =>
       old.progress != progress ||
-          old.rules != rules ||
-          old.color != color ||
-          old.ruleColor != ruleColor ||
-          old.plan != plan;
+      old.rules != rules ||
+      old.color != color ||
+      old.ruleColor != ruleColor ||
+      old.plan != plan;
 }
 
 class _Node extends StatelessWidget {
-  const _Node({
-    required this.bloom,
-    required this.ripple,
-    required this.color,
-  });
+  const _Node({required this.bloom, required this.ripple, required this.color});
 
   final double bloom;
   final double ripple;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class TransactionsPage extends StatelessWidget {
   const TransactionsPage({super.key});
@@ -6,10 +6,7 @@ class TransactionsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Center(
-      child: Text(
-        'Transactions',
-        style: TextStyle(fontSize: 24),
-      ),
+      child: Text('Transactions', style: TextStyle(fontSize: 24)),
     );
   }
 }

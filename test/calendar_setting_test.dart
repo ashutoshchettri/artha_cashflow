@@ -1,5 +1,5 @@
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -29,8 +29,10 @@ void main() {
   test('defaults to the English calendar', () async {
     final scope = container();
 
-    expect(await scope.read(calendarSystemProvider.future),
-        CalendarSystem.english);
+    expect(
+      await scope.read(calendarSystemProvider.future),
+      CalendarSystem.english,
+    );
     expect(scope.read(showBsDatesProvider), isFalse);
   });
 
@@ -47,8 +49,10 @@ void main() {
 
     // A fresh scope sees the stored choice, so it survives a restart.
     final restarted = container();
-    expect(await restarted.read(calendarSystemProvider.future),
-        CalendarSystem.nepali);
+    expect(
+      await restarted.read(calendarSystemProvider.future),
+      CalendarSystem.nepali,
+    );
     expect(restarted.read(showBsDatesProvider), isTrue);
   });
 
@@ -57,13 +61,16 @@ void main() {
 
     final scope = container();
 
-    expect(await scope.read(calendarSystemProvider.future),
-        CalendarSystem.english);
+    expect(
+      await scope.read(calendarSystemProvider.future),
+      CalendarSystem.english,
+    );
     expect(scope.read(showBsDatesProvider), isFalse);
   });
 
-  testWidgets('the Calendar page selects a format and previews it',
-      (tester) async {
+  testWidgets('the Calendar page selects a format and previews it', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [databaseProvider.overrideWithValue(db)],
@@ -87,8 +94,9 @@ void main() {
     expect(await db.appSettingsDao.getValue('calendar_system'), 'nepali');
   });
 
-  testWidgets('Settings links to the Calendar page and shows the choice',
-      (tester) async {
+  testWidgets('Settings links to the Calendar page and shows the choice', (
+    tester,
+  ) async {
     // A tall surface keeps every Settings section on screen so the tile can
     // be tapped without scrolling.
     tester.view.physicalSize = const Size(1200, 3600);

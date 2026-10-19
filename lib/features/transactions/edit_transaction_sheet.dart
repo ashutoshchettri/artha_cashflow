@@ -1,5 +1,5 @@
 import 'package:drift/drift.dart' as drift;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
@@ -13,9 +13,9 @@ import 'widgets/category_selector_field.dart';
 import 'widgets/transaction_date_field.dart';
 
 Future<bool?> showEditTransactionSheet(
-    BuildContext context,
-    Transaction transaction,
-    ) {
+  BuildContext context,
+  Transaction transaction,
+) {
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -31,10 +31,7 @@ Future<bool?> showEditTransactionSheet(
 class EditTransactionSheet extends ConsumerStatefulWidget {
   final Transaction transaction;
 
-  const EditTransactionSheet({
-    super.key,
-    required this.transaction,
-  });
+  const EditTransactionSheet({super.key, required this.transaction});
 
   @override
   ConsumerState<EditTransactionSheet> createState() =>
@@ -73,9 +70,7 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
     _merchantController = TextEditingController(
       text: transaction.merchant ?? '',
     );
-    _noteController = TextEditingController(
-      text: transaction.note ?? '',
-    );
+    _noteController = TextEditingController(text: transaction.note ?? '');
   }
 
   @override
@@ -198,9 +193,7 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
 
     return Padding(
       // Lifts the whole sheet above the keyboard.
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(context).bottom,
-      ),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Form(
         key: _formKey,
         child: Column(
@@ -218,8 +211,9 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                       width: 36,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: colorScheme.onSurfaceVariant
-                            .withValues(alpha: 0.3),
+                        color: colorScheme.onSurfaceVariant.withValues(
+                          alpha: 0.3,
+                        ),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -266,7 +260,7 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
             Flexible(
               child: SingleChildScrollView(
                 keyboardDismissBehavior:
-                ScrollViewKeyboardDismissBehavior.onDrag,
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -312,8 +306,9 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(16),
-                          color: colorScheme.surfaceContainerHighest
-                              .withValues(alpha: 0.4),
+                          color: colorScheme.surfaceContainerHighest.withValues(
+                            alpha: 0.4,
+                          ),
                         ),
                         child: const SizedBox(
                           width: 22,
@@ -325,8 +320,9 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(16),
-                          color:
-                          colorScheme.errorContainer.withValues(alpha: 0.4),
+                          color: colorScheme.errorContainer.withValues(
+                            alpha: 0.4,
+                          ),
                         ),
                         child: Text(
                           'Unable to load categories.',
@@ -347,8 +343,9 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                     const SizedBox(height: 8),
                     Consumer(
                       builder: (context, ref, _) {
-                        final sources =
-                        ref.watch(activeFinancialSourcesProvider);
+                        final sources = ref.watch(
+                          activeFinancialSourcesProvider,
+                        );
                         return sources.when(
                           loading: () => Container(
                             height: 56,
@@ -368,8 +365,9 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(16),
-                              color: colorScheme.errorContainer
-                                  .withValues(alpha: 0.4),
+                              color: colorScheme.errorContainer.withValues(
+                                alpha: 0.4,
+                              ),
                             ),
                             child: Text(
                               'Unable to load accounts.',
@@ -382,7 +380,8 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                             onSourceSelected: (sourceId) {
                               FocusManager.instance.primaryFocus?.unfocus();
                               setState(
-                                      () => _selectedFinancialSourceId = sourceId);
+                                () => _selectedFinancialSourceId = sourceId,
+                              );
                             },
                           ),
                         );
@@ -390,7 +389,9 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                     ),
                     const SizedBox(height: 14),
                     _FieldLabel(
-                        text: 'Merchant / Payee', colorScheme: colorScheme),
+                      text: 'Merchant / Payee',
+                      colorScheme: colorScheme,
+                    ),
                     const SizedBox(height: 8),
                     TextFormField(
                       controller: _merchantController,
@@ -442,9 +443,9 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                         onPressed: _isSaving
                             ? null
                             : () {
-                          FocusManager.instance.primaryFocus?.unfocus();
-                          _save();
-                        },
+                                FocusManager.instance.primaryFocus?.unfocus();
+                                _save();
+                              },
                         style: FilledButton.styleFrom(
                           backgroundColor: accentColor,
                           shape: RoundedRectangleBorder(
@@ -453,20 +454,20 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                         ),
                         child: _isSaving
                             ? SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: AppTheme.onAccent(accentColor),
-                          ),
-                        )
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppTheme.onAccent(accentColor),
+                                ),
+                              )
                             : const Text(
-                          'Save changes',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                                'Save changes',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                       ),
                     ),
                   ],
@@ -500,9 +501,7 @@ class _AccountSelectorField extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-        border: Border.all(
-          color: colorScheme.outline.withValues(alpha: 0.2),
-        ),
+        border: Border.all(color: colorScheme.outline.withValues(alpha: 0.2)),
       ),
       child: ListView(
         scrollDirection: Axis.horizontal,
@@ -526,16 +525,18 @@ class _AccountSelectorField extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          ...sources.map((source) => Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: _OptionChip(
-              label: source.name,
-              isSelected: source.id == selectedSourceId,
-              onTap: () => onSourceSelected(source.id),
-              colorScheme: colorScheme,
-              source: source,
+          ...sources.map(
+            (source) => Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: _OptionChip(
+                label: source.name,
+                isSelected: source.id == selectedSourceId,
+                onTap: () => onSourceSelected(source.id),
+                colorScheme: colorScheme,
+                source: source,
+              ),
             ),
-          )),
+          ),
         ],
       ),
     );
@@ -572,11 +573,7 @@ class _OptionChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(
-                width: 22,
-                height: 22,
-                child: logoWidget,
-              ),
+              SizedBox(width: 22, height: 22, child: logoWidget),
               const SizedBox(width: 8),
               Text(
                 label,
@@ -639,10 +636,7 @@ class _FieldLabel extends StatelessWidget {
   final String text;
   final ColorScheme colorScheme;
 
-  const _FieldLabel({
-    required this.text,
-    required this.colorScheme,
-  });
+  const _FieldLabel({required this.text, required this.colorScheme});
 
   @override
   Widget build(BuildContext context) {

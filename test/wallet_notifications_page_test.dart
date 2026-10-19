@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,30 +32,29 @@ void _mockNotificationAccess(
 }) {
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(_channel, (call) async {
-    calls?.add(call.method);
-    switch (call.method) {
-      case 'isNotificationAccessGranted':
-        return granted();
-      case 'getWalletNotificationStatus':
-        return status;
-      case 'getSupportedWalletPackages':
-        return [
-          {'package': 'com.f1soft.esewa', 'name': 'eSewa'},
-          {'package': 'com.khalti.khalti', 'name': 'Khalti'},
-        ];
-      case 'getEnabledWalletPackages':
-        return <String>[];
-      case 'openNotificationAccessSettings':
-        return true;
-      default:
-        return null;
-    }
-  });
+        calls?.add(call.method);
+        switch (call.method) {
+          case 'isNotificationAccessGranted':
+            return granted();
+          case 'getWalletNotificationStatus':
+            return status;
+          case 'getSupportedWalletPackages':
+            return [
+              {'package': 'com.f1soft.esewa', 'name': 'eSewa'},
+              {'package': 'com.khalti.khalti', 'name': 'Khalti'},
+            ];
+          case 'getEnabledWalletPackages':
+            return <String>[];
+          case 'openNotificationAccessSettings':
+            return true;
+          default:
+            return null;
+        }
+      });
 }
 
-Widget _app() => const ProviderScope(
-      child: MaterialApp(home: WalletNotificationsPage()),
-    );
+Widget _app() =>
+    const ProviderScope(child: MaterialApp(home: WalletNotificationsPage()));
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -66,26 +65,31 @@ void main() {
   });
 
   testWidgets(
-      'renders wallet switches without the ListTile background assertion',
-      (tester) async {
-    await _withPlatform(TargetPlatform.android, () async {
-      _mockNotificationAccess(() => false);
+    'renders wallet switches without the ListTile background assertion',
+    (tester) async {
+      await _withPlatform(TargetPlatform.android, () async {
+        _mockNotificationAccess(() => false);
 
-      await tester.pumpWidget(_app());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(_app());
+        await tester.pumpAndSettle();
 
-      expect(find.text('Wallet notifications'), findsOneWidget);
-      expect(find.byType(SwitchListTile), findsNWidgets(2));
-      expect(find.text('Notification access is not allowed.'), findsOneWidget);
+        expect(find.text('Wallet notifications'), findsOneWidget);
+        expect(find.byType(SwitchListTile), findsNWidgets(2));
+        expect(
+          find.text('Notification access is not allowed.'),
+          findsOneWidget,
+        );
 
-      // The card's DecoratedBox must not hide the tile's ink; a missing
-      // Material wrapper surfaces here as a Flutter framework error.
-      expect(tester.takeException(), isNull);
-    });
-  });
+        // The card's DecoratedBox must not hide the tile's ink; a missing
+        // Material wrapper surfaces here as a Flutter framework error.
+        expect(tester.takeException(), isNull);
+      });
+    },
+  );
 
-  testWidgets('re-checks notification access when the app resumes',
-      (tester) async {
+  testWidgets('re-checks notification access when the app resumes', (
+    tester,
+  ) async {
     await _withPlatform(TargetPlatform.android, () async {
       var granted = false;
       _mockNotificationAccess(() => granted);
@@ -100,8 +104,7 @@ void main() {
       // back to the app.
       granted = true;
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      tester.binding
-          .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
 
       expect(find.text('Notification access is allowed.'), findsOneWidget);
@@ -110,8 +113,9 @@ void main() {
     });
   });
 
-  testWidgets('shows the listener diagnostics reported by the platform',
-      (tester) async {
+  testWidgets('shows the listener diagnostics reported by the platform', (
+    tester,
+  ) async {
     await _withPlatform(TargetPlatform.android, () async {
       _mockNotificationAccess(
         () => true,
@@ -138,8 +142,9 @@ void main() {
     });
   });
 
-  testWidgets('tapping Allow opens the notification access settings screen',
-      (tester) async {
+  testWidgets('tapping Allow opens the notification access settings screen', (
+    tester,
+  ) async {
     await _withPlatform(TargetPlatform.android, () async {
       final calls = <String>[];
       _mockNotificationAccess(() => false, calls: calls);

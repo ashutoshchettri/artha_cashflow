@@ -1,8 +1,9 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../providers/transaction_controller.dart';
 import '../../core/widgets/app_app_bar.dart';
 import '../sms_sync/sms_sync_service.dart';
@@ -46,8 +47,9 @@ class _SmsSyncPageState extends ConsumerState<SmsSyncPage> {
     });
 
     try {
-      final success = await SmsSyncService.instance
-          .setAutomaticSyncEnabled(enabled);
+      final success = await SmsSyncService.instance.setAutomaticSyncEnabled(
+        enabled,
+      );
 
       if (!mounted) return;
 
@@ -55,8 +57,7 @@ class _SmsSyncPageState extends ConsumerState<SmsSyncPage> {
         setState(() {
           _automaticSync = false;
           _loading = false;
-          _status =
-          'SMS permission is required to enable automatic sync.';
+          _status = 'SMS permission is required to enable automatic sync.';
         });
         return;
       }
@@ -89,8 +90,7 @@ class _SmsSyncPageState extends ConsumerState<SmsSyncPage> {
     try {
       final result = await SmsSyncService.instance.syncInbox();
 
-      ref.read(transactionControllerProvider)
-          .refreshTransactionProviders();
+      ref.read(transactionControllerProvider).refreshTransactionProviders();
 
       final prefs = await SharedPreferences.getInstance();
 
@@ -99,7 +99,7 @@ class _SmsSyncPageState extends ConsumerState<SmsSyncPage> {
       setState(() {
         _lastSync = prefs.getString(smsLastSyncKey);
         _status =
-        'Sync complete: ${result.imported} imported, '
+            'Sync complete: ${result.imported} imported, '
             '${result.skipped} skipped.';
       });
     } catch (error) {
@@ -139,11 +139,7 @@ class _SmsSyncPageState extends ConsumerState<SmsSyncPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  Icons.sms_outlined,
-                  size: 30,
-                  color: scheme.primary,
-                ),
+                Icon(Icons.sms_outlined, size: 30, color: scheme.primary),
                 const SizedBox(height: 14),
                 Text(
                   'Sync bank transactions',
@@ -154,9 +150,9 @@ class _SmsSyncPageState extends ConsumerState<SmsSyncPage> {
                 const SizedBox(height: 8),
                 Text(
                   'Artha scans SMS messages stored on this device. '
-                      'Supported withdrawals and deposits are imported as '
-                      'transactions. They appear in your transactions and '
-                      'totals once their sender is linked to an account.',
+                  'Supported withdrawals and deposits are imported as '
+                  'transactions. They appear in your transactions and '
+                  'totals once their sender is linked to an account.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: scheme.onSurfaceVariant,
                     height: 1.45,
@@ -171,12 +167,10 @@ class _SmsSyncPageState extends ConsumerState<SmsSyncPage> {
                         : _syncNow,
                     icon: _syncing
                         ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                      ),
-                    )
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
                         : const Icon(Icons.sync_rounded),
                     label: Text(
                       _syncing ? 'Syncing messages...' : 'Sync messages now',
@@ -222,7 +216,7 @@ class _SmsSyncPageState extends ConsumerState<SmsSyncPage> {
                   padding: EdgeInsets.only(top: 5),
                   child: Text(
                     'Import supported incoming bank messages automatically. '
-                        'Off by default.',
+                    'Off by default.',
                   ),
                 ),
               ),
@@ -269,21 +263,18 @@ class _SmsSyncPageState extends ConsumerState<SmsSyncPage> {
               ),
               child: Text(
                 _status!,
-                style: TextStyle(
-                  color: scheme.onPrimaryContainer,
-                  height: 1.4,
-                ),
+                style: TextStyle(color: scheme.onPrimaryContainer, height: 1.4),
               ),
             ),
           ],
           const SizedBox(height: 20),
           Text(
             'Only messages with a recognizable transaction amount and '
-                'clear debit or credit wording are imported. Repeated messages '
-                'are skipped. Imported transactions stay hidden from your '
-                'transactions and totals until their sender is linked to '
-                'an account on the Accounts page. If your bank\'s messages '
-                'are not recognized, add a Custom SMS Template in Settings.',
+            'clear debit or credit wording are imported. Repeated messages '
+            'are skipped. Imported transactions stay hidden from your '
+            'transactions and totals until their sender is linked to '
+            'an account on the Accounts page. If your bank\'s messages '
+            'are not recognized, add a Custom SMS Template in Settings.',
             style: theme.textTheme.bodySmall?.copyWith(
               color: scheme.onSurfaceVariant,
               height: 1.5,
@@ -314,10 +305,7 @@ class _InfoRow extends StatelessWidget {
   final String label;
   final String value;
 
-  const _InfoRow({
-    required this.label,
-    required this.value,
-  });
+  const _InfoRow({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
@@ -326,16 +314,10 @@ class _InfoRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Text(
-            label,
-            style: TextStyle(color: muted),
-          ),
+          child: Text(label, style: TextStyle(color: muted)),
         ),
         const SizedBox(width: 12),
-        Text(
-          value,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
+        Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
       ],
     );
   }

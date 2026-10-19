@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:installed_apps/installed_apps.dart';
 
 /// Resolves and caches the launcher icon of an installed app.

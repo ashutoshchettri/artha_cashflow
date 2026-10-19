@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -111,14 +111,12 @@ void main() {
   }
 
   Finder inDetails(Finder finder) => find.descendant(
-        of: find.byType(TransactionDetailsSheet),
-        matching: finder,
-      );
+    of: find.byType(TransactionDetailsSheet),
+    matching: finder,
+  );
 
-  Finder inEdit(Finder finder) => find.descendant(
-        of: find.byType(EditTransactionSheet),
-        matching: finder,
-      );
+  Finder inEdit(Finder finder) =>
+      find.descendant(of: find.byType(EditTransactionSheet), matching: finder);
 
   /// The edit form is taller than the test viewport and its ListView builds
   /// lazily, so scroll the save button into view before tapping it.
@@ -131,19 +129,16 @@ void main() {
       matching: find.byType(ListView),
     );
 
-    await tester.dragUntilVisible(
-      saveButton,
-      formList,
-      const Offset(0, -200),
-    );
+    await tester.dragUntilVisible(saveButton, formList, const Offset(0, -200));
     await tester.pumpAndSettle();
 
     await tester.tap(saveButton);
     await tester.pumpAndSettle();
   }
 
-  testWidgets('tapping a transaction opens its details with an Edit button',
-      (tester) async {
+  testWidgets('tapping a transaction opens its details with an Edit button', (
+    tester,
+  ) async {
     await openDetails(tester);
 
     expect(find.byType(TransactionDetailsSheet), findsOneWidget);
@@ -177,8 +172,9 @@ void main() {
     expect(updated?.amountMinor, 25000);
   });
 
-  testWidgets('changing expense to income and picking a category persists',
-      (tester) async {
+  testWidgets('changing expense to income and picking a category persists', (
+    tester,
+  ) async {
     await openDetails(tester);
 
     await tester.tap(inDetails(find.text('Edit')));

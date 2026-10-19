@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/calendar/nepali_date.dart';
@@ -79,7 +80,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
     ].any((value) => value.hasError);
 
     final bottomInset = MediaQuery.of(context).padding.bottom;
-    final navBarSpace = bottomInset + 58 + 20 + 24;
+    final navBarSpace = bottomInset + 80 + 20 + 24;
 
     if (hasError) {
       return Scaffold(
@@ -369,12 +370,12 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
   }) {
     final isCurrentMonth = _monthOffset == 0;
 
-    return Container(
+    return M3ECard(
+      variant: M3ECardVariant.filled,
+      color: card,
+      expanded: true,
+      borderRadius: const BorderRadius.all(Radius.circular(20)),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      decoration: BoxDecoration(
-        color: card,
-        borderRadius: BorderRadius.circular(16),
-      ),
       child: Row(
         children: [
           IconButton(
@@ -463,21 +464,12 @@ class _SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Container(
+    return M3ECard(
+      variant: M3ECardVariant.filled,
+      color: card,
+      expanded: true,
+      borderRadius: const BorderRadius.all(Radius.circular(24)),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: card,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: color.withValues(alpha: 0.045),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -571,21 +563,12 @@ class _ChartCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return M3ECard(
+      variant: M3ECardVariant.filled,
+      color: card,
+      expanded: true,
+      borderRadius: const BorderRadius.all(Radius.circular(24)),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: card,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-      ),
       child: child,
     );
   }
@@ -823,14 +806,11 @@ class _CategoryBreakdownRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 6),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: LinearProgressIndicator(
-                    value: (percentage / 100).clamp(0.0, 1.0),
-                    minHeight: 5,
-                    backgroundColor: track,
-                    color: color,
-                  ),
+                M3EProgressIndicator.linear(
+                  value: (percentage / 100).clamp(0.0, 1.0),
+                  linearSize: M3EProgressIndicatorSize.s,
+                  trackColor: track,
+                  color: color,
                 ),
               ],
             ),
@@ -916,16 +896,13 @@ class _ComparisonRow extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: LinearProgressIndicator(
-            value: current == 0 && previous == 0
-                ? 0
-                : current / (current > previous ? current : previous),
-            minHeight: 6,
-            backgroundColor: track,
-            color: color,
-          ),
+        M3EProgressIndicator.linear(
+          value: current == 0 && previous == 0
+              ? 0
+              : current / (current > previous ? current : previous),
+          linearSize: M3EProgressIndicatorSize.s,
+          trackColor: track,
+          color: color,
         ),
         const SizedBox(height: 6),
         Row(

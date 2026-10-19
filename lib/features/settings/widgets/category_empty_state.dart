@@ -1,12 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CategoryEmptyState extends StatelessWidget {
   final String type;
 
-  const CategoryEmptyState({
-    super.key,
-    required this.type,
-  });
+  const CategoryEmptyState({super.key, required this.type});
 
   @override
   Widget build(BuildContext context) {

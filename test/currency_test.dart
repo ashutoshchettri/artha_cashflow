@@ -1,5 +1,5 @@
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,8 +25,20 @@ void main() {
       expect(worldCurrencies.length, greaterThan(100));
 
       for (final code in [
-        'NPR', 'USD', 'EUR', 'GBP', 'JPY', 'INR', 'AUD', 'CAD', 'CNY',
-        'AED', 'CHF', 'SGD', 'ZAR', 'BRL',
+        'NPR',
+        'USD',
+        'EUR',
+        'GBP',
+        'JPY',
+        'INR',
+        'AUD',
+        'CAD',
+        'CNY',
+        'AED',
+        'CHF',
+        'SGD',
+        'ZAR',
+        'BRL',
       ]) {
         expect(codes, contains(code), reason: '$code should be available');
       }
@@ -87,8 +99,9 @@ void main() {
       expect(await scope.read(currencyProvider.future), defaultCurrency);
     });
 
-    testWidgets('the Currency page picks and persists a currency',
-        (tester) async {
+    testWidgets('the Currency page picks and persists a currency', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [databaseProvider.overrideWithValue(db)],

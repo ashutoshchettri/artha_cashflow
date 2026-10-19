@@ -1,13 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../features/home/home_page.dart';
 import '../features/insights/insights_page.dart';
 import '../features/loans/loans_page.dart';
 import '../features/settings/settings_page.dart';
 
-const double kNavBarHeight = 58;
-const double kNavBarBottomMargin = 20;
-const double kNavBarHorizontalMargin = 90;
+const double kNavBarHeight = 80;
+const double kNavBarBottomMargin = 12;
+const double kNavBarHorizontalMargin = 16;
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -43,6 +44,10 @@ class _HomeShellState extends State<HomeShell> {
   void _selectTab(int index) {
     if (_currentIndex == index) return;
 
+    // Move the expressive selection pill immediately; the page transition
+    // follows right behind it.
+    setState(() => _currentIndex = index);
+
     _pageController.animateToPage(
       index,
       duration: const Duration(milliseconds: 400),
@@ -60,11 +65,13 @@ class _HomeShellState extends State<HomeShell> {
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    final barColor = isDark ? scheme.surfaceContainerHighest : Colors.white;
+    final barColor = isDark
+        ? scheme.surfaceContainerHigh
+        : scheme.surfaceContainerLowest;
 
     final barBorder = isDark
-        ? Colors.white.withValues(alpha: 0.2)
-        : Colors.black.withValues(alpha: 0.2);
+        ? Colors.white.withValues(alpha: 0.16)
+        : scheme.outlineVariant.withValues(alpha: 0.55);
 
     return Scaffold(
       extendBody: true,
@@ -81,111 +88,61 @@ class _HomeShellState extends State<HomeShell> {
           kNavBarHorizontalMargin,
           MediaQuery.of(context).padding.bottom + kNavBarBottomMargin,
         ),
-        child: Container(
-          height: kNavBarHeight,
+        child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(32),
             color: barColor,
             border: Border.all(color: barBorder, width: 1),
-            boxShadow: isDark
-                ? [
-                    BoxShadow(
-                      color: Colors.white.withValues(alpha: 0.04),
-                      blurRadius: 12,
-                      spreadRadius: -2,
-                    ),
-                  ]
-                : [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.10),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-          ),
-          child: Row(
-            children: [
-              _buildNavItem(
-                index: 0,
-                icon: Icons.home_outlined,
-                activeIcon: Icons.home_rounded,
+            boxShadow: [
+              BoxShadow(
+                color: scheme.primary.withValues(alpha: isDark ? 0.12 : 0.16),
+                blurRadius: 28,
+                spreadRadius: -8,
+                offset: const Offset(0, 10),
               ),
-              _buildNavItem(
-                index: 1,
-                icon: Icons.handshake_outlined,
-                activeIcon: Icons.handshake_rounded,
-              ),
-              _buildNavItem(
-                index: 2,
-                icon: Icons.insights_outlined,
-                activeIcon: Icons.insights_rounded,
-              ),
-              _buildNavItem(
-                index: 3,
-                icon: Icons.settings_outlined,
-                activeIcon: Icons.settings_rounded,
+              BoxShadow(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.04)
+                    : Colors.black.withValues(alpha: 0.10),
+                blurRadius: isDark ? 16 : 20,
+                offset: const Offset(0, 8),
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNavItem({
-    required int index,
-    required IconData icon,
-    required IconData activeIcon,
-  }) {
-    return Expanded(
-      child: Center(
-        child: _NavItem(
-          icon: icon,
-          activeIcon: activeIcon,
-          isSelected: _currentIndex == index,
-          onTap: () => _selectTab(index),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  final IconData icon;
-  final IconData activeIcon;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _NavItem({
-    required this.icon,
-    required this.activeIcon,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        width: 46,
-        height: 48,
-        child: Center(
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 180),
-            switchInCurve: Curves.easeOut,
-            switchOutCurve: Curves.easeIn,
-            transitionBuilder: (child, animation) {
-              return FadeTransition(opacity: animation, child: child);
-            },
-            child: Icon(
-              isSelected ? activeIcon : icon,
-              key: ValueKey(isSelected),
-              color: isSelected ? scheme.primary : scheme.onSurfaceVariant,
-              size: isSelected ? 26 : 24,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(31),
+            child: M3ENavigationBar(
+              destinations: const [
+                M3ENavigationBarDestination(
+                  icon: Icon(Icons.home_outlined),
+                  selectedIcon: Icon(Icons.home_rounded),
+                  label: 'Home',
+                ),
+                M3ENavigationBarDestination(
+                  icon: Icon(Icons.handshake_outlined),
+                  selectedIcon: Icon(Icons.handshake_rounded),
+                  label: 'Loans',
+                ),
+                M3ENavigationBarDestination(
+                  icon: Icon(Icons.insights_outlined),
+                  selectedIcon: Icon(Icons.insights_rounded),
+                  label: 'Insights',
+                ),
+                M3ENavigationBarDestination(
+                  icon: Icon(Icons.settings_outlined),
+                  selectedIcon: Icon(Icons.settings_rounded),
+                  label: 'Settings',
+                ),
+              ],
+              selectedIndex: _currentIndex,
+              onDestinationSelected: _selectTab,
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              safeArea: false,
+              size: M3ENavBarSize.medium,
+              indicatorStyle: M3ENavBarIndicatorStyle.pill,
+              labelBehavior: M3ENavBarLabelBehavior.alwaysShow,
+              iconBehavior: M3ENavBarIconBehavior.alwaysShow,
             ),
           ),
         ),

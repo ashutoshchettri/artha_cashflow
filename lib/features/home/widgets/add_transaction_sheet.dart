@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../transactions/add_transaction_page.dart';
 
@@ -18,21 +19,8 @@ class _AddTransactionSheet extends StatefulWidget {
   State<_AddTransactionSheet> createState() => _AddTransactionSheetState();
 }
 
-class _AddTransactionSheetState extends State<_AddTransactionSheet>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
-
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 2, vsync: this);
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
+class _AddTransactionSheetState extends State<_AddTransactionSheet> {
+  String _type = 'expense';
 
   void _close() {
     Navigator.of(context).pop();
@@ -43,11 +31,14 @@ class _AddTransactionSheetState extends State<_AddTransactionSheet>
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
+    final m3e = M3ETheme.of(context);
 
     final media = MediaQuery.of(context);
     final keyboard = media.viewInsets.bottom;
-    final height =
-    (media.size.height * 0.9 - keyboard).clamp(300.0, media.size.height);
+    final height = (media.size.height * 0.9 - keyboard).clamp(
+      300.0,
+      media.size.height,
+    );
 
     return Padding(
       padding: EdgeInsets.only(bottom: keyboard),
@@ -63,7 +54,7 @@ class _AddTransactionSheetState extends State<_AddTransactionSheet>
                 decoration: BoxDecoration(
                   color: isDark
                       ? scheme.outlineVariant.withValues(alpha: 0.6)
-                      : const Color(0xFFE2E8F0),
+                      : scheme.outlineVariant.withValues(alpha: 0.45),
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),
@@ -75,10 +66,7 @@ class _AddTransactionSheetState extends State<_AddTransactionSheet>
                 alignment: Alignment.centerLeft,
                 child: Text(
                   'Add transaction',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.4,
+                  style: m3e.typography.emphasized.headlineSmall.copyWith(
                     color: scheme.onSurface,
                   ),
                 ),
@@ -91,8 +79,7 @@ class _AddTransactionSheetState extends State<_AddTransactionSheet>
                 alignment: Alignment.centerLeft,
                 child: Text(
                   'Record an expense or income entry.',
-                  style: TextStyle(
-                    fontSize: 13,
+                  style: theme.textTheme.bodyMedium?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
@@ -101,60 +88,28 @@ class _AddTransactionSheetState extends State<_AddTransactionSheet>
             const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHighest.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: scheme.outlineVariant.withValues(alpha: 0.25),
-                  ),
-                ),
-                child: TabBar(
-                  controller: _tabController,
-                  tabs: const [
-                    Tab(text: 'Expense'),
-                    Tab(text: 'Income'),
+              child: SizedBox(
+                width: double.infinity,
+                child: M3ESegmentedButton<String>(
+                  segments: const [
+                    M3ESegment(value: 'expense', label: 'Expense'),
+                    M3ESegment(value: 'income', label: 'Income'),
                   ],
-                  indicator: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(
-                        color: scheme.primary,
-                        width: 2.5,
-                      ),
-                    ),
-                  ),
-                  labelColor: scheme.primary,
-                  unselectedLabelColor: scheme.onSurfaceVariant,
-                  labelStyle: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  unselectedLabelStyle: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  overlayColor: WidgetStateProperty.all(
-                    scheme.primary.withValues(alpha: 0.08),
-                  ),
-                  splashFactory: InkRipple.splashFactory,
-                  dividerColor: Colors.transparent,
+                  selected: {_type},
+                  onSelectionChanged: (values) {
+                    if (values.isEmpty) return;
+                    setState(() => _type = values.first);
+                  },
                 ),
               ),
             ),
             const SizedBox(height: 4),
             Expanded(
-              child: TabBarView(
-                controller: _tabController,
-                physics: const NeverScrollableScrollPhysics(),
+              child: IndexedStack(
+                index: _type == 'expense' ? 0 : 1,
                 children: [
-                  AddTransactionForm(
-                    type: 'expense',
-                    onSaved: _close,
-                  ),
-                  AddTransactionForm(
-                    type: 'income',
-                    onSaved: _close,
-                  ),
+                  AddTransactionForm(type: 'expense', onSaved: _close),
+                  AddTransactionForm(type: 'income', onSaved: _close),
                 ],
               ),
             ),

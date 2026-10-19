@@ -1,5 +1,5 @@
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -34,8 +34,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('shows the BS months covering the Gregorian month when enabled',
-      (tester) async {
+  testWidgets('shows the BS months covering the Gregorian month when enabled', (
+    tester,
+  ) async {
     await pumpInsights(tester, showBs: true);
 
     final now = DateTime.now();
@@ -44,14 +45,16 @@ void main() {
     expect(find.text(bsMonthSpanLabel(now)), findsOneWidget);
   });
 
-  testWidgets('puts the BS months above the Gregorian month when enabled',
-      (tester) async {
+  testWidgets('puts the BS months above the Gregorian month when enabled', (
+    tester,
+  ) async {
     await pumpInsights(tester, showBs: true);
 
     final now = DateTime.now();
     final bsTop = tester.getTopLeft(find.text(bsMonthSpanLabel(now))).dy;
-    final adTop =
-        tester.getTopLeft(find.text(DateFormat('MMMM yyyy').format(now))).dy;
+    final adTop = tester
+        .getTopLeft(find.text(DateFormat('MMMM yyyy').format(now)))
+        .dy;
 
     expect(bsTop, lessThan(adTop));
   });

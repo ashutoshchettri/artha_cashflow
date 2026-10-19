@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
-
-import '../../../core/theme/app_theme.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:material_ui/material_ui.dart';
 
 enum DateFilterOption {
   today,
@@ -35,6 +34,7 @@ class DateFilterStrip extends StatelessWidget {
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
           for (final filter in filters) ...[
@@ -77,57 +77,14 @@ class HomeFilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final isSelected = selectedFilter == option;
 
-    return Material(
-      color: isSelected
-          ? colorScheme.secondaryContainer
-          : colorScheme.surfaceContainerLow,
-      shape: AppShapes.pill,
-      child: InkWell(
-        onTap: () => onSelected(option),
-        customBorder: AppShapes.pill,
-        child: Container(
-          height: 40,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            borderRadius: AppShapes.largeRadius,
-            border: Border.all(
-              color: isSelected
-                  ? Colors.transparent
-                  : colorScheme.outlineVariant.withValues(alpha: 0.6),
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(
-                  icon,
-                  size: 14,
-                  color: isSelected
-                      ? colorScheme.onSecondaryContainer
-                      : colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 4),
-              ],
-              Text(
-                label,
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: isSelected
-                      ? colorScheme.onSecondaryContainer
-                      : colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return M3EChip(
+      label: label,
+      type: M3EChipType.filter,
+      selected: isSelected,
+      leading: icon == null ? null : Icon(icon, size: 18),
+      onPressed: () => onSelected(option),
     );
   }
 }

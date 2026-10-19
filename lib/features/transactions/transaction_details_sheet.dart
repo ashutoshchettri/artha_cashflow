@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -13,9 +13,9 @@ import '../../providers/transaction_controller.dart';
 import 'edit_transaction_sheet.dart';
 
 Future<void> showTransactionDetails(
-    BuildContext context,
-    Transaction transaction,
-    ) {
+  BuildContext context,
+  Transaction transaction,
+) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -31,10 +31,7 @@ Future<void> showTransactionDetails(
 class TransactionDetailsSheet extends ConsumerWidget {
   final Transaction transaction;
 
-  const TransactionDetailsSheet({
-    super.key,
-    required this.transaction,
-  });
+  const TransactionDetailsSheet({super.key, required this.transaction});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -70,9 +67,7 @@ class TransactionDetailsSheet extends ConsumerWidget {
     final showBs = ref.watch(showBsDatesProvider);
 
     return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(context).bottom,
-      ),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
         child: Column(
@@ -172,8 +167,9 @@ class TransactionDetailsSheet extends ConsumerWidget {
                     label: 'Date',
                     value: DateFormat('EEEE, MMMM d, yyyy')
                         .format(transaction.transactionDate),
-                    secondaryValue:
-                    showBs ? formatBsDate(transaction.transactionDate) : null,
+                    secondaryValue: showBs
+                        ? formatBsDate(transaction.transactionDate)
+                        : null,
                   ),
                 ],
               ),
@@ -181,11 +177,8 @@ class TransactionDetailsSheet extends ConsumerWidget {
             const SizedBox(height: 14),
             Text(
               'Recorded ${DateFormat('MMM d, yyyy').format(transaction.createdAt)}'
-                  ' \u00b7 ${_sourceLabel(transaction.source)}',
-              style: TextStyle(
-                fontSize: 12,
-                color: scheme.onSurfaceVariant,
-              ),
+              ' \u00b7 ${_sourceLabel(transaction.source)}',
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 16),
             SizedBox(

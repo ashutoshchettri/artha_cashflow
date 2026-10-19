@@ -1,5 +1,5 @@
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,24 +21,24 @@ void main() {
 
   Future<int> insertAccount(String name) {
     final now = DateTime(2026, 10, 14);
-    return db.into(db.financialSources).insert(
-        FinancialSourcesCompanion.insert(
-          name: name,
-          type: 'bank',
-          createdAt: now,
-          updatedAt: now,
-        ));
+    return db
+        .into(db.financialSources)
+        .insert(
+          FinancialSourcesCompanion.insert(
+            name: name,
+            type: 'bank',
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
   }
 
   Widget app() => ProviderScope(
-        overrides: [
-          databaseProvider.overrideWithValue(db),
-        ],
-        child: const MaterialApp(home: SmsTemplatePage()),
-      );
+    overrides: [databaseProvider.overrideWithValue(db)],
+    child: const MaterialApp(home: SmsTemplatePage()),
+  );
 
-  testWidgets('asks for an account before any account exists',
-      (tester) async {
+  testWidgets('asks for an account before any account exists', (tester) async {
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
 
@@ -47,8 +47,9 @@ void main() {
     expect(find.byType(FloatingActionButton), findsNothing);
   });
 
-  testWidgets('lists a saved template with its detected values and account',
-      (tester) async {
+  testWidgets('lists a saved template with its detected values and account', (
+    tester,
+  ) async {
     final accountId = await insertAccount('Global Bank');
 
     await db.appSettingsDao.setValue(
@@ -56,7 +57,8 @@ void main() {
       encodeSmsTemplates([
         SmsCustomTemplate(
           id: 'tpl_saved',
-          exampleSms: 'Global Bank: Rs. 1500.00 debited from A/C 1234 on '
+          exampleSms:
+              'Global Bank: Rs. 1500.00 debited from A/C 1234 on '
               '14/10/2026 10:30:22. Remarks: KFC Payment',
           financialSourceId: accountId,
         ),
@@ -71,8 +73,9 @@ void main() {
     expect(find.text('Global Bank'), findsOneWidget);
   });
 
-  testWidgets('saves a template after the live preview validates it',
-      (tester) async {
+  testWidgets('saves a template after the live preview validates it', (
+    tester,
+  ) async {
     final accountId = await insertAccount('My Wallet');
 
     await tester.pumpWidget(app());
@@ -92,7 +95,7 @@ void main() {
     await tester.enterText(
       find.byType(TextField),
       'My Wallet: Rs. 750.00 spent at Store on 14/10/2026. '
-          'Remarks: Groceries',
+      'Remarks: Groceries',
     );
     await tester.pumpAndSettle();
 
@@ -124,8 +127,9 @@ void main() {
     expect(stored.single.financialSourceId, accountId);
   });
 
-  testWidgets('blocks saving when the example has no readable amount',
-      (tester) async {
+  testWidgets('blocks saving when the example has no readable amount', (
+    tester,
+  ) async {
     await insertAccount('Cash');
 
     await tester.pumpWidget(app());
@@ -171,8 +175,11 @@ void main() {
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
 
-    expect(decodeSmsTemplates(
-      await db.appSettingsDao.getValue(smsTemplatesSettingKey),
-    ), isEmpty);
+    expect(
+      decodeSmsTemplates(
+        await db.appSettingsDao.getValue(smsTemplatesSettingKey),
+      ),
+      isEmpty,
+    );
   });
 }

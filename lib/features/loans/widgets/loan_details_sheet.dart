@@ -1,5 +1,5 @@
 import 'package:drift/drift.dart' show Value;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/currency/currency.dart';
@@ -37,7 +37,7 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
     final parts = (minor.abs() / 100).toStringAsFixed(2).split('.');
     final whole = parts[0].replaceAllMapped(
       RegExp(r'\B(?=(\d{3})+(?!\d))'),
-          (_) => ',',
+      (_) => ',',
     );
     return '${minor < 0 ? '-' : ''}${moneySymbol(currency)}'
         '$whole.${parts[1]}';
@@ -45,7 +45,7 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
 
   String date(DateTime value) =>
       '${value.day.toString().padLeft(2, '0')}/'
-          '${value.month.toString().padLeft(2, '0')}/${value.year}';
+      '${value.month.toString().padLeft(2, '0')}/${value.year}';
 
   @override
   Widget build(BuildContext context) {
@@ -75,8 +75,7 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
     final remaining = remainingAsync.value ?? loan.principalMinor;
     final paid = paidAsync.value ?? 0;
     final principal = loan.principalMinor;
-    final progress =
-    principal <= 0 ? 0.0 : (paid / principal).clamp(0.0, 1.0);
+    final progress = principal <= 0 ? 0.0 : (paid / principal).clamp(0.0, 1.0);
 
     final settled = loan.status == 'paid' || loan.status == 'cancelled';
 
@@ -102,7 +101,9 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
                 children: [
                   CircleAvatar(
                     radius: 25,
-                    backgroundColor: accent.withValues(alpha: isDark ? 0.20 : 0.12),
+                    backgroundColor: accent.withValues(
+                      alpha: isDark ? 0.20 : 0.12,
+                    ),
                     child: Icon(
                       isLent
                           ? Icons.volunteer_activism_outlined
@@ -189,17 +190,13 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
                         value: progress,
                         minHeight: 7,
                         backgroundColor: Colors.white24,
-                        valueColor:
-                        const AlwaysStoppedAnimation(Colors.white),
+                        valueColor: const AlwaysStoppedAnimation(Colors.white),
                       ),
                     ),
                     const SizedBox(height: 7),
                     Text(
                       '${(progress * 100).round()}% repaid',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                      ),
+                      style: const TextStyle(color: Colors.white, fontSize: 12),
                     ),
                   ],
                 ),
@@ -214,12 +211,7 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
               ),
               if (loan.note?.isNotEmpty == true) ...[
                 const SizedBox(height: 12),
-                _infoRow(
-                  Icons.notes_rounded,
-                  loan.note!,
-                  null,
-                  muted: muted,
-                ),
+                _infoRow(Icons.notes_rounded, loan.note!, null, muted: muted),
               ],
 
               if (!settled) ...[
@@ -235,7 +227,9 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
                         label: const Text('Record payment'),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: accent,
-                          side: BorderSide(color: accent.withValues(alpha: 0.5)),
+                          side: BorderSide(
+                            color: accent.withValues(alpha: 0.5),
+                          ),
                           padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
                       ),
@@ -243,9 +237,7 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: FilledButton.icon(
-                        onPressed: _busy
-                            ? null
-                            : () => _settleLoan(remaining),
+                        onPressed: _busy ? null : () => _settleLoan(remaining),
                         icon: const Icon(Icons.check_circle_outline),
                         label: const Text('Settle loan'),
                         style: FilledButton.styleFrom(
@@ -374,10 +366,7 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
   Widget _balanceColumn(String title, String amount) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
-        title,
-        style: const TextStyle(color: Colors.white, fontSize: 12),
-      ),
+      Text(title, style: const TextStyle(color: Colors.white, fontSize: 12)),
       const SizedBox(height: 5),
       Text(
         amount,
@@ -390,22 +379,20 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
   );
 
   Widget _infoRow(
-      IconData icon,
-      String title,
-      String? trailing, {
-        required Color muted,
-      }) =>
-      Row(
-        children: [
-          Icon(icon, size: 18, color: muted),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(title, style: TextStyle(color: muted)),
-          ),
-          if (trailing != null)
-            Text(trailing, style: TextStyle(color: muted)),
-        ],
-      );
+    IconData icon,
+    String title,
+    String? trailing, {
+    required Color muted,
+  }) => Row(
+    children: [
+      Icon(icon, size: 18, color: muted),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(title, style: TextStyle(color: muted)),
+      ),
+      if (trailing != null) Text(trailing, style: TextStyle(color: muted)),
+    ],
+  );
 
   Widget _statusPill(String status, {required bool isDark}) {
     final label = status[0].toUpperCase() + status.substring(1);
@@ -432,11 +419,7 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
       ),
       child: Text(
         label,
-        style: TextStyle(
-          color: fg,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-        ),
+        style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -453,8 +436,7 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
         content: TextField(
           controller: _amountController,
           autofocus: true,
-          keyboardType:
-          const TextInputType.numberWithOptions(decimal: true),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(
             labelText: 'Amount (${currency.code})',
             prefixText: moneySymbol(currency),
@@ -492,15 +474,17 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
 
     await _runAction(() async {
       final now = DateTime.now();
-      await ref.read(loanControllerProvider).addPayment(
-        LoanPaymentsCompanion.insert(
-          loanId: loan.id,
-          amountMinor: amount,
-          paymentDate: now,
-          note: const Value(null),
-          createdAt: now,
-        ),
-      );
+      await ref
+          .read(loanControllerProvider)
+          .addPayment(
+            LoanPaymentsCompanion.insert(
+              loanId: loan.id,
+              amountMinor: amount,
+              paymentDate: now,
+              note: const Value(null),
+              createdAt: now,
+            ),
+          );
     });
   }
 
@@ -571,9 +555,8 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not update loan: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Could not update loan: $e')));
       }
     } finally {
       if (mounted) setState(() => _busy = false);

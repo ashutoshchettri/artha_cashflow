@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
@@ -44,9 +44,8 @@ class CategorySection extends ConsumerWidget {
             const SizedBox(width: 12),
             Text(
               title,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
             ),
           ],
         ),
@@ -104,11 +103,7 @@ class CategorySection extends ConsumerWidget {
                         _confirmDeactivate(context, ref, items[i]);
                       },
                     ),
-                    if (i != items.length - 1)
-                      Divider(
-                        height: 1,
-                        indent: 64,
-                      ),
+                    if (i != items.length - 1) Divider(height: 1, indent: 64),
                   ],
                 ],
               ),
@@ -148,8 +143,6 @@ class CategorySection extends ConsumerWidget {
 
     if (confirmed != true) return;
 
-    await ref
-        .read(categoryControllerProvider)
-        .deactivateCategory(category.id);
+    await ref.read(categoryControllerProvider).deactivateCategory(category.id);
   }
 }

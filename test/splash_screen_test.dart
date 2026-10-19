@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:artha_cashflow/app/splash_screen.dart';
@@ -26,8 +26,9 @@ void _expectHorizontallyCentred(WidgetTester tester, double centre) {
 }
 
 void main() {
-  testWidgets('splash is shown on launch, then the app is revealed',
-      (tester) async {
+  testWidgets('splash is shown on launch, then the app is revealed', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: SplashGate(
@@ -92,8 +93,9 @@ void main() {
     _expectHorizontallyCentred(tester, centre);
   });
 
-  testWidgets('splash content is centred on a phone-sized screen',
-      (tester) async {
+  testWidgets('splash content is centred on a phone-sized screen', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1236, 2745); // 412 x 915 logical
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.resetPhysicalSize);

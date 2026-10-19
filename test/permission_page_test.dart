@@ -1,12 +1,13 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:artha_cashflow/features/settings/permission_page.dart';
 
-const _permissionsChannel =
-    MethodChannel('flutter.baseflow.com/permissions/methods');
+const _permissionsChannel = MethodChannel(
+  'flutter.baseflow.com/permissions/methods',
+);
 const _notificationAccessChannel = MethodChannel('artha/notifications');
 
 /// Runs [body] with [defaultTargetPlatform] forced to [platform], restoring it
@@ -28,31 +29,31 @@ Future<void> _withPlatform(
 void _mockRuntimePermissions(int statusValue) {
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(_permissionsChannel, (call) async {
-    switch (call.method) {
-      case 'checkPermissionStatus':
-        return statusValue;
-      case 'openAppSettings':
-        return true;
-      default:
-        return null;
-    }
-  });
+        switch (call.method) {
+          case 'checkPermissionStatus':
+            return statusValue;
+          case 'openAppSettings':
+            return true;
+          default:
+            return null;
+        }
+      });
 }
 
 /// Answers the app's notification-access channel.
 void _mockNotificationAccess({required bool granted, List<String>? calls}) {
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(_notificationAccessChannel, (call) async {
-    calls?.add(call.method);
-    switch (call.method) {
-      case 'isNotificationAccessGranted':
-        return granted;
-      case 'openNotificationAccessSettings':
-        return true;
-      default:
-        return null;
-    }
-  });
+        calls?.add(call.method);
+        switch (call.method) {
+          case 'isNotificationAccessGranted':
+            return granted;
+          case 'openNotificationAccessSettings':
+            return true;
+          default:
+            return null;
+        }
+      });
 }
 
 Widget _app() => const MaterialApp(home: PermissionPage());
@@ -90,8 +91,9 @@ void main() {
     });
   });
 
-  testWidgets('reads notification access rather than sending notifications',
-      (tester) async {
+  testWidgets('reads notification access rather than sending notifications', (
+    tester,
+  ) async {
     await _withPlatform(TargetPlatform.android, () async {
       _mockRuntimePermissions(1);
       _mockNotificationAccess(granted: false);
@@ -104,8 +106,9 @@ void main() {
     });
   });
 
-  testWidgets('shows every permission as allowed when all are granted',
-      (tester) async {
+  testWidgets('shows every permission as allowed when all are granted', (
+    tester,
+  ) async {
     await _withPlatform(TargetPlatform.android, () async {
       _mockRuntimePermissions(1);
       _mockNotificationAccess(granted: true);
@@ -117,8 +120,9 @@ void main() {
     });
   });
 
-  testWidgets('tapping notification access opens the system settings screen',
-      (tester) async {
+  testWidgets('tapping notification access opens the system settings screen', (
+    tester,
+  ) async {
     await _withPlatform(TargetPlatform.android, () async {
       _mockRuntimePermissions(1);
 
@@ -136,8 +140,9 @@ void main() {
     });
   });
 
-  testWidgets('marks access that does not exist on this platform',
-      (tester) async {
+  testWidgets('marks access that does not exist on this platform', (
+    tester,
+  ) async {
     await _withPlatform(TargetPlatform.iOS, () async {
       await tester.pumpWidget(_app());
       await tester.pumpAndSettle();

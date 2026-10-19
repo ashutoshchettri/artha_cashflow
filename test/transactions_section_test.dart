@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -37,9 +37,7 @@ Transaction _transaction({
 
 Widget _wrap(HomeOverview overview) {
   return ProviderScope(
-    overrides: [
-      selectedCurrencyProvider.overrideWithValue(defaultCurrency),
-    ],
+    overrides: [selectedCurrencyProvider.overrideWithValue(defaultCurrency)],
     child: MaterialApp(
       home: Scaffold(
         body: RecentTransactionsSection(
@@ -51,8 +49,9 @@ Widget _wrap(HomeOverview overview) {
 }
 
 void main() {
-  testWidgets('shows "Transactions" title without a View all button',
-      (tester) async {
+  testWidgets('shows "Transactions" title without a View all button', (
+    tester,
+  ) async {
     final now = DateTime.now();
     final overview = HomeOverview(
       expense: 10000,
@@ -80,8 +79,9 @@ void main() {
     expect(find.text('View all'), findsNothing);
   });
 
-  testWidgets('groups transactions by day and labels income and expense',
-      (tester) async {
+  testWidgets('groups transactions by day and labels income and expense', (
+    tester,
+  ) async {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day, 9);
     final yesterday = today.subtract(const Duration(days: 1));

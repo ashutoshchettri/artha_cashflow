@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:artha_cashflow/core/theme/app_theme.dart';
@@ -24,10 +24,7 @@ void main() {
     AppColors.amoledSurfaceHighest,
   ];
 
-  final lightSurfaces = [
-    AppColors.neutral,
-    Colors.white,
-  ];
+  final lightSurfaces = [AppColors.neutral, Colors.white];
 
   test('dark-mode ink and muted text meet AA on every surface', () {
     for (final surface in darkSurfaces) {
@@ -67,8 +64,10 @@ void main() {
         greaterThanOrEqualTo(4.5),
         reason: 'accent ${accent.toARGB32().toRadixString(16)} as text',
       );
-      expect(_contrast(lifted, AppColors.amoledSurface),
-          greaterThanOrEqualTo(4.5));
+      expect(
+        _contrast(lifted, AppColors.amoledSurface),
+        greaterThanOrEqualTo(4.5),
+      );
 
       // On the brightest cards the accent is an icon/label accent rather
       // than body copy;4:1 keeps it clearly readable there.
