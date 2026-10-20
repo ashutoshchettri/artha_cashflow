@@ -1,16 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui';
 
-import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
-
-const _scallop = StarBorder(
-  points: 8,
-  innerRadiusRatio: 0.88,
-  pointRounding: 0.5,
-  valleyRounding: 0.5,
-);
 
 class SplashGate extends StatefulWidget {
   const SplashGate({
@@ -79,6 +70,15 @@ class _SplashGateState extends State<SplashGate> {
   }
 }
 
+/// Scalloped "cookie" outline, optionally rotated (degrees).
+StarBorder _scallop([double rotation = 0]) => StarBorder(
+  points: 8,
+  innerRadiusRatio: 0.88,
+  pointRounding: 0.5,
+  valleyRounding: 0.5,
+  rotation: rotation,
+);
+
 class SplashScreen extends StatefulWidget {
   const SplashScreen({
     super.key,
@@ -93,12 +93,12 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
-  static const double _nodeBox = 176;
+  // Sizes of the three rings (outer to inner), the logo badge and the icon.
+  static const List<double> _ringSizes = [260, 214, 174];
+  static const double _badgeSize = 148;
+  static const double _iconSize = 106;
 
   late final AnimationController _main;
-
-  _LinePlan? _plan;
-  Size? _planSize;
   bool _configured = false;
 
   @override
@@ -131,14 +131,6 @@ class _SplashScreenState extends State<SplashScreen>
     super.dispose();
   }
 
-  _LinePlan _planFor(Size size) {
-    if (_plan == null || _planSize != size) {
-      _plan = _LinePlan(size);
-      _planSize = size;
-    }
-    return _plan!;
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -150,27 +142,18 @@ class _SplashScreenState extends State<SplashScreen>
       body: LayoutBuilder(
         builder: (context, constraints) {
           final size = constraints.biggest;
-          final plan = _planFor(size);
+          final center = Offset(size.width * 0.5, size.height * 0.38);
 
           return AnimatedBuilder(
             animation: _main,
             builder: (context, _) {
               final v = _main.value;
 
-              final p = const Interval(
-                0.04,
-                0.78,
-                curve: Curves.easeInOutSine,
-              ).transform(v);
-              final rules = const Interval(
+              final bloom = const Interval(
                 0,
-                0.35,
-                curve: Curves.easeOut,
+                0.45,
+                curve: Curves.easeOutBack,
               ).transform(v);
-              final bloom = ((p - plan.centerFraction) / 0.10)
-                  .clamp(0.0, 1.0);
-              final ripple = ((p - plan.centerFraction) / 0.30)
-                  .clamp(0.0, 1.0);
               final text = const Interval(
                 0.55,
                 1,
@@ -180,26 +163,64 @@ class _SplashScreenState extends State<SplashScreen>
               return Stack(
                 fit: StackFit.expand,
                 children: [
-                  CustomPaint(
-                    painter: _ChartPainter(
-                      plan: plan,
-                      progress: p,
-                      rules: rules,
-                      color: scheme.primary,
-                      ruleColor: scheme.outline,
+                  // ── Rotating scalloped rings ──────────────────────────
+                  for (int i = 0; i < _ringSizes.length; i++)
+                    _positioned(
+                      center: center,
+                      size: _ringSizes[i],
+                      child: _Ring(
+                        t: Interval(
+                          0.08 + i * 0.1,
+                          0.62 + i * 0.1,
+                          curve: Curves.easeOutCubic,
+                        ).transform(v),
+                        size: _ringSizes[i],
+                        rotation: (i.isEven ? 1 : -1) * v * 45 + i * 22.5,
+                        color: scheme.primary.withValues(alpha: 0.16 - i * 0.04),
+                      ),
+                    ),
+
+                  // ── Logo badge ────────────────────────────────────────
+                  _positioned(
+                    center: center,
+                    size: _badgeSize,
+                    child: Opacity(
+                      opacity: bloom.clamp(0.0, 1.0),
+                      child: Transform.scale(
+                        scale: bloom,
+                        child: Transform.rotate(
+                          angle: (1 - bloom.clamp(0.0, 1.0)) * -0.6,
+                          child: Container(
+                            width: _badgeSize,
+                            height: _badgeSize,
+                            decoration: ShapeDecoration(
+                              color: scheme.primary,
+                              shape: _scallop(v * 20),
+                              shadows: [
+                                BoxShadow(
+                                  color: scheme.primary.withValues(alpha: 0.35),
+                                  blurRadius: 36,
+                                  offset: const Offset(0, 16),
+                                ),
+                              ],
+                            ),
+                            alignment: Alignment.center,
+                            child: ClipPath(
+                              clipper: ShapeBorderClipper(shape: _scallop()),
+                              child: Image.asset(
+                                'assets/images/app_icon.png',
+                                width: _iconSize,
+                                height: _iconSize,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                  Positioned(
-                    left: plan.center.dx - _nodeBox / 2,
-                    top: plan.center.dy - _nodeBox / 2,
-                    width: _nodeBox,
-                    height: _nodeBox,
-                    child: _Node(
-                      bloom: bloom,
-                      ripple: ripple,
-                      color: scheme.primary,
-                    ),
-                  ),
+
+                  // ── Wordmark ──────────────────────────────────────────
                   Positioned(
                     left: 28,
                     right: 28,
@@ -214,16 +235,12 @@ class _SplashScreenState extends State<SplashScreen>
                           children: [
                             Text(
                               'Artha',
-                              style:
-                              M3ETheme.of(context)
-                                  .typography
-                                  .emphasized
-                                  .displayLarge
-                                  .copyWith(
+                              style: theme.textTheme.displayLarge?.copyWith(
                                 fontSize: 68,
+                                fontWeight: FontWeight.w700,
                                 letterSpacing: 10 - 12.5 * text,
                                 height: 1,
-                                color: scheme.onSurface,
+                                color: scheme.primary,
                               ),
                             ),
                             const SizedBox(height: 12),
@@ -247,281 +264,47 @@ class _SplashScreenState extends State<SplashScreen>
       ),
     );
   }
-}
 
-class _LinePlan {
-  _LinePlan(this.size) {
-    final w = size.width;
-    final h = size.height;
-
-    center = Offset(w * 0.5, h * 0.38);
-    chartTop = h * 0.16;
-    baseline = h * 0.66;
-
-    final points = <Offset>[
-      Offset(-w * 0.06, h * 0.60),
-      Offset(w * 0.12, h * 0.56),
-      Offset(w * 0.26, h * 0.52),
-      Offset(w * 0.38, h * 0.43),
-      center,
-      Offset(w * 0.62, h * 0.33),
-      Offset(w * 0.76, h * 0.29),
-      Offset(w * 0.90, h * 0.245),
-      Offset(w * 1.06, h * 0.14),
-    ];
-
-    startX = points.first.dx;
-    path = _smooth(points);
-    metric = path.computeMetrics().first;
-    length = metric.length;
-
-    var lo = 0.0;
-    var hi = length;
-    for (var i = 0; i < 40; i++) {
-      final mid = (lo + hi) / 2;
-      final tangent = metric.getTangentForOffset(mid);
-      if (tangent != null && tangent.position.dx < center.dx) {
-        lo = mid;
-      } else {
-        hi = mid;
-      }
-    }
-    centerFraction = hi / length;
-  }
-
-  final Size size;
-  late final Offset center;
-  late final double chartTop;
-  late final double baseline;
-  late final double startX;
-  late final Path path;
-  late final PathMetric metric;
-  late final double length;
-  late final double centerFraction;
-
-  static Path _smooth(List<Offset> p) {
-    final path = Path()..moveTo(p.first.dx, p.first.dy);
-
-    for (var i = 0; i < p.length - 1; i++) {
-      final p0 = i == 0 ? p[i] : p[i - 1];
-      final p1 = p[i];
-      final p2 = p[i + 1];
-      final p3 = i + 2 < p.length ? p[i + 2] : p[i + 1];
-
-      final c1 = p1 + (p2 - p0) / 6;
-      final c2 = p2 - (p3 - p1) / 6;
-
-      path.cubicTo(c1.dx, c1.dy, c2.dx, c2.dy, p2.dx, p2.dy);
-    }
-
-    return path;
-  }
-}
-
-class _ChartPainter extends CustomPainter {
-  _ChartPainter({
-    required this.plan,
-    required this.progress,
-    required this.rules,
-    required this.color,
-    required this.ruleColor,
-  });
-
-  final _LinePlan plan;
-  final double progress;
-  final double rules;
-  final Color color;
-  final Color ruleColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const count = 6;
-    final span = plan.baseline - plan.chartTop;
-
-    for (var i = 0; i <= count; i++) {
-      final y = plan.chartTop + span * i / count;
-      final t = Interval(
-        i * 0.07,
-        i * 0.07 + 0.5,
-        curve: Curves.easeOut,
-      ).transform(rules);
-      final a = (i == count ? 0.9 : 0.45) * t;
-
-      canvas.drawLine(
-        Offset(0, y),
-        Offset(size.width, y),
-        Paint()
-          ..strokeWidth = 1
-          ..shader = LinearGradient(
-            colors: [
-              ruleColor.withValues(alpha: 0),
-              ruleColor.withValues(alpha: a),
-              ruleColor.withValues(alpha: a),
-              ruleColor.withValues(alpha: 0),
-            ],
-            stops: const [0, 0.18, 0.82, 1],
-          ).createShader(Rect.fromLTWH(0, 0, size.width, 1)),
-      );
-    }
-
-    if (progress <= 0) return;
-
-    final length = plan.length * progress;
-    final traced = plan.metric.extractPath(0, length);
-    final tangent = plan.metric.getTangentForOffset(length);
-    if (tangent == null) return;
-    final end = tangent.position;
-
-    final fill = Path.from(traced)
-      ..lineTo(end.dx, plan.baseline)
-      ..lineTo(plan.startX, plan.baseline)
-      ..close();
-
-    canvas.drawPath(
-      fill,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            color.withValues(alpha: 0.26),
-            color.withValues(alpha: 0),
-          ],
-        ).createShader(
-          Rect.fromLTRB(0, plan.chartTop, size.width, plan.baseline),
-        ),
+  Widget _positioned({
+    required Offset center,
+    required double size,
+    required Widget child,
+  }) {
+    return Positioned(
+      left: center.dx - size / 2,
+      top: center.dy - size / 2,
+      width: size,
+      height: size,
+      child: child,
     );
-
-    canvas.drawPath(
-      traced,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3.5
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..shader = LinearGradient(
-          colors: [color.withValues(alpha: 0.25), color, color],
-          stops: const [0, 0.5, 1],
-        ).createShader(Rect.fromLTWH(0, 0, size.width, 1)),
-    );
-
-    final headOpacity = (1 - ((progress - 0.94) / 0.06)).clamp(0.0, 1.0);
-    if (headOpacity > 0) {
-      canvas.drawCircle(
-        end,
-        10,
-        Paint()
-          ..color = color.withValues(alpha: 0.5 * headOpacity)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9),
-      );
-      canvas.drawCircle(
-        end,
-        4.5,
-        Paint()..color = color.withValues(alpha: headOpacity),
-      );
-    }
   }
-
-  @override
-  bool shouldRepaint(_ChartPainter old) =>
-      old.progress != progress ||
-          old.rules != rules ||
-          old.color != color ||
-          old.ruleColor != ruleColor ||
-          old.plan != plan;
 }
 
-class _Node extends StatelessWidget {
-  const _Node({
-    required this.bloom,
-    required this.ripple,
+class _Ring extends StatelessWidget {
+  const _Ring({
+    required this.t,
+    required this.size,
+    required this.rotation,
     required this.color,
   });
 
-  final double bloom;
-  final double ripple;
+  final double t;
+  final double size;
+  final double rotation;
   final Color color;
-
-  static const double _icon = 120;
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        CustomPaint(
-          size: const Size.square(176),
-          painter: _ScallopRipplePainter(t: ripple, color: color),
+    if (t <= 0) return const SizedBox.shrink();
+
+    return Opacity(
+      opacity: t.clamp(0.0, 1.0),
+      child: Transform.scale(
+        scale: 0.6 + 0.4 * t,
+        child: DecoratedBox(
+          decoration: ShapeDecoration(color: color, shape: _scallop(rotation)),
         ),
-        Opacity(
-          opacity: bloom,
-          child: Transform.scale(
-            scale: Curves.easeOutBack.transform(bloom),
-            child: Container(
-              width: _icon,
-              height: _icon,
-              decoration: ShapeDecoration(
-                color: color,
-                shape: _scallop,
-                shadows: [
-                  BoxShadow(
-                    color: color.withValues(alpha: 0.32),
-                    blurRadius: 36,
-                    offset: const Offset(0, 16),
-                  ),
-                ],
-              ),
-              alignment: Alignment.center,
-              child: ClipPath(
-                clipper: ShapeBorderClipper(shape: _scallop),
-                child: Image.asset(
-                  'assets/images/app_icon.png',
-                  width: _icon,
-                  height: _icon,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => Icon(
-                    Icons.account_balance_wallet_rounded,
-                    size: 56,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
-}
-
-class _ScallopRipplePainter extends CustomPainter {
-  _ScallopRipplePainter({required this.t, required this.color});
-
-  final double t;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (t <= 0 || t >= 1) return;
-
-    final grow = 28 * Curves.easeOut.transform(t);
-    final rect = Rect.fromCenter(
-      center: size.center(Offset.zero),
-      width: 120 + grow * 2,
-      height: 120 + grow * 2,
-    );
-
-    final path = _scallop.getOuterPath(rect);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..color = color.withValues(alpha: 0.5 * (1 - t)),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_ScallopRipplePainter old) =>
-      old.t != t || old.color != color;
 }
