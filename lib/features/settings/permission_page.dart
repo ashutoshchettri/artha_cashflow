@@ -269,9 +269,6 @@ class _PermissionPageState extends State<PermissionPage>
           bottomNavClearance(context),
         ),
         children: [
-          const _Headline(),
-          const SizedBox(height: 20),
-
           _PermissionsHero(
             grantedCount: grantedCount,
             totalCount: _entries.length,
@@ -387,45 +384,6 @@ BorderRadius _groupRadius(int index, int count) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// Headline
-// ─────────────────────────────────────────────────────────────────────────
-
-class _Headline extends StatelessWidget {
-  const _Headline();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'You\u2019re in control.',
-            style: theme.textTheme.displaySmall?.copyWith(
-              color: scheme.primary,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -1,
-              height: 1.1,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Review what Artha can access, and change it any time.',
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────
 // Hero
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -447,7 +405,7 @@ class _PermissionsHero extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final m3e = M3ETheme.of(context);
-    final onContainer = scheme.onPrimaryContainer;
+    final onContainer = scheme.onTertiaryContainer;
 
     final headline = loading
         ? '\u2026'
@@ -462,7 +420,7 @@ class _PermissionsHero extends StatelessWidget {
 
     return M3ECard(
       variant: M3ECardVariant.filled,
-      color: scheme.primaryContainer,
+      color: scheme.tertiaryContainer,
       expanded: true,
       borderRadius: const BorderRadius.all(Radius.circular(36)),
       padding: const EdgeInsets.all(22),
@@ -506,7 +464,7 @@ class _PermissionsHero extends StatelessWidget {
                 width: 88,
                 height: 88,
                 decoration: ShapeDecoration(
-                  color: scheme.primary.withValues(alpha: 0.22),
+                  color: scheme.tertiary.withValues(alpha: 0.22),
                   shape: kScallop,
                 ),
                 alignment: Alignment.center,
@@ -883,8 +841,6 @@ class _PlatformUnavailable extends StatelessWidget {
         bottomNavClearance(context),
       ),
       children: [
-        const _Headline(),
-        const SizedBox(height: 20),
         Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(

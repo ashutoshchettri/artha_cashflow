@@ -52,9 +52,6 @@ class CategoryPage extends ConsumerWidget {
             bottomNavClearance(context),
           ),
           children: [
-            const _Headline(),
-            const SizedBox(height: 20),
-
             if (!isEmpty && bothResolved) ...[
               if (!isEmpty && bothResolved) ...[
                 _CategoriesHero(
@@ -95,41 +92,6 @@ class CategoryPage extends ConsumerWidget {
 double bottomNavClearance(BuildContext context) =>
     MediaQuery.paddingOf(context).bottom + 124;
 
-class _Headline extends StatelessWidget {
-  const _Headline();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Know your money.',
-            style: theme.textTheme.displaySmall?.copyWith(
-              color: scheme.primary,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -1,
-              height: 1.1,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'The categories that shape how you spend and save.',
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _CategoriesHero extends StatelessWidget {
   final int expenseCount;
   final int incomeCount;
@@ -144,11 +106,11 @@ class _CategoriesHero extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final m3e = M3ETheme.of(context);
-    final onContainer = scheme.onPrimaryContainer;
+    final onContainer = scheme.onTertiaryContainer;
 
     return M3ECard(
       variant: M3ECardVariant.filled,
-      color: scheme.primaryContainer,
+      color: scheme.tertiaryContainer,
       expanded: true,
       borderRadius: const BorderRadius.all(Radius.circular(36)),
       padding: const EdgeInsets.all(22),
@@ -191,7 +153,7 @@ class _CategoriesHero extends StatelessWidget {
                 width: 88,
                 height: 88,
                 decoration: ShapeDecoration(
-                  color: scheme.primary.withValues(alpha: 0.22),
+                  color: scheme.tertiary.withValues(alpha: 0.22),
                   shape: kScallop,
                 ),
                 alignment: Alignment.center,

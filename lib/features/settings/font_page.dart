@@ -52,31 +52,6 @@ class FontPage extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
-            // ── Headline ────────────────────────────────────────────────
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Find your type.',
-                    style: theme.textTheme.displaySmall?.copyWith(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -1,
-                      height: 1.1,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'A fresh look, in every letter.',
-                    style: theme.textTheme.bodyLarge?.copyWith(color: muted),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-
             // ── Current font hero ───────────────────────────────────────
             _CurrentFontCard(font: selectedFont),
 
@@ -157,11 +132,11 @@ class _CurrentFontCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final m3e = M3ETheme.of(context);
-    final onContainer = scheme.onPrimaryContainer;
+    final onContainer = scheme.onTertiaryContainer;
 
     return M3ECard(
       variant: M3ECardVariant.filled,
-      color: scheme.primaryContainer,
+      color: scheme.tertiaryContainer,
       expanded: true,
       borderRadius: const BorderRadius.all(Radius.circular(36)),
       padding: const EdgeInsets.all(24),
@@ -196,7 +171,7 @@ class _CurrentFontCard extends StatelessWidget {
             width: 104,
             height: 104,
             decoration: ShapeDecoration(
-              color: scheme.primary.withValues(alpha: 0.22),
+              color: scheme.tertiary.withValues(alpha: 0.22),
               shape: _scallop,
             ),
             alignment: Alignment.center,

@@ -110,31 +110,6 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Count it your way.',
-                            style: theme.textTheme.displaySmall?.copyWith(
-                              color: scheme.primary,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: -1,
-                              height: 1.1,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Pick the currency used for every amount.',
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              color: muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
                     _CurrentCurrencyCard(currency: selected),
                   ],
                 ),
@@ -250,11 +225,11 @@ class _CurrentCurrencyCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final m3e = M3ETheme.of(context);
-    final onContainer = scheme.onPrimaryContainer;
+    final onContainer = scheme.onTertiaryContainer;
 
     return M3ECard(
       variant: M3ECardVariant.filled,
-      color: scheme.primaryContainer,
+      color: scheme.tertiaryContainer,
       expanded: true,
       borderRadius: const BorderRadius.all(Radius.circular(36)),
       padding: const EdgeInsets.all(24),
@@ -301,7 +276,7 @@ class _CurrentCurrencyCard extends StatelessWidget {
                 width: 92,
                 height: 92,
                 decoration: ShapeDecoration(
-                  color: scheme.primary,
+                  color: scheme.tertiary,
                   shape: _scallop,
                 ),
                 alignment: Alignment.center,

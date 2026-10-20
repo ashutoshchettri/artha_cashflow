@@ -30,10 +30,10 @@ class OverviewCard extends ConsumerWidget {
 
     return M3ECard(
       variant: M3ECardVariant.filled,
-      color: scheme.primaryContainer,
+      color: scheme.tertiaryContainer,
       expanded: true,
       borderRadius: const BorderRadius.all(Radius.circular(36)),
-      padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+      padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
       child: overview.when(
         loading: () => _Content(
           currency: currency,
@@ -84,80 +84,136 @@ class _Content extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final m3e = M3ETheme.of(context);
-    final onContainer = scheme.onPrimaryContainer;
+    final onContainer = scheme.onTertiaryContainer;
 
     final loading = !hasError && net == null;
 
-    final trendIcon = net == null
+    final trendIcon = hasError
+        ? Icons.error_outline_rounded
+        : net == null
         ? Icons.show_chart_rounded
         : net! >= 0
         ? Icons.trending_up_rounded
         : Icons.trending_down_rounded;
 
+    final badgeColor = hasError ? scheme.error : scheme.tertiary;
+    final onBadge = hasError ? scheme.onError : scheme.onTertiary;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
+        // ── Label + period pill ───────────────────────────────────────
         Row(
           children: [
             Expanded(
-              child: Column(
+              child: Text(
+                'Net cash flow',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: m3e.typography.emphasized.labelLarge.copyWith(
+                  color: onContainer.withValues(alpha: 0.85),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+              decoration: BoxDecoration(
+                color: onContainer.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.calendar_today_rounded,
+                    size: 12,
+                    color: onContainer,
+                  ),
+                  const SizedBox(width: 6),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 130),
+                    child: Text(
+                      filterLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: onContainer,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+
+        // ── Amount + badge ────────────────────────────────────────────
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: hasError
+                  ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Net cash flow',
-                    style: m3e.typography.emphasized.labelLarge.copyWith(
-                      color: onContainer.withValues(alpha: 0.85),
+                    'Unable to load',
+                    style: m3e.typography.emphasized.headlineSmall
+                        .copyWith(color: onContainer),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Please try again in a moment.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: onContainer.withValues(alpha: 0.8),
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  if (hasError)
-                    Text(
-                      'Unable to load',
-                      style: m3e.typography.emphasized.headlineSmall.copyWith(
-                        color: onContainer,
-                      ),
-                    )
-                  else if (loading)
-                    Text(
-                      '…',
-                      style: m3e.typography.emphasized.headlineMedium.copyWith(
-                        color: onContainer,
-                        fontSize: 40,
-                      ),
-                    )
-                  else
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        _formatSigned(net!, currency),
-                        style: m3e.typography.emphasized.headlineMedium
-                            .copyWith(
-                          color: onContainer,
-                          fontSize: 40,
-                          letterSpacing: -1,
-                        ),
-                      ),
-                    ),
                 ],
+              )
+                  : loading
+                  ? Align(
+                alignment: Alignment.centerLeft,
+                child: _Skeleton(
+                  width: 170,
+                  height: 38,
+                  color: onContainer,
+                ),
+              )
+                  : FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  _formatSigned(net!, currency),
+                  style: m3e.typography.emphasized.headlineMedium
+                      .copyWith(
+                    color: onContainer,
+                    fontSize: 40,
+                    letterSpacing: -1,
+                    fontFeatures: const [
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: 12),
             Container(
               width: 64,
               height: 64,
-              decoration: ShapeDecoration(
-                color: scheme.primary,
-                shape: _scallop,
-              ),
+              decoration: ShapeDecoration(color: badgeColor, shape: _scallop),
               alignment: Alignment.center,
-              child: Icon(trendIcon, size: 28, color: scheme.onPrimary),
+              child: Icon(trendIcon, size: 28, color: onBadge),
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        if (!hasError)
+
+        // ── Income / expense tiles ────────────────────────────────────
+        if (!hasError) ...[
+          const SizedBox(height: 16),
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -166,8 +222,8 @@ class _Content extends StatelessWidget {
                   child: _MetricTile(
                     label: 'Income',
                     icon: Icons.arrow_downward_rounded,
-                    badgeColor: scheme.primary,
-                    onBadge: scheme.onPrimary,
+                    badgeColor: scheme.tertiary,
+                    onBadge: scheme.onTertiary,
                     value: income,
                     currency: currency,
                     textColor: onContainer,
@@ -188,6 +244,7 @@ class _Content extends StatelessWidget {
               ],
             ),
           ),
+        ],
       ],
     );
   }
@@ -231,8 +288,7 @@ class _MetricTile extends StatelessWidget {
               Container(
                 width: 28,
                 height: 28,
-                decoration:
-                ShapeDecoration(color: badgeColor, shape: _scallop),
+                decoration: ShapeDecoration(color: badgeColor, shape: _scallop),
                 alignment: Alignment.center,
                 child: Icon(icon, size: 14, color: onBadge),
               ),
@@ -251,12 +307,7 @@ class _MetricTile extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           if (value == null)
-            Text(
-              '…',
-              style: m3e.typography.emphasized.headlineSmall.copyWith(
-                color: textColor,
-              ),
-            )
+            _Skeleton(width: 84, height: 22, color: textColor)
           else
             FittedBox(
               fit: BoxFit.scaleDown,
@@ -267,10 +318,36 @@ class _MetricTile extends StatelessWidget {
                   color: textColor,
                   fontSize: 22,
                   letterSpacing: -0.4,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Soft placeholder bar shown while amounts load.
+class _Skeleton extends StatelessWidget {
+  final double width;
+  final double height;
+  final Color color;
+
+  const _Skeleton({
+    required this.width,
+    required this.height,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
       ),
     );
   }

@@ -11,6 +11,35 @@ import '../../../providers/loan_controller.dart';
 import '../../settings/widgets/expressive_bits.dart';
 import 'loan_status_pill.dart';
 
+/// Large outer corners on the first/last row, small ones in between.
+BorderRadius _groupRadius(int index, int count) {
+  const outer = Radius.circular(28);
+  const inner = Radius.circular(8);
+  final isFirst = index == 0;
+  final isLast = index == count - 1;
+
+  return BorderRadius.only(
+    topLeft: isFirst ? outer : inner,
+    topRight: isFirst ? outer : inner,
+    bottomLeft: isLast ? outer : inner,
+    bottomRight: isLast ? outer : inner,
+  );
+}
+
+class _MetaData {
+  final IconData icon;
+  final String label;
+  final String value;
+  final bool isWarning;
+
+  const _MetaData({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.isWarning = false,
+  });
+}
+
 class LoanDetailsSheet extends ConsumerStatefulWidget {
   final Loan loan;
 
@@ -65,10 +94,35 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
     final remaining = remainingAsync.value ?? loan.principalMinor;
     final paid = paidAsync.value ?? 0;
     final principal = loan.principalMinor;
-    final progress =
-    principal <= 0 ? 0.0 : (paid / principal).clamp(0.0, 1.0);
+    final progress = principal <= 0
+        ? 0.0
+        : (paid / principal).clamp(0.0, 1.0).toDouble();
 
     final settled = loan.status == 'paid' || loan.status == 'cancelled';
+
+    final due = loan.dueDate;
+    final overdue = due != null && !settled && due.isBefore(DateTime.now());
+
+    final meta = <_MetaData>[
+      _MetaData(
+        icon: Icons.calendar_today_outlined,
+        label: 'Started',
+        value: _date(loan.startDate),
+      ),
+      if (due != null)
+        _MetaData(
+          icon: overdue ? Icons.warning_amber_rounded : Icons.event_rounded,
+          label: overdue ? 'Due date · Overdue' : 'Due date',
+          value: _date(due),
+          isWarning: overdue,
+        ),
+      if (loan.note?.isNotEmpty == true)
+        _MetaData(
+          icon: Icons.notes_rounded,
+          label: 'Note',
+          value: loan.note!,
+        ),
+    ];
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -79,6 +133,7 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
             const SheetHandle(),
             const SizedBox(height: 18),
 
+            // ── Header ──────────────────────────────────────────────────
             Row(
               children: [
                 ScallopBadge(
@@ -101,18 +156,36 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
                           color: scheme.onSurface,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        isLent ? 'Money you lent' : 'Money you borrowed',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          LoanStatusPill(status: loan.status),
+                          Text(
+                            isLent ? 'Money you lent' : 'Money you borrowed',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 8),
-                LoanStatusPill(status: loan.status),
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  tooltip: 'Close',
+                  icon: const Icon(Icons.close_rounded, size: 22),
+                  style: IconButton.styleFrom(
+                    backgroundColor: scheme.surfaceContainerHighest,
+                    foregroundColor: scheme.onSurface,
+                    fixedSize: const Size(44, 44),
+                    shape: const CircleBorder(),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 20),
@@ -128,28 +201,25 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
               formatMoney: _money,
             ),
 
-            const SizedBox(height: 20),
-
-            _MetaRow(
-              icon: Icons.calendar_today_outlined,
-              label: 'Started ${_date(loan.startDate)}',
-              trailing: loan.dueDate == null
-                  ? null
-                  : 'Due ${_date(loan.dueDate!)}',
-            ),
-            if (loan.note?.isNotEmpty == true) ...[
-              const SizedBox(height: 10),
-              _MetaRow(
-                icon: Icons.notes_rounded,
-                label: loan.note!,
+            const SizedBox(height: 24),
+            const _SectionLabel(text: 'Details'),
+            const SizedBox(height: 10),
+            for (int i = 0; i < meta.length; i++) ...[
+              _MetaTile(
+                data: meta[i],
+                borderRadius: _groupRadius(i, meta.length),
               ),
+              if (i != meta.length - 1) const SizedBox(height: 3),
             ],
 
             if (!settled) ...[
-              const SizedBox(height: 22),
+              const SizedBox(height: 24),
+              const _SectionLabel(text: 'Actions'),
+              const SizedBox(height: 10),
               _ActionRow(
                 busy: _busy,
                 accent: accent,
+                onAccent: isLent ? scheme.onPrimary : scheme.onTertiary,
                 remaining: remaining,
                 onRecord: () => _recordPayment(remaining),
                 onSettle: () => _settleLoan(remaining),
@@ -201,7 +271,9 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
 
     await _runAction(() async {
       final now = DateTime.now();
-      await ref.read(loanControllerProvider).addPayment(
+      await ref
+          .read(loanControllerProvider)
+          .addPayment(
         LoanPaymentsCompanion.insert(
           loanId: loan.id,
           amountMinor: amount,
@@ -315,6 +387,32 @@ class _LoanDetailsSheetState extends ConsumerState<LoanDetailsSheet> {
 }
 
 // ─────────────────────────────────────────────────────────────────────────
+// Section label
+// ─────────────────────────────────────────────────────────────────────────
+
+class _SectionLabel extends StatelessWidget {
+  final String text;
+
+  const _SectionLabel({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final m3e = M3ETheme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Text(
+        text,
+        style: m3e.typography.emphasized.titleSmall.copyWith(
+          color: scheme.primary,
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
 // Hero
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -389,7 +487,7 @@ class _BalanceHero extends StatelessWidget {
                           style: m3e.typography.emphasized.headlineMedium
                               .copyWith(
                             color: onContainer,
-                            fontSize: 36,
+                            fontSize: 38,
                             letterSpacing: -1,
                             fontFeatures: const [
                               FontFeature.tabularFigures(),
@@ -406,7 +504,7 @@ class _BalanceHero extends StatelessWidget {
                 width: 76,
                 height: 76,
                 decoration: ShapeDecoration(
-                  color: scheme.tertiary.withValues(alpha: 0.22),
+                  color: scheme.tertiary,
                   shape: kScallop,
                 ),
                 alignment: Alignment.center,
@@ -415,7 +513,7 @@ class _BalanceHero extends StatelessWidget {
                       ? Icons.check_rounded
                       : Icons.account_balance_wallet_rounded,
                   size: 34,
-                  color: onContainer,
+                  color: scheme.onTertiary,
                 ),
               ),
             ],
@@ -439,17 +537,18 @@ class _BalanceHero extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           ClipRRect(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(999),
             child: LinearProgressIndicator(
               value: progress,
-              minHeight: 6,
+              minHeight: 10,
               backgroundColor: onContainer.withValues(alpha: 0.2),
               valueColor: AlwaysStoppedAnimation(onContainer),
             ),
           ),
           const SizedBox(height: 8),
           Text(
-            '${(progress * 100).round()}% of principal ${settled ? 'settled' : 'repaid'}',
+            '${(progress * 100).round()}% of principal '
+                '${settled ? 'settled' : 'repaid'}',
             style: theme.textTheme.bodySmall?.copyWith(
               color: onContainer.withValues(alpha: 0.82),
             ),
@@ -461,56 +560,62 @@ class _BalanceHero extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// Meta rows
+// Detail tiles
 // ─────────────────────────────────────────────────────────────────────────
 
-class _MetaRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String? trailing;
+class _MetaTile extends StatelessWidget {
+  final _MetaData data;
+  final BorderRadius borderRadius;
 
-  const _MetaRow({
-    required this.icon,
-    required this.label,
-    this.trailing,
-  });
+  const _MetaTile({required this.data, required this.borderRadius});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 18, color: scheme.onSurfaceVariant),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              label,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: scheme.onSurface,
-                height: 1.4,
-              ),
-            ),
-          ),
-          if (trailing != null) ...[
-            const SizedBox(width: 12),
-            Text(
-              trailing!,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
+    final accent = data.isWarning ? scheme.error : scheme.primary;
+
+    return Material(
+      color: data.isWarning
+          ? scheme.errorContainer
+          : scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(borderRadius: borderRadius),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            ScallopBadge(icon: data.icon, accent: accent, size: 44),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    data.label,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: data.isWarning
+                          ? scheme.onErrorContainer.withValues(alpha: 0.8)
+                          : scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    data.value,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      height: 1.35,
+                      color: data.isWarning
+                          ? scheme.onErrorContainer
+                          : scheme.onSurface,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -523,6 +628,7 @@ class _MetaRow extends StatelessWidget {
 class _ActionRow extends StatelessWidget {
   final bool busy;
   final Color accent;
+  final Color onAccent;
   final int remaining;
   final VoidCallback onRecord;
   final VoidCallback onSettle;
@@ -530,6 +636,7 @@ class _ActionRow extends StatelessWidget {
   const _ActionRow({
     required this.busy,
     required this.accent,
+    required this.onAccent,
     required this.remaining,
     required this.onRecord,
     required this.onSettle,
@@ -537,41 +644,51 @@ class _ActionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final scheme = Theme.of(context).colorScheme;
+
+    return Column(
       children: [
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: busy || remaining <= 0 ? null : onRecord,
-            icon: const Icon(Icons.payments_outlined),
-            label: const Text('Record payment'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: accent,
-              side: BorderSide(color: accent.withValues(alpha: 0.5)),
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
+        SizedBox(
+          width: double.infinity,
+          height: 56,
           child: FilledButton.icon(
             onPressed: busy ? null : onSettle,
             icon: busy
-                ? const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
+                ? SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: onAccent,
+              ),
             )
-                : const Icon(Icons.check_circle_outline),
-            label: const Text('Settle loan'),
+                : const Icon(Icons.check_circle_outline_rounded),
+            label: const Text(
+              'Settle loan',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            ),
             style: FilledButton.styleFrom(
               backgroundColor: accent,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
+              foregroundColor: onAccent,
+              shape: const StadiumBorder(),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          height: 56,
+          child: FilledButton.icon(
+            onPressed: busy || remaining <= 0 ? null : onRecord,
+            icon: const Icon(Icons.payments_outlined),
+            label: const Text(
+              'Record payment',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            ),
+            style: FilledButton.styleFrom(
+              backgroundColor: scheme.secondaryContainer,
+              foregroundColor: scheme.onSecondaryContainer,
+              shape: const StadiumBorder(),
             ),
           ),
         ),
@@ -601,20 +718,11 @@ class _PaymentHistory extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final m3e = M3ETheme.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text(
-            'Payment history',
-            style: m3e.typography.emphasized.titleSmall.copyWith(
-              color: scheme.primary,
-            ),
-          ),
-        ),
+        const _SectionLabel(text: 'Payment history'),
         const SizedBox(height: 10),
         paymentsAsync.when(
           loading: () => Container(
@@ -637,13 +745,16 @@ class _PaymentHistory extends StatelessWidget {
           error: (_, _) => Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: scheme.errorContainer.withValues(alpha: 0.4),
+              color: scheme.errorContainer,
               borderRadius: BorderRadius.circular(28),
             ),
             child: Row(
               children: [
-                Icon(Icons.error_outline_rounded,
-                    color: scheme.error, size: 20),
+                Icon(
+                  Icons.error_outline_rounded,
+                  color: scheme.onErrorContainer,
+                  size: 20,
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -660,8 +771,10 @@ class _PaymentHistory extends StatelessWidget {
             if (payments.isEmpty) {
               return Container(
                 width: double.infinity,
-                padding:
-                const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 28,
+                  horizontal: 20,
+                ),
                 decoration: BoxDecoration(
                   color: scheme.surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(28),
@@ -670,8 +783,8 @@ class _PaymentHistory extends StatelessWidget {
                   children: [
                     ScallopBadge(
                       icon: Icons.receipt_long_outlined,
-                      accent: scheme.onSurfaceVariant,
-                      size: 56,
+                      accent: scheme.primary,
+                      size: 60,
                     ),
                     const SizedBox(height: 12),
                     Text(
@@ -702,6 +815,7 @@ class _PaymentHistory extends StatelessWidget {
                     formatMoney: formatMoney,
                     formatDate: formatDate,
                     accent: accent,
+                    borderRadius: _groupRadius(i, payments.length),
                   ),
                   if (i != payments.length - 1) const SizedBox(height: 3),
                 ],
@@ -719,12 +833,14 @@ class _PaymentRow extends StatelessWidget {
   final String Function(int) formatMoney;
   final String Function(DateTime) formatDate;
   final Color accent;
+  final BorderRadius borderRadius;
 
   const _PaymentRow({
     required this.payment,
     required this.formatMoney,
     required this.formatDate,
     required this.accent,
+    required this.borderRadius,
   });
 
   @override
@@ -732,50 +848,47 @@ class _PaymentRow extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        children: [
-          ScallopBadge(
-            icon: Icons.check_rounded,
-            accent: accent,
-            size: 40,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  formatDate(payment.paymentDate),
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (payment.note?.isNotEmpty == true)
+    return Material(
+      color: scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(borderRadius: borderRadius),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            ScallopBadge(icon: Icons.check_rounded, accent: accent, size: 42),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    payment.note!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
+                    formatDate(payment.paymentDate),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-              ],
+                  if (payment.note?.isNotEmpty == true)
+                    Text(
+                      payment.note!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
-          Text(
-            formatMoney(payment.amountMinor),
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: accent,
+            const SizedBox(width: 8),
+            Text(
+              formatMoney(payment.amountMinor),
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: accent,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -804,15 +917,21 @@ class _RecordPaymentDialog extends StatelessWidget {
     final scheme = theme.colorScheme;
     final m3e = M3ETheme.of(context);
 
+    OutlineInputBorder border([BorderSide side = BorderSide.none]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(24),
+          borderSide: side,
+        );
+
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(32)),
-      backgroundColor: scheme.surface,
-      surfaceTintColor: scheme.surfaceTint,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(36)),
+      backgroundColor: scheme.surfaceContainerHigh,
+      surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 22),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -822,17 +941,16 @@ class _RecordPaymentDialog extends StatelessWidget {
                   ScallopBadge(
                     icon: Icons.payments_outlined,
                     accent: scheme.primary,
-                    size: 48,
+                    size: 52,
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Record payment',
-                          style:
-                          m3e.typography.emphasized.titleLarge.copyWith(
+                          style: m3e.typography.emphasized.titleLarge.copyWith(
                             color: scheme.onSurface,
                           ),
                         ),
@@ -852,68 +970,65 @@ class _RecordPaymentDialog extends StatelessWidget {
               TextField(
                 controller: controller,
                 autofocus: true,
-                keyboardType:
-                const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 style: theme.textTheme.bodyMedium,
                 decoration: InputDecoration(
                   labelText: 'Amount (${currency.code})',
                   prefixText: moneySymbol(currency),
                   filled: true,
-                  fillColor: scheme.surfaceContainerHigh,
+                  fillColor: scheme.surfaceContainerHighest,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 16,
                   ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    borderSide: BorderSide.none,
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    borderSide: BorderSide.none,
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    borderSide:
+                  border: border(),
+                  enabledBorder: border(),
+                  focusedBorder: border(
                     BorderSide(color: scheme.primary, width: 2),
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 22),
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                    child: SizedBox(
+                      height: 52,
+                      child: FilledButton.tonal(
+                        onPressed: () => Navigator.of(context).pop(),
+                        style: FilledButton.styleFrom(
+                          shape: const StadiumBorder(),
+                        ),
+                        child: const Text(
+                          'Cancel',
+                          style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
-                      child: const Text('Cancel'),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: FilledButton(
-                      onPressed: () {
-                        final parsed =
-                        double.tryParse(controller.text.trim());
-                        if (parsed == null || parsed <= 0) return;
-                        final minor = (parsed * 100).round();
-                        if (!validateAmount(minor)) return;
-                        Navigator.of(context).pop(minor);
-                      },
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                    child: SizedBox(
+                      height: 52,
+                      child: FilledButton(
+                        onPressed: () {
+                          final parsed = double.tryParse(
+                            controller.text.trim(),
+                          );
+                          if (parsed == null || parsed <= 0) return;
+                          final minor = (parsed * 100).round();
+                          if (!validateAmount(minor)) return;
+                          Navigator.of(context).pop(minor);
+                        },
+                        style: FilledButton.styleFrom(
+                          shape: const StadiumBorder(),
                         ),
-                      ),
-                      child: const Text(
-                        'Record',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                        child: const Text(
+                          'Record',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
                       ),
                     ),
                   ),
@@ -943,14 +1058,14 @@ class _SettleConfirmDialog extends StatelessWidget {
     final m3e = M3ETheme.of(context);
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(32)),
-      backgroundColor: scheme.surface,
-      surfaceTintColor: scheme.surfaceTint,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(36)),
+      backgroundColor: scheme.surfaceContainerHigh,
+      surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+          padding: const EdgeInsets.fromLTRB(24, 28, 24, 22),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -959,10 +1074,10 @@ class _SettleConfirmDialog extends StatelessWidget {
                 child: ScallopBadge(
                   icon: Icons.check_circle_rounded,
                   accent: scheme.primary,
-                  size: 68,
+                  size: 76,
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 20),
               Text(
                 'Settle this loan?',
                 textAlign: TextAlign.center,
@@ -982,34 +1097,37 @@ class _SettleConfirmDialog extends StatelessWidget {
                   height: 1.45,
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(false),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                    child: SizedBox(
+                      height: 52,
+                      child: FilledButton.tonal(
+                        onPressed: () => Navigator.of(context).pop(false),
+                        style: FilledButton.styleFrom(
+                          shape: const StadiumBorder(),
+                        ),
+                        child: const Text(
+                          'Cancel',
+                          style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
-                      child: const Text('Cancel'),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: FilledButton(
-                      onPressed: () => Navigator.of(context).pop(true),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                    child: SizedBox(
+                      height: 52,
+                      child: FilledButton(
+                        onPressed: () => Navigator.of(context).pop(true),
+                        style: FilledButton.styleFrom(
+                          shape: const StadiumBorder(),
                         ),
-                      ),
-                      child: const Text(
-                        'Settle',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                        child: const Text(
+                          'Settle',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
                       ),
                     ),
                   ),

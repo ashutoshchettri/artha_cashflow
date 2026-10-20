@@ -173,9 +173,6 @@ class _WalletNotificationsPageState
             bottomNavClearance(context),
           ),
           children: [
-            const _Headline(),
-            const SizedBox(height: 20),
-
             _StatusHero(
               accessGranted: _accessGranted,
               listener: _listener,
@@ -219,45 +216,6 @@ class _WalletNotificationsPageState
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// Header
-// ─────────────────────────────────────────────────────────────────────────
-
-class _Headline extends StatelessWidget {
-  const _Headline();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Stay in the loop.',
-            style: theme.textTheme.displaySmall?.copyWith(
-              color: scheme.primary,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -1,
-              height: 1.1,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Let Artha read the wallet notifications you choose.',
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────
 // Status hero
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -281,7 +239,7 @@ class _StatusHero extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final m3e = M3ETheme.of(context);
-    final onContainer = scheme.onPrimaryContainer;
+    final onContainer = scheme.onTertiaryContainer;
 
     final headline = accessGranted ? 'Connected' : 'Access needed';
     final sub = accessGranted
@@ -292,7 +250,7 @@ class _StatusHero extends StatelessWidget {
 
     return M3ECard(
       variant: M3ECardVariant.filled,
-      color: scheme.primaryContainer,
+      color: scheme.tertiaryContainer,
       expanded: true,
       borderRadius: const BorderRadius.all(Radius.circular(36)),
       padding: const EdgeInsets.all(22),
@@ -336,7 +294,7 @@ class _StatusHero extends StatelessWidget {
                 width: 88,
                 height: 88,
                 decoration: ShapeDecoration(
-                  color: scheme.primary.withValues(alpha: 0.22),
+                  color: scheme.tertiary.withValues(alpha: 0.22),
                   shape: kScallop,
                 ),
                 alignment: Alignment.center,
@@ -960,8 +918,6 @@ class _PlatformUnavailable extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _Headline(),
-          const SizedBox(height: 20),
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(

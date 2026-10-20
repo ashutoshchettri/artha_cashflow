@@ -49,31 +49,6 @@ class CalendarPage extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
-            // ── Headline ────────────────────────────────────────────────
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Mark your days.',
-                    style: theme.textTheme.displaySmall?.copyWith(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -1,
-                      height: 1.1,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Choose how dates appear across Artha.',
-                    style: theme.textTheme.bodyLarge?.copyWith(color: muted),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-
             // ── Live "Today" preview ────────────────────────────────────
             _TodayCard(today: today, system: selected),
 
@@ -152,12 +127,12 @@ class _TodayCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final m3e = M3ETheme.of(context);
-    final onContainer = scheme.onPrimaryContainer;
+    final onContainer = scheme.onTertiaryContainer;
     final isNepali = system == CalendarSystem.nepali;
 
     return M3ECard(
       variant: M3ECardVariant.filled,
-      color: scheme.primaryContainer,
+      color: scheme.tertiaryContainer,
       expanded: true,
       borderRadius: const BorderRadius.all(Radius.circular(36)),
       padding: const EdgeInsets.all(24),
@@ -202,7 +177,7 @@ class _TodayCard extends StatelessWidget {
                 width: 92,
                 height: 92,
                 decoration: ShapeDecoration(
-                  color: scheme.primary,
+                  color: scheme.tertiary,
                   shape: _scallop,
                 ),
                 alignment: Alignment.center,

@@ -165,9 +165,6 @@ class _AppLockPageState extends State<AppLockPage> {
               bottomNavClearance(context),
             ),
             children: [
-              const _Headline(),
-              const SizedBox(height: 20),
-
               _AppLockHero(
                 enabled: _enabled,
                 loading: _loading,
@@ -242,45 +239,6 @@ class _AppLockPageState extends State<AppLockPage> {
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// Header
-// ─────────────────────────────────────────────────────────────────────────
-
-class _Headline extends StatelessWidget {
-  const _Headline();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Your data, behind a lock.',
-            style: theme.textTheme.displaySmall?.copyWith(
-              color: scheme.primary,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -1,
-              height: 1.1,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Require authentication to reopen Artha.',
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────
 // Hero
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -315,7 +273,7 @@ class _AppLockHero extends StatelessWidget {
 
     return M3ECard(
       variant: M3ECardVariant.filled,
-      color: scheme.primaryContainer,
+      color: scheme.tertiaryContainer,
       expanded: true,
       borderRadius: const BorderRadius.all(Radius.circular(36)),
       padding: const EdgeInsets.all(22),
@@ -331,7 +289,7 @@ class _AppLockHero extends StatelessWidget {
                     Text(
                       'App Lock',
                       style: theme.textTheme.titleSmall?.copyWith(
-                        color: scheme.onPrimaryContainer
+                        color: scheme.onTertiaryContainer
                             .withValues(alpha: 0.8),
                       ),
                     ),
@@ -339,7 +297,7 @@ class _AppLockHero extends StatelessWidget {
                     Text(
                       headline,
                       style: m3e.typography.emphasized.headlineSmall.copyWith(
-                        color: scheme.onPrimaryContainer,
+                        color: scheme.onTertiaryContainer,
                         fontSize: 30,
                         letterSpacing: -0.6,
                       ),
@@ -348,7 +306,7 @@ class _AppLockHero extends StatelessWidget {
                     Text(
                       sub,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: scheme.onPrimaryContainer
+                        color: scheme.onTertiaryContainer
                             .withValues(alpha: 0.82),
                         height: 1.4,
                       ),
@@ -361,7 +319,7 @@ class _AppLockHero extends StatelessWidget {
                 width: 88,
                 height: 88,
                 decoration: ShapeDecoration(
-                  color: scheme.primary.withValues(alpha: 0.22),
+                  color: scheme.tertiary.withValues(alpha: 0.22),
                   shape: kScallop,
                 ),
                 alignment: Alignment.center,
@@ -385,7 +343,7 @@ class _AppLockHero extends StatelessWidget {
                     ? Icons.verified_user_rounded
                     : Icons.shield_outlined,
                 label: enabled ? 'Protection on' : 'Protection off',
-                color: scheme.onPrimaryContainer,
+                color: scheme.onTertiaryContainer,
               ),
               const HeroPill(
                 icon: Icons.fingerprint_rounded,

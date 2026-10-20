@@ -97,31 +97,6 @@ class ThemePage extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
-            // ── Headline ────────────────────────────────────────────────
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Pick your look.',
-                    style: theme.textTheme.displaySmall?.copyWith(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -1,
-                      height: 1.1,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Light, dark and every colour in between.',
-                    style: theme.textTheme.bodyLarge?.copyWith(color: muted),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-
             // ── Live preview hero ───────────────────────────────────────
             _PreviewCard(
               modeLabel: modeLabel,
@@ -517,11 +492,11 @@ class _PreviewCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final m3e = M3ETheme.of(context);
-    final onContainer = scheme.onPrimaryContainer;
+    final onContainer = scheme.onTertiaryContainer;
 
     return M3ECard(
       variant: M3ECardVariant.filled,
-      color: scheme.primaryContainer,
+      color: scheme.tertiaryContainer,
       expanded: true,
       borderRadius: const BorderRadius.all(Radius.circular(36)),
       padding: const EdgeInsets.all(22),
@@ -568,14 +543,14 @@ class _PreviewCard extends StatelessWidget {
                 width: 92,
                 height: 92,
                 decoration: ShapeDecoration(
-                  color: scheme.primary,
+                  color: scheme.tertiary,
                   shape: _scallop,
                 ),
                 alignment: Alignment.center,
                 child: Text(
                   'Aa',
                   style: theme.textTheme.headlineMedium?.copyWith(
-                    color: scheme.onPrimary,
+                    color: scheme.onTertiary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -668,7 +643,7 @@ class _ModeCard extends StatelessWidget {
                     child: Icon(
                       selected ? Icons.check_rounded : icon,
                       size: 22,
-                      color: selected ? scheme.onTertiary : scheme.tertiary,
+                      color: selected ? scheme.onPrimary : scheme.primary,
                     ),
                   ),
                   const SizedBox(height: 12),

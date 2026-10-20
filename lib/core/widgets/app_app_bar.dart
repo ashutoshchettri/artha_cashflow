@@ -36,7 +36,16 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
     final routeCanPop = ModalRoute.of(context)?.canPop ?? false;
     final showBack = leading == null && (showBackButton ?? routeCanPop);
 
-    final scallopButtonStyle = IconButton.styleFrom(
+    final backButtonStyle = IconButton.styleFrom(
+      backgroundColor: scheme.surfaceContainerHigh,
+      foregroundColor: scheme.onSurface,
+      fixedSize: const Size(46, 46),
+      minimumSize: const Size(46, 46),
+      padding: EdgeInsets.zero,
+      shape: const CircleBorder(),
+    );
+
+    final actionButtonStyle = IconButton.styleFrom(
       backgroundColor: scheme.primary,
       foregroundColor: scheme.onPrimary,
       fixedSize: const Size(46, 46),
@@ -50,7 +59,7 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
       leadingWidget = leading;
     } else if (showBack) {
       leadingWidget = IconButton(
-        style: scallopButtonStyle,
+        style: backButtonStyle,
         tooltip: MaterialLocalizations.of(context).backButtonTooltip,
         icon: const Icon(Icons.arrow_back_rounded, size: 22),
         onPressed: () => Navigator.of(context).maybePop(),
@@ -128,7 +137,7 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
                       Theme(
                         data: theme.copyWith(
                           iconButtonTheme: IconButtonThemeData(
-                            style: scallopButtonStyle,
+                            style: actionButtonStyle,
                           ),
                         ),
                         child: Row(

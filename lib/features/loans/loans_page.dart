@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/currency/currency.dart';
-import '../../core/database/app_database.dart';
 import '../../core/widgets/app_app_bar.dart';
+import '../../core/database/app_database.dart';
 import '../../providers/currency_provider.dart';
 import '../../providers/loan_provider.dart';
 import '../settings/category_page.dart';
@@ -12,6 +12,10 @@ import '../settings/widgets/expressive_bits.dart';
 import 'widgets/add_loan_sheet.dart';
 import 'widgets/loan_details_sheet.dart';
 import 'widgets/loan_status_pill.dart';
+
+const _kSheetShape = RoundedRectangleBorder(
+  borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
+);
 
 class LoansPage extends ConsumerStatefulWidget {
   const LoansPage({super.key});
@@ -39,9 +43,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-      ),
+      shape: _kSheetShape,
       showDragHandle: false,
       builder: (_) => const AddLoanSheet(),
     );
@@ -58,28 +60,16 @@ class _LoansPageState extends ConsumerState<LoansPage> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-      ),
+      shape: _kSheetShape,
       showDragHandle: false,
       builder: (_) => LoanDetailsSheet(loan: loan),
     );
   }
 
-  Widget _addLoanAction() {
-    return Padding(
-      padding: const EdgeInsets.only(right: 12),
-      child: IconButton(
-        icon: const Icon(Icons.add_rounded),
-        tooltip: 'Add loan',
-        onPressed: _addLoan,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     final currency = ref.watch(selectedCurrencyProvider);
     final loansAsync = ref.watch(allLoansProvider);
@@ -89,7 +79,13 @@ class _LoansPageState extends ConsumerState<LoansPage> {
       backgroundColor: scheme.surface,
       appBar: AppAppBar(
         title: 'Loans',
-        actions: [_addLoanAction()],
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.add_rounded),
+            tooltip: 'Add loan',
+            onPressed: _addLoan,
+          ),
+        ],
       ),
       body: SafeArea(
         top: false,
@@ -102,6 +98,7 @@ class _LoansPageState extends ConsumerState<LoansPage> {
             ref.invalidate(loanOverviewProvider);
           },
           child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.fromLTRB(
               20,
               8,
@@ -113,31 +110,28 @@ class _LoansPageState extends ConsumerState<LoansPage> {
                 overviewAsync: overviewAsync,
                 formatMoney: (v) => _formatMoney(v, currency),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 28),
 
-              _FilterRow(
+              const _SectionLabel(text: 'Your loans'),
+              const SizedBox(height: 10),
+              _FilterSwitcher(
                 value: _filter,
                 onChanged: (v) => setState(() => _filter = v),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
 
               loansAsync.when(
-                loading: () => const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 48),
-                  child: Center(child: CircularProgressIndicator()),
-                ),
+                loading: () => const _LoadingPanel(),
                 error: (e, _) => _ErrorCard(message: e.toString()),
                 data: (loans) {
                   final filtered =
                   loans
                       .where((l) => _filter == 'all' || l.type == _filter)
                       .toList()
-                    ..sort(
-                          (a, b) => b.createdAt.compareTo(a.createdAt),
-                    );
+                    ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
                   if (filtered.isEmpty) {
-                    return _EmptyCard(filter: _filter);
+                    return _EmptyCard(filter: _filter, onAdd: _addLoan);
                   }
 
                   return Column(
@@ -163,304 +157,306 @@ class _LoansPageState extends ConsumerState<LoansPage> {
   }
 }
 
+// ─────────────────────────────────────────────────────────────────────────
+// Hero
+// ─────────────────────────────────────────────────────────────────────────
+
 class _LoanHero extends StatelessWidget {
   final AsyncValue<Map<String, int>> overviewAsync;
   final String Function(int) formatMoney;
 
-  const _LoanHero({
-    required this.overviewAsync,
-    required this.formatMoney,
-  });
+  const _LoanHero({required this.overviewAsync, required this.formatMoney});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final m3e = M3ETheme.of(context);
-    final onContainer = scheme.onPrimaryContainer;
+    final onContainer = scheme.onTertiaryContainer;
 
-    final lent = overviewAsync.value?['lent'];
-    final borrowed = overviewAsync.value?['borrowed'];
-    final loading = overviewAsync.isLoading;
-    final hasError = overviewAsync.hasError;
+    final loaded = overviewAsync.hasValue;
+    final lent = overviewAsync.value?['lent'] ?? 0;
+    final borrowed = overviewAsync.value?['borrowed'] ?? 0;
+    final net = lent - borrowed;
 
     return M3ECard(
       variant: M3ECardVariant.filled,
-      color: scheme.primaryContainer,
+      color: scheme.tertiaryContainer,
       expanded: true,
       borderRadius: const BorderRadius.all(Radius.circular(36)),
-      padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
-      child: Row(
+      padding: const EdgeInsets.all(22),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Loans',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: onContainer.withValues(alpha: 0.8),
-                  ),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Net position',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: onContainer.withValues(alpha: 0.8),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    overviewAsync.when(
+                      loading: () => Text(
+                        '…',
+                        style: m3e.typography.emphasized.headlineMedium
+                            .copyWith(color: onContainer, fontSize: 38),
+                      ),
+                      error: (_, _) => Text(
+                        'Unavailable',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: onContainer,
+                        ),
+                      ),
+                      data: (_) => FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '${net >= 0 ? '+' : '-'}${formatMoney(net.abs())}',
+                          style: m3e.typography.emphasized.headlineMedium
+                              .copyWith(
+                            color: onContainer,
+                            fontSize: 38,
+                            letterSpacing: -1,
+                            fontFeatures: const [
+                              FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      net >= 0
+                          ? 'More owed to you than by you.'
+                          : 'More owed by you than to you.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: onContainer.withValues(alpha: 0.82),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 16),
-                _HeroAmount(
+              ),
+              const SizedBox(width: 12),
+              Container(
+                width: 80,
+                height: 80,
+                decoration: ShapeDecoration(
+                  color: scheme.tertiary,
+                  shape: kScallop,
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  net >= 0
+                      ? Icons.trending_up_rounded
+                      : Icons.trending_down_rounded,
+                  size: 36,
+                  color: scheme.onTertiary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _HeroTile(
                   label: 'To receive',
                   icon: Icons.south_west_rounded,
-                  accent: scheme.primary,
-                  value: lent,
-                  formatMoney: formatMoney,
-                  loading: loading,
-                  hasError: hasError,
-                  emphasized: true,
+                  badgeColor: scheme.primary,
+                  onBadge: scheme.onPrimary,
+                  amount: loaded ? formatMoney(lent) : null,
+                  textColor: onContainer,
                 ),
-                const SizedBox(height: 16),
-                Container(
-                  height: 1,
-                  width: 56,
-                  color: onContainer.withValues(alpha: 0.2),
-                ),
-                const SizedBox(height: 16),
-                _HeroAmount(
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _HeroTile(
                   label: 'To repay',
                   icon: Icons.north_east_rounded,
-                  accent: scheme.tertiary,
-                  value: borrowed,
-                  formatMoney: formatMoney,
-                  loading: loading,
-                  hasError: hasError,
-                  emphasized: false,
+                  badgeColor: scheme.tertiary,
+                  onBadge: scheme.onTertiary,
+                  amount: loaded ? formatMoney(borrowed) : null,
+                  textColor: onContainer,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Container(
-            width: 96,
-            height: 96,
-            decoration: ShapeDecoration(
-              color: scheme.primary.withValues(alpha: 0.22),
-              shape: kScallop,
+          if (loaded && lent + borrowed > 0) ...[
+            const SizedBox(height: 16),
+            _ShareBar(
+              lent: lent,
+              borrowed: borrowed,
+              lentColor: scheme.primary,
+              borrowedColor: scheme.tertiary,
+              trackColor: onContainer.withValues(alpha: 0.18),
+              textColor: onContainer,
             ),
-            alignment: Alignment.center,
-            child: Icon(
-              Icons.handshake_rounded,
-              size: 44,
-              color: onContainer,
-            ),
-          ),
+          ],
         ],
       ),
     );
   }
 }
 
-class _HeroAmount extends StatelessWidget {
+class _HeroTile extends StatelessWidget {
   final String label;
   final IconData icon;
-  final Color accent;
-  final int? value;
-  final String Function(int) formatMoney;
-  final bool loading;
-  final bool hasError;
-  final bool emphasized;
+  final Color badgeColor;
+  final Color onBadge;
+  final String? amount;
+  final Color textColor;
 
-  const _HeroAmount({
+  const _HeroTile({
     required this.label,
     required this.icon,
-    required this.accent,
-    required this.value,
-    required this.formatMoney,
-    required this.loading,
-    required this.hasError,
-    required this.emphasized,
+    required this.badgeColor,
+    required this.onBadge,
+    required this.amount,
+    required this.textColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final m3e = M3ETheme.of(context);
-    final onContainer = scheme.onPrimaryContainer;
 
-    final fontSize = emphasized ? 34.0 : 22.0;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(icon, size: 14, color: accent),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: onContainer.withValues(alpha: 0.85),
-                fontWeight: FontWeight.w600,
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
+      decoration: BoxDecoration(
+        color: textColor.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: ShapeDecoration(color: badgeColor, shape: kScallop),
+                alignment: Alignment.center,
+                child: Icon(icon, size: 16, color: onBadge),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        if (hasError)
-          Text(
-            '—',
-            style: m3e.typography.emphasized.headlineMedium.copyWith(
-              color: onContainer,
-              fontSize: fontSize,
-            ),
-          )
-        else if (loading && value == null)
-          Text(
-            '…',
-            style: m3e.typography.emphasized.headlineMedium.copyWith(
-              color: onContainer,
-              fontSize: fontSize,
-            ),
-          )
-        else
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              formatMoney(value ?? 0),
-              style: m3e.typography.emphasized.headlineMedium.copyWith(
-                color: onContainer,
-                fontSize: fontSize,
-                letterSpacing: emphasized ? -1 : -0.6,
-                fontFeatures: const [FontFeature.tabularFigures()],
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: m3e.typography.emphasized.labelMedium.copyWith(
+                    color: textColor.withValues(alpha: 0.9),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-      ],
+          const SizedBox(height: 12),
+          if (amount == null)
+            Text(
+              '…',
+              style: m3e.typography.emphasized.headlineSmall.copyWith(
+                color: textColor,
+              ),
+            )
+          else
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                amount!,
+                style: m3e.typography.emphasized.headlineSmall.copyWith(
+                  color: textColor,
+                  fontSize: 22,
+                  letterSpacing: -0.4,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
 
-class _HeroMetric extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final Color accent;
-  final int? value;
-  final String Function(int) formatMoney;
-  final bool loading;
-  final bool hasError;
+class _ShareBar extends StatelessWidget {
+  final int lent;
+  final int borrowed;
+  final Color lentColor;
+  final Color borrowedColor;
+  final Color trackColor;
+  final Color textColor;
 
-  const _HeroMetric({
-    required this.label,
-    required this.icon,
-    required this.accent,
-    required this.value,
-    required this.formatMoney,
-    required this.loading,
-    required this.hasError,
+  const _ShareBar({
+    required this.lent,
+    required this.borrowed,
+    required this.lentColor,
+    required this.borrowedColor,
+    required this.trackColor,
+    required this.textColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final m3e = M3ETheme.of(context);
-    final onContainer = scheme.onPrimaryContainer;
+    final total = lent + borrowed;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(icon, size: 16, color: accent),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: m3e.typography.emphasized.labelMedium.copyWith(
-                color: onContainer.withValues(alpha: 0.9),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        if (hasError)
+    Widget legend(String label, int value, Color color) {
+      final pct = (value * 100 / total).round();
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
           Text(
-            '—',
-            style: m3e.typography.emphasized.headlineMedium.copyWith(
-              color: onContainer,
-              fontSize: 26,
-            ),
-          )
-        else if (loading && value == null)
-          Text(
-            '…',
-            style: m3e.typography.emphasized.headlineMedium.copyWith(
-              color: onContainer,
-              fontSize: 26,
-            ),
-          )
-        else
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              formatMoney(value ?? 0),
-              style: m3e.typography.emphasized.headlineMedium.copyWith(
-                color: onContainer,
-                fontSize: 26,
-                letterSpacing: -0.6,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+            '$label · $pct%',
+            style: m3e.typography.emphasized.labelSmall.copyWith(
+              color: textColor.withValues(alpha: 0.85),
             ),
           ),
-      ],
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────
-// Filter row
-// ─────────────────────────────────────────────────────────────────────────
-
-class _FilterRow extends StatelessWidget {
-  final String value;
-  final ValueChanged<String> onChanged;
-
-  const _FilterRow({required this.value, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final m3e = M3ETheme.of(context);
-
-    final options = const [
-      ('all', 'All', Icons.view_list_rounded),
-      ('lent', 'Lent', Icons.south_west_rounded),
-      ('borrowed', 'Borrowed', Icons.north_east_rounded),
-    ];
+        ],
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Text(
-            'Filter',
-            style: m3e.typography.emphasized.titleSmall.copyWith(
-              color: scheme.primary,
+        ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: SizedBox(
+            height: 12,
+            child: Row(
+              children: [
+                if (lent > 0)
+                  Expanded(
+                    flex: lent,
+                    child: ColoredBox(color: lentColor),
+                  ),
+                if (lent > 0 && borrowed > 0) const SizedBox(width: 3),
+                if (borrowed > 0)
+                  Expanded(
+                    flex: borrowed,
+                    child: ColoredBox(color: borrowedColor),
+                  ),
+              ],
             ),
           ),
         ),
         const SizedBox(height: 10),
         Row(
           children: [
-            for (int i = 0; i < options.length; i++) ...[
-              if (i != 0) const SizedBox(width: 8),
-              Expanded(
-                child: _FilterChip(
-                  label: options[i].$2,
-                  icon: options[i].$3,
-                  selected: value == options[i].$1,
-                  onTap: () => onChanged(options[i].$1),
-                ),
-              ),
-            ],
+            legend('Lent', lent, lentColor),
+            const SizedBox(width: 16),
+            legend('Borrowed', borrowed, borrowedColor),
           ],
         ),
       ],
@@ -468,13 +464,107 @@ class _FilterRow extends StatelessWidget {
   }
 }
 
-class _FilterChip extends StatelessWidget {
+// ─────────────────────────────────────────────────────────────────────────
+// Section label + filter
+// ─────────────────────────────────────────────────────────────────────────
+
+class _SectionLabel extends StatelessWidget {
+  final String text;
+
+  const _SectionLabel({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final m3e = M3ETheme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Text(
+        text,
+        style: m3e.typography.emphasized.titleSmall.copyWith(
+          color: scheme.primary,
+        ),
+      ),
+    );
+  }
+}
+
+/// Three-way pill with a thumb that slides between All, Lent and Borrowed.
+class _FilterSwitcher extends StatelessWidget {
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  const _FilterSwitcher({required this.value, required this.onChanged});
+
+  static const _options = [
+    ('all', 'All', Icons.view_list_rounded),
+    ('lent', 'Lent', Icons.south_west_rounded),
+    ('borrowed', 'Borrowed', Icons.north_east_rounded),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    var index = _options.indexWhere((o) => o.$1 == value);
+    if (index < 0) index = 0;
+    final n = _options.length;
+    final x = -1 + 2 * index / (n - 1);
+
+    return Material(
+      color: scheme.surfaceContainerHigh,
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(
+        height: 56,
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Stack(
+            children: [
+              AnimatedAlign(
+                duration: const Duration(milliseconds: 280),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment(x, 0),
+                child: FractionallySizedBox(
+                  widthFactor: 1 / n,
+                  heightFactor: 1,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  for (final option in _options)
+                    Expanded(
+                      child: _FilterSegment(
+                        label: option.$2,
+                        icon: option.$3,
+                        selected: value == option.$1,
+                        onTap: () => onChanged(option.$1),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterSegment extends StatelessWidget {
   final String label;
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
 
-  const _FilterChip({
+  const _FilterSegment({
     required this.label,
     required this.icon,
     required this.selected,
@@ -485,32 +575,32 @@ class _FilterChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final color = selected
+        ? scheme.onPrimaryContainer
+        : scheme.onSurfaceVariant;
 
-    final bg =
-    selected ? scheme.primaryContainer : scheme.surfaceContainerHigh;
-    final fg =
-    selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant;
-
-    return Material(
-      color: bg,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
-      clipBehavior: Clip.antiAlias,
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
+        borderRadius: BorderRadius.circular(999),
+        child: Center(
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 16, color: fg),
+              Icon(icon, size: 16, color: color),
               const SizedBox(width: 6),
-              Text(
-                label,
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: fg,
-                  fontWeight: FontWeight.w700,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -524,6 +614,10 @@ class _FilterChip extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────
 // Loan card
 // ─────────────────────────────────────────────────────────────────────────
+
+String _shortDate(DateTime d) =>
+    '${d.day.toString().padLeft(2, '0')}/'
+        '${d.month.toString().padLeft(2, '0')}/${d.year}';
 
 class _LoanCard extends ConsumerWidget {
   final Loan loan;
@@ -550,33 +644,35 @@ class _LoanCard extends ConsumerWidget {
     final paid = paidAsync.value ?? 0;
     final remaining = remainingAsync.value ?? loan.principalMinor;
     final principal = loan.principalMinor;
-    final progress =
-    principal > 0 ? (paid / principal).clamp(0.0, 1.0).toDouble() : 0.0;
+    final progress = principal > 0
+        ? (paid / principal).clamp(0.0, 1.0).toDouble()
+        : 0.0;
 
     final isPaid = loan.status == 'paid';
+    final isOpen = loan.status != 'paid' && loan.status != 'cancelled';
+    final due = loan.dueDate;
+    final overdue = due != null && isOpen && due.isBefore(DateTime.now());
 
     return Material(
       color: scheme.surfaceContainerHigh,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(28),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(32)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   ScallopBadge(
                     icon: isLent
                         ? Icons.volunteer_activism_outlined
                         : Icons.request_quote_outlined,
                     accent: accent,
-                    size: 46,
+                    size: 48,
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -606,7 +702,7 @@ class _LoanCard extends ConsumerWidget {
                   LoanStatusPill(status: loan.status),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -621,21 +717,26 @@ class _LoanCard extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          remainingAsync.hasValue
-                              ? formatMoney(remaining)
-                              : '—',
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.5,
-                            color: isPaid
-                                ? scheme.primary
-                                : scheme.onSurface,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            remainingAsync.hasValue
+                                ? formatMoney(remaining)
+                                : '—',
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.5,
+                              color: isPaid
+                                  ? scheme.tertiary
+                                  : scheme.onSurface,
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
+                  const SizedBox(width: 12),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -661,7 +762,7 @@ class _LoanCard extends ConsumerWidget {
               M3EProgressIndicator.linear(
                 value: progress,
                 linearSize: M3EProgressIndicatorSize.s,
-                color: isPaid ? scheme.primary : accent,
+                color: isPaid ? scheme.tertiary : accent,
                 trackColor: scheme.surfaceContainerHighest,
               ),
               const SizedBox(height: 8),
@@ -677,8 +778,7 @@ class _LoanCard extends ConsumerWidget {
                   ),
                   const Spacer(),
                   Text(
-                    '${formatMoney(paid)} '
-                        '${isLent ? 'received' : 'paid'}',
+                    '${formatMoney(paid)} ${isLent ? 'received' : 'paid'}',
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: accent,
                       fontWeight: FontWeight.w600,
@@ -686,6 +786,48 @@ class _LoanCard extends ConsumerWidget {
                   ),
                 ],
               ),
+              if (due != null) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: overdue
+                        ? scheme.errorContainer
+                        : scheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        overdue
+                            ? Icons.warning_amber_rounded
+                            : Icons.event_rounded,
+                        size: 14,
+                        color: overdue
+                            ? scheme.onErrorContainer
+                            : scheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        overdue
+                            ? 'Overdue · ${_shortDate(due)}'
+                            : 'Due ${_shortDate(due)}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: overdue
+                              ? scheme.onErrorContainer
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               if (loan.note?.isNotEmpty == true) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -707,13 +849,41 @@ class _LoanCard extends ConsumerWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// Empty + error
+// Loading, empty, error
 // ─────────────────────────────────────────────────────────────────────────
+
+class _LoadingPanel extends StatelessWidget {
+  const _LoadingPanel();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 48),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(32),
+      ),
+      child: Center(
+        child: SizedBox(
+          width: 26,
+          height: 26,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.5,
+            color: scheme.primary,
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _EmptyCard extends StatelessWidget {
   final String filter;
+  final VoidCallback onAdd;
 
-  const _EmptyCard({required this.filter});
+  const _EmptyCard({required this.filter, required this.onAdd});
 
   @override
   Widget build(BuildContext context) {
@@ -728,10 +898,11 @@ class _EmptyCard extends StatelessWidget {
     };
 
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 24),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(36),
       ),
       child: Column(
         children: [
@@ -744,7 +915,7 @@ class _EmptyCard extends StatelessWidget {
             ),
             alignment: Alignment.center,
             child: Icon(
-              Icons.account_balance_wallet_outlined,
+              Icons.handshake_outlined,
               color: scheme.primary,
               size: 38,
             ),
@@ -758,11 +929,17 @@ class _EmptyCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Tap Add loan to record your first one.',
+            'Record your first one to start tracking.',
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
+          ),
+          const SizedBox(height: 20),
+          FilledButton.icon(
+            onPressed: onAdd,
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Add loan'),
           ),
         ],
       ),
@@ -783,8 +960,8 @@ class _ErrorCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: scheme.errorContainer.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(28),
+        color: scheme.errorContainer,
+        borderRadius: BorderRadius.circular(32),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -792,9 +969,9 @@ class _ErrorCard extends StatelessWidget {
           ScallopBadge(
             icon: Icons.error_outline_rounded,
             accent: scheme.error,
-            size: 44,
+            size: 46,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

@@ -22,6 +22,10 @@ class InsightsPage extends ConsumerStatefulWidget {
 
 class _InsightsPageState extends ConsumerState<InsightsPage> {
   int _monthOffset = 0;
+  int? _lastIncome;
+  int? _lastExpenses;
+  int? _lastPreviousIncome;
+  int? _lastPreviousExpenses;
 
   DateTime get _selectedMonth {
     final now = DateTime.now();
@@ -52,7 +56,8 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     final currency = ref.watch(selectedCurrencyProvider);
 
@@ -94,9 +99,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
         body: SafeArea(
           top: false,
           bottom: false,
-          child: _ErrorState(
-            onRetry: () => _invalidateAll(ref),
-          ),
+          child: _ErrorState(onRetry: () => _invalidateAll(ref)),
         ),
       );
     }
@@ -108,12 +111,21 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
     final breakdown = expenseBreakdown.asData?.value;
     final categoryList = categories.asData?.value;
 
+    if (currentIncome != null) _lastIncome = currentIncome;
+    if (currentExpenses != null) _lastExpenses = currentExpenses;
+    if (oldIncome != null) _lastPreviousIncome = oldIncome;
+    if (oldExpenses != null) _lastPreviousExpenses = oldExpenses;
+
+    final displayIncome = currentIncome ?? _lastIncome;
+    final displayExpenses = currentExpenses ?? _lastExpenses;
+
     final categoryNames = {
       if (categoryList != null)
         for (final category in categoryList) category.id: category,
     };
 
-    final chartEntries = (breakdown?.entries ?? <MapEntry<int, int>>[])
+    final chartEntries =
+    (breakdown?.entries ?? <MapEntry<int, int>>[])
         .where((entry) => entry.value > 0)
         .toList()
       ..sort((a, b) => b.value.compareTo(a.value));
@@ -143,9 +155,10 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
           backgroundColor: scheme.surfaceContainerHigh,
           onRefresh: () async => _invalidateAll(ref),
           child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.fromLTRB(
               20,
-              12,
+              8,
               20,
               bottomNavClearance(context),
             ),
@@ -159,11 +172,14 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                     ? null
                     : () => setState(() => _monthOffset++),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
 
-              _TotalsStrip(
-                income: currentIncome,
-                expenses: currentExpenses,
+              _NetHero(
+                income: displayIncome,
+                expenses: displayExpenses,
+                previousNet: previousNet,
+                hasPrevious: _lastPreviousIncome != null &&
+                    _lastPreviousExpenses != null,
                 currency: currency,
                 loading: anyLoading,
               ),
@@ -193,22 +209,17 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        _LegendDot(
-                          label: 'Income',
-                          color: scheme.primary,
-                        ),
+                        _LegendDot(label: 'Income', color: scheme.primary),
                         const SizedBox(width: 20),
-                        _LegendDot(
-                          label: 'Expenses',
-                          color: scheme.error,
-                        ),
+                        _LegendDot(label: 'Expenses', color: scheme.error),
                       ],
                     ),
                   ],
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 28),
+
               _ChartSection(
                 title: 'Where your money goes',
                 subtitle: 'Expense breakdown by category',
@@ -220,23 +231,66 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                     : Column(
                   children: [
                     SizedBox(
-                      height: 210,
-                      child: PieChart(
-                        PieChartData(
-                          sectionsSpace: 3,
-                          centerSpaceRadius: 56,
-                          startDegreeOffset: -90,
-                          sections: [
-                            for (var i = 0; i < chartEntries.length; i++)
-                              PieChartSectionData(
-                                value: chartEntries[i].value.toDouble(),
-                                color: categoryColors[
-                                i % categoryColors.length],
-                                radius: 26,
-                                showTitle: false,
+                      height: 220,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          PieChart(
+                            PieChartData(
+                              sectionsSpace: 4,
+                              centerSpaceRadius: 66,
+                              startDegreeOffset: -90,
+                              sections: [
+                                for (
+                                var i = 0;
+                                i < chartEntries.length;
+                                i++
+                                )
+                                  PieChartSectionData(
+                                    value: chartEntries[i]
+                                        .value
+                                        .toDouble(),
+                                    color: categoryColors[
+                                    i % categoryColors.length],
+                                    radius: 30,
+                                    showTitle: false,
+                                  ),
+                              ],
+                            ),
+                          ),
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Total spent',
+                                style: theme.textTheme.labelMedium
+                                    ?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
                               ),
-                          ],
-                        ),
+                              const SizedBox(height: 2),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 110,
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    _formatAmount(
+                                      totalBreakdown,
+                                      currency,
+                                    ),
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      color: scheme.onSurface,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -249,41 +303,53 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                         totalMinor: totalBreakdown,
                         color:
                         categoryColors[i % categoryColors.length],
+                        isLast: i == chartEntries.length - 1,
                       ),
                   ],
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 28),
+
               _ChartSection(
                 title: 'Monthly comparison',
                 subtitle: 'How this month compares to last',
                 loading: anyLoading,
+                panel: false,
                 child: Column(
                   children: [
-                    _ComparisonRow(
+                    _ComparisonTile(
                       title: 'Income',
+                      icon: Icons.south_west_rounded,
                       current: totalIncome,
                       previous: previousIncomeValue,
                       currency: currency,
                       color: scheme.primary,
+                      higherIsBetter: true,
+                      borderRadius: _groupRadius(0, 3),
                     ),
-                    const SizedBox(height: 20),
-                    _ComparisonRow(
+                    const SizedBox(height: 3),
+                    _ComparisonTile(
                       title: 'Expenses',
+                      icon: Icons.north_east_rounded,
                       current: totalExpenses,
                       previous: previousExpensesValue,
                       currency: currency,
                       color: scheme.error,
+                      higherIsBetter: false,
+                      borderRadius: _groupRadius(1, 3),
                     ),
-                    const SizedBox(height: 20),
-                    _ComparisonRow(
+                    const SizedBox(height: 3),
+                    _ComparisonTile(
                       title: 'Net',
+                      icon: Icons.account_balance_wallet_rounded,
                       current: net,
                       previous: previousNet,
                       currency: currency,
-                      color: scheme.primary,
+                      color: scheme.tertiary,
+                      higherIsBetter: true,
                       signed: true,
+                      borderRadius: _groupRadius(2, 3),
                     ),
                   ],
                 ),
@@ -296,8 +362,22 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
   }
 }
 
+BorderRadius _groupRadius(int index, int count) {
+  const outer = Radius.circular(28);
+  const inner = Radius.circular(8);
+  final isFirst = index == 0;
+  final isLast = index == count - 1;
+
+  return BorderRadius.only(
+    topLeft: isFirst ? outer : inner,
+    topRight: isFirst ? outer : inner,
+    bottomLeft: isLast ? outer : inner,
+    bottomRight: isLast ? outer : inner,
+  );
+}
+
 // ─────────────────────────────────────────────────────────────────────────
-// Month navigator — with in-place loading indicator
+// Month navigator
 // ─────────────────────────────────────────────────────────────────────────
 
 class _MonthNavigator extends ConsumerWidget {
@@ -321,112 +401,71 @@ class _MonthNavigator extends ConsumerWidget {
     final scheme = theme.colorScheme;
     final m3e = M3ETheme.of(context);
     final showBs = ref.watch(showBsDatesProvider);
-    final onContainer = scheme.onPrimaryContainer;
 
     final primaryLabel = showBs ? bsMonthSpanLabel(month) : _fullMonth(month);
     final secondaryLabel = showBs ? _fullMonth(month) : null;
 
-    return Column(
-      children: [
-        M3ECard(
-          variant: M3ECardVariant.filled,
-          color: scheme.primaryContainer,
-          expanded: true,
-          borderRadius: const BorderRadius.all(Radius.circular(36)),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-          child: Row(
-            children: [
-              _NavArrow(
-                icon: Icons.chevron_left_rounded,
-                tooltip: 'Previous month',
-                onPressed: loading ? null : onPrevious,
-                foreground: onContainer,
-              ),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (secondaryLabel != null) ...[
-                      Text(
-                        secondaryLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: onContainer.withValues(alpha: 0.7),
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                    ],
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 220),
-                      child: Text(
-                        primaryLabel,
-                        key: ValueKey(primaryLabel),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: m3e.typography.emphasized.titleLarge.copyWith(
-                          color: onContainer,
-                          letterSpacing: -0.3,
-                        ),
+    return Material(
+      color: scheme.surfaceContainerHigh,
+      shape: const StadiumBorder(),
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: Row(
+          children: [
+            _NavArrow(
+              icon: Icons.chevron_left_rounded,
+              tooltip: 'Previous month',
+              onPressed: loading ? null : onPrevious,
+            ),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (secondaryLabel != null)
+                    Text(
+                      secondaryLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    if (isCurrentMonth)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: onContainer.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          'Current month',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: onContainer,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                      )
-                    else
-                      const SizedBox(height: 18),
-                  ],
-                ),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    child: Text(
+                      primaryLabel,
+                      key: ValueKey(primaryLabel),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: m3e.typography.emphasized.titleMedium.copyWith(
+                        color: scheme.onSurface,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  isCurrentMonth
+                      ? Text(
+                    'Current month',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  )
+                      : const SizedBox(height: 16),
+                ],
               ),
-              _NavArrow(
-                icon: Icons.chevron_right_rounded,
-                tooltip: 'Next month',
-                onPressed: loading ? null : onNext,
-                foreground: onContainer,
-                disabled: isCurrentMonth,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 6),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 180),
-          child: loading
-              ? ClipRRect(
-            key: const ValueKey('loading'),
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              minHeight: 3,
-              color: scheme.primary,
-              backgroundColor:
-              scheme.primary.withValues(alpha: 0.12),
             ),
-          )
-              : const SizedBox(
-            key: ValueKey('idle'),
-            height: 3,
-          ),
+            _NavArrow(
+              icon: Icons.chevron_right_rounded,
+              tooltip: 'Next month',
+              onPressed: loading ? null : onNext,
+              disabled: isCurrentMonth,
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -435,99 +474,51 @@ class _NavArrow extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
-  final Color foreground;
   final bool disabled;
 
   const _NavArrow({
     required this.icon,
     required this.tooltip,
     required this.onPressed,
-    required this.foreground,
     this.disabled = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: tooltip,
-      onPressed: disabled ? null : onPressed,
-      style: IconButton.styleFrom(
-        backgroundColor: Colors.transparent,
-        foregroundColor: foreground,
-        disabledBackgroundColor: Colors.transparent,
-        disabledForegroundColor: foreground.withValues(alpha: 0.4),
-        fixedSize: const Size(44, 44),
-        shape: const CircleBorder(),
-        side: BorderSide.none,
-      ),
-      icon: Icon(icon, size: 22),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────
-// Totals strip
-// ─────────────────────────────────────────────────────────────────────────
-
-class _TotalsStrip extends StatelessWidget {
-  final int? income;
-  final int? expenses;
-  final Currency currency;
-  final bool loading;
-
-  const _TotalsStrip({
-    required this.income,
-    required this.expenses,
-    required this.currency,
-    required this.loading,
   });
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    return Row(
-      children: [
-        Expanded(
-          child: _TotalTile(
-            label: 'Income',
-            amount: income,
-            currency: currency,
-            icon: Icons.south_west_rounded,
-            color: scheme.primary,
-            loading: loading,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _TotalTile(
-            label: 'Expenses',
-            amount: expenses,
-            currency: currency,
-            icon: Icons.north_east_rounded,
-            color: scheme.error,
-            loading: loading,
-          ),
-        ),
-      ],
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: disabled ? null : onPressed,
+      style: IconButton.styleFrom(
+        foregroundColor: scheme.onSurface,
+        disabledForegroundColor: scheme.onSurface.withValues(alpha: 0.3),
+        fixedSize: const Size(48, 48),
+        shape: const CircleBorder(),
+      ),
+      icon: Icon(icon, size: 24),
     );
   }
 }
 
-class _TotalTile extends StatelessWidget {
-  final String label;
-  final int? amount;
+// ─────────────────────────────────────────────────────────────────────────
+// Net hero
+// ─────────────────────────────────────────────────────────────────────────
+
+class _NetHero extends StatelessWidget {
+  final int? income;
+  final int? expenses;
+  final int previousNet;
+  final bool hasPrevious;
   final Currency currency;
-  final IconData icon;
-  final Color color;
   final bool loading;
 
-  const _TotalTile({
-    required this.label,
-    required this.amount,
+  const _NetHero({
+    required this.income,
+    required this.expenses,
+    required this.previousNet,
+    required this.hasPrevious,
     required this.currency,
-    required this.icon,
-    required this.color,
     required this.loading,
   });
 
@@ -536,50 +527,197 @@ class _TotalTile extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final m3e = M3ETheme.of(context);
+    final onContainer = scheme.onTertiaryContainer;
+
+    final loaded = income != null && expenses != null;
+    final net = loaded ? income! - expenses! : null;
+
+    return M3ECard(
+      variant: M3ECardVariant.filled,
+      color: scheme.tertiaryContainer,
+      expanded: true,
+      borderRadius: const BorderRadius.all(Radius.circular(36)),
+      padding: const EdgeInsets.all(22),
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 180),
+        opacity: loading ? 0.65 : 1,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Net cash flow',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: onContainer.withValues(alpha: 0.8),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      if (net == null)
+                        Text(
+                          '…',
+                          style: m3e.typography.emphasized.headlineMedium
+                              .copyWith(color: onContainer, fontSize: 38),
+                        )
+                      else
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            _formatSignedAmount(net, currency),
+                            style: m3e.typography.emphasized.headlineMedium
+                                .copyWith(
+                              color: onContainer,
+                              fontSize: 38,
+                              letterSpacing: -1,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Container(
+                  width: 80,
+                  height: 80,
+                  decoration: ShapeDecoration(
+                    color: scheme.tertiary,
+                    shape: kScallop,
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    (net ?? 0) >= 0
+                        ? Icons.trending_up_rounded
+                        : Icons.trending_down_rounded,
+                    size: 36,
+                    color: scheme.onTertiary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _HeroTile(
+                    label: 'Income',
+                    icon: Icons.south_west_rounded,
+                    badgeColor: scheme.primary,
+                    onBadge: scheme.onPrimary,
+                    amount: income == null
+                        ? null
+                        : _formatAmount(income!, currency),
+                    textColor: onContainer,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _HeroTile(
+                    label: 'Expenses',
+                    icon: Icons.north_east_rounded,
+                    badgeColor: scheme.error,
+                    onBadge: scheme.onError,
+                    amount: expenses == null
+                        ? null
+                        : _formatAmount(expenses!, currency),
+                    textColor: onContainer,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroTile extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color badgeColor;
+  final Color onBadge;
+  final String? amount;
+  final Color textColor;
+
+  const _HeroTile({
+    required this.label,
+    required this.icon,
+    required this.badgeColor,
+    required this.onBadge,
+    required this.amount,
+    required this.textColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final m3e = M3ETheme.of(context);
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(24),
+        color: textColor.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(28),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              ScallopBadge(icon: icon, accent: color, size: 34),
-              const SizedBox(width: 10),
+              Container(
+                width: 32,
+                height: 32,
+                decoration: ShapeDecoration(
+                  color: badgeColor,
+                  shape: kScallop,
+                ),
+                alignment: Alignment.center,
+                child: Icon(icon, size: 16, color: onBadge),
+              ),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
+                  style: m3e.typography.emphasized.labelMedium.copyWith(
+                    color: textColor.withValues(alpha: 0.9),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              amount == null
-                  ? '…'
-                  : _formatAmount(amount!, currency),
-              maxLines: 1,
-              style: m3e.typography.emphasized.titleLarge.copyWith(
-                color: scheme.onSurface,
-                fontSize: 22,
-                letterSpacing: -0.6,
-                fontFeatures: const [FontFeature.tabularFigures()],
+          const SizedBox(height: 12),
+          if (amount == null)
+            Text(
+              '…',
+              style: m3e.typography.emphasized.headlineSmall.copyWith(
+                color: textColor,
+              ),
+            )
+          else
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                amount!,
+                maxLines: 1,
+                style: m3e.typography.emphasized.headlineSmall.copyWith(
+                  color: textColor,
+                  fontSize: 22,
+                  letterSpacing: -0.5,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -587,7 +725,7 @@ class _TotalTile extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// Chart section (with loading overlay that doesn't unmount the child)
+// Chart section
 // ─────────────────────────────────────────────────────────────────────────
 
 class _ChartSection extends StatelessWidget {
@@ -595,12 +733,14 @@ class _ChartSection extends StatelessWidget {
   final String subtitle;
   final Widget child;
   final bool loading;
+  final bool panel;
 
   const _ChartSection({
     required this.title,
     required this.subtitle,
     required this.child,
     required this.loading,
+    this.panel = true,
   });
 
   @override
@@ -641,14 +781,17 @@ class _ChartSection extends StatelessWidget {
         AnimatedOpacity(
           duration: const Duration(milliseconds: 200),
           opacity: loading ? 0.55 : 1,
-          child: Container(
-            padding: const EdgeInsets.all(16),
+          child: panel
+              ? Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               color: scheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(28),
+              borderRadius: BorderRadius.circular(32),
             ),
             child: child,
-          ),
+          )
+              : child,
         ),
       ],
     );
@@ -681,7 +824,7 @@ class _MonthlyBarChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final border = scheme.outlineVariant.withValues(alpha: 0.5);
+    final border = scheme.outlineVariant.withValues(alpha: 0.4);
     final muted = scheme.onSurfaceVariant;
     final primary = scheme.primary;
     final error = scheme.error;
@@ -709,8 +852,11 @@ class _MonthlyBarChart extends StatelessWidget {
           show: true,
           drawVerticalLine: false,
           horizontalInterval: maxY / 4,
-          getDrawingHorizontalLine: (_) =>
-              FlLine(color: border, strokeWidth: 1),
+          getDrawingHorizontalLine: (_) => FlLine(
+            color: border,
+            strokeWidth: 1,
+            dashArray: const [4, 6],
+          ),
         ),
         borderData: FlBorderData(show: false),
         barTouchData: BarTouchData(
@@ -764,8 +910,8 @@ class _MonthlyBarChart extends StatelessWidget {
                   child: Text(
                     label,
                     style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
                       color: muted,
                     ),
                   ),
@@ -795,15 +941,15 @@ class _MonthlyBarChart extends StatelessWidget {
       barRods: [
         BarChartRodData(
           toY: income / 100,
-          width: 15,
+          width: 18,
           color: primary,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(5)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(9)),
         ),
         BarChartRodData(
           toY: expenses / 100,
-          width: 15,
+          width: 18,
           color: error,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(5)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(9)),
         ),
       ],
     );
@@ -828,12 +974,19 @@ class _LegendDot extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 9,
-          height: 9,
+          width: 10,
+          height: 10,
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 7),
-        Text(label, style: TextStyle(fontSize: 12, color: scheme.onSurface)),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: scheme.onSurface,
+          ),
+        ),
       ],
     );
   }
@@ -849,6 +1002,7 @@ class _CategoryBreakdownRow extends StatelessWidget {
   final Currency currency;
   final int totalMinor;
   final Color color;
+  final bool isLast;
 
   const _CategoryBreakdownRow({
     required this.name,
@@ -856,6 +1010,7 @@ class _CategoryBreakdownRow extends StatelessWidget {
     required this.currency,
     required this.totalMinor,
     required this.color,
+    required this.isLast,
   });
 
   @override
@@ -864,16 +1019,13 @@ class _CategoryBreakdownRow extends StatelessWidget {
     final percentage = totalMinor > 0 ? amountMinor / totalMinor * 100 : 0.0;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: EdgeInsets.only(bottom: isLast ? 0 : 16),
       child: Row(
         children: [
           Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(3),
-            ),
+            width: 20,
+            height: 20,
+            decoration: ShapeDecoration(color: color, shape: kScallop),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -885,7 +1037,7 @@ class _CategoryBreakdownRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: scheme.onSurface,
                   ),
@@ -915,10 +1067,7 @@ class _CategoryBreakdownRow extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 '${percentage.toStringAsFixed(1)}%',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: scheme.onSurfaceVariant,
-                ),
+                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
               ),
             ],
           ),
@@ -929,39 +1078,59 @@ class _CategoryBreakdownRow extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// Comparison row
+// Comparison tile
 // ─────────────────────────────────────────────────────────────────────────
 
-class _ComparisonRow extends StatelessWidget {
+class _ComparisonTile extends StatelessWidget {
   final String title;
+  final IconData icon;
   final int current;
   final int previous;
   final Currency currency;
   final Color color;
+  final bool higherIsBetter;
   final bool signed;
+  final BorderRadius borderRadius;
 
-  const _ComparisonRow({
+  const _ComparisonTile({
     required this.title,
+    required this.icon,
     required this.current,
     required this.previous,
     required this.currency,
     required this.color,
+    required this.higherIsBetter,
+    required this.borderRadius,
     this.signed = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     final difference = current - previous;
-    final percentage = previous != 0 ? difference.abs() / previous * 100 : null;
+    final percentage =
+    previous != 0 ? difference.abs() / previous.abs() * 100 : null;
 
-    final deltaLabel = previous == 0
-        ? (current == 0 ? 'No change' : 'New activity')
-        : '${difference >= 0 ? '+' : '-'}${percentage!.toStringAsFixed(1)}%';
+    final String deltaLabel;
+    if (previous == 0) {
+      deltaLabel = current == 0 ? 'No change' : 'New activity';
+    } else if (difference == 0) {
+      deltaLabel = 'No change';
+    } else {
+      deltaLabel =
+      '${difference >= 0 ? '+' : '-'}${percentage!.toStringAsFixed(1)}%';
+    }
 
-    final deltaColor =
-    difference > 0 ? scheme.primary : scheme.onSurfaceVariant;
+    final _Delta delta;
+    if (difference == 0 || previous == 0) {
+      delta = _Delta.neutral;
+    } else if ((difference > 0) == higherIsBetter) {
+      delta = _Delta.good;
+    } else {
+      delta = _Delta.bad;
+    }
 
     final displayCurrent = signed
         ? _formatSignedAmount(current, currency)
@@ -970,65 +1139,143 @@ class _ComparisonRow extends StatelessWidget {
         ? _formatSignedAmount(previous, currency)
         : _formatAmount(previous, currency);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+    final denominator =
+    current.abs() > previous.abs() ? current.abs() : previous.abs();
+    final progress = denominator == 0 ? 0.0 : current.abs() / denominator;
+
+    return Material(
+      color: scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(borderRadius: borderRadius),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            ScallopBadge(icon: icon, accent: color, size: 44),
+            const SizedBox(width: 14),
             Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: scheme.onSurface,
-                ),
-              ),
-            ),
-            Text(
-              displayCurrent,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: scheme.onSurface,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            displayCurrent,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  M3EProgressIndicator.linear(
+                    value: progress.clamp(0.0, 1.0),
+                    linearSize: M3EProgressIndicatorSize.s,
+                    trackColor: scheme.surfaceContainerHighest,
+                    color: color,
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Previous: $displayPrevious',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      _DeltaPill(
+                        label: deltaLabel,
+                        delta: delta,
+                        up: difference >= 0,
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        M3EProgressIndicator.linear(
-          value: current == 0 && previous == 0
-              ? 0
-              : current.abs() /
-              (current.abs() > previous.abs()
-                  ? current.abs()
-                  : previous.abs()),
-          linearSize: M3EProgressIndicatorSize.s,
-          trackColor: scheme.surfaceContainerHighest,
-          color: color,
-        ),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Previous: $displayPrevious',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
+      ),
+    );
+  }
+}
+
+enum _Delta { good, bad, neutral }
+
+class _DeltaPill extends StatelessWidget {
+  final String label;
+  final _Delta delta;
+  final bool up;
+
+  const _DeltaPill({
+    required this.label,
+    required this.delta,
+    required this.up,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    final (bg, fg) = switch (delta) {
+      _Delta.good => (scheme.primaryContainer, scheme.onPrimaryContainer),
+      _Delta.bad => (scheme.errorContainer, scheme.onErrorContainer),
+      _Delta.neutral => (
+      scheme.surfaceContainerHighest,
+      scheme.onSurfaceVariant,
+      ),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (delta != _Delta.neutral) ...[
+            Icon(
+              up ? Icons.trending_up_rounded : Icons.trending_down_rounded,
+              size: 13,
+              color: fg,
             ),
-            HeroPill(
-              icon: difference >= 0
-                  ? Icons.trending_up_rounded
-                  : Icons.trending_down_rounded,
-              label: deltaLabel,
-              color: deltaColor,
-            ),
+            const SizedBox(width: 4),
           ],
-        ),
-      ],
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: fg,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1049,15 +1296,15 @@ class _EmptyChart extends StatelessWidget {
     final m3e = M3ETheme.of(context);
 
     return SizedBox(
-      height: 180,
+      height: 190,
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ScallopBadge(
               icon: Icons.pie_chart_outline_rounded,
-              accent: scheme.onSurfaceVariant,
-              size: 64,
+              accent: scheme.primary,
+              size: 72,
             ),
             const SizedBox(height: 14),
             Text(
@@ -1101,9 +1348,9 @@ class _ErrorState extends StatelessWidget {
             ScallopBadge(
               icon: Icons.error_outline_rounded,
               accent: scheme.error,
-              size: 84,
+              size: 88,
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
             Text(
               'Unable to load insights',
               style: theme.textTheme.titleMedium?.copyWith(
@@ -1113,11 +1360,11 @@ class _ErrorState extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               'Please try again.',
-              style: theme.textTheme.bodySmall?.copyWith(
+              style: theme.textTheme.bodyMedium?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
             FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh_rounded),
@@ -1134,16 +1381,26 @@ class _ErrorState extends StatelessWidget {
 // Helpers
 // ─────────────────────────────────────────────────────────────────────────
 
-List<Color> _chartColors(ColorScheme colors) => [
-  colors.primary,
-  colors.secondary,
-  colors.primary,
-  colors.primaryContainer,
-  colors.secondaryContainer,
-  colors.primaryContainer,
-  colors.inversePrimary,
-  colors.surfaceTint,
-];
+List<Color> _chartColors(ColorScheme colors) {
+  final base = HSLColor.fromColor(colors.primary);
+  final isDark = colors.brightness == Brightness.dark;
+
+  final lightness = isDark
+      ? base.lightness.clamp(0.55, 0.75).toDouble()
+      : base.lightness.clamp(0.35, 0.55).toDouble();
+  final saturation = base.saturation.clamp(0.45, 0.85).toDouble();
+
+  return [
+    colors.primary,
+    for (var i = 1; i < 8; i++)
+      HSLColor.fromAHSL(
+        1,
+        (base.hue + i * 45) % 360,
+        saturation,
+        lightness,
+      ).toColor(),
+  ];
+}
 
 String _fullMonth(DateTime date) {
   const months = [
@@ -1196,9 +1453,8 @@ String _formatAmount(int amountMinor, Currency currency) {
     buffer.write(digits[i]);
   }
 
-  final decimalPart = decimals == 0
-      ? ''
-      : '.${decimals.toString().padLeft(2, '0')}';
+  final decimalPart =
+  decimals == 0 ? '' : '.${decimals.toString().padLeft(2, '0')}';
 
   return '${moneySymbol(currency)}${buffer.toString()}$decimalPart';
 }

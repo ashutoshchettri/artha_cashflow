@@ -2,7 +2,15 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
+
+const _scallop = StarBorder(
+  points: 8,
+  innerRadiusRatio: 0.88,
+  pointRounding: 0.5,
+  valleyRounding: 0.5,
+);
 
 class SplashGate extends StatefulWidget {
   const SplashGate({
@@ -63,9 +71,9 @@ class _SplashGateState extends State<SplashGate> {
       },
       child: _showSplash
           ? SplashScreen(
-              key: const ValueKey('splash'),
-              duration: widget.duration,
-            )
+        key: const ValueKey('splash'),
+        duration: widget.duration,
+      )
           : KeyedSubtree(key: const ValueKey('app'), child: widget.child),
     );
   }
@@ -85,7 +93,7 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
-  static const double _nodeBox = 164;
+  static const double _nodeBox = 176;
 
   late final AnimationController _main;
 
@@ -151,7 +159,7 @@ class _SplashScreenState extends State<SplashScreen>
 
               final p = const Interval(
                 0.04,
-                0.82,
+                0.78,
                 curve: Curves.easeInOutSine,
               ).transform(v);
               final rules = const Interval(
@@ -159,10 +167,12 @@ class _SplashScreenState extends State<SplashScreen>
                 0.35,
                 curve: Curves.easeOut,
               ).transform(v);
-              final bloom = ((p - plan.centerFraction) / 0.08).clamp(0.0, 1.0);
-              final ripple = ((p - plan.centerFraction) / 0.3).clamp(0.0, 1.0);
+              final bloom = ((p - plan.centerFraction) / 0.10)
+                  .clamp(0.0, 1.0);
+              final ripple = ((p - plan.centerFraction) / 0.30)
+                  .clamp(0.0, 1.0);
               final text = const Interval(
-                0.6,
+                0.55,
                 1,
                 curve: Curves.easeOutCubic,
               ).transform(v);
@@ -204,9 +214,13 @@ class _SplashScreenState extends State<SplashScreen>
                           children: [
                             Text(
                               'Artha',
-                              style: theme.textTheme.displayLarge?.copyWith(
+                              style:
+                              M3ETheme.of(context)
+                                  .typography
+                                  .emphasized
+                                  .displayLarge
+                                  .copyWith(
                                 fontSize: 68,
-                                fontWeight: FontWeight.w800,
                                 letterSpacing: 10 - 12.5 * text,
                                 height: 1,
                                 color: scheme.onSurface,
@@ -366,17 +380,16 @@ class _ChartPainter extends CustomPainter {
     canvas.drawPath(
       fill,
       Paint()
-        ..shader =
-            LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                color.withValues(alpha: 0.26),
-                color.withValues(alpha: 0),
-              ],
-            ).createShader(
-              Rect.fromLTRB(0, plan.chartTop, size.width, plan.baseline),
-            ),
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            color.withValues(alpha: 0.26),
+            color.withValues(alpha: 0),
+          ],
+        ).createShader(
+          Rect.fromLTRB(0, plan.chartTop, size.width, plan.baseline),
+        ),
     );
 
     canvas.drawPath(
@@ -412,20 +425,24 @@ class _ChartPainter extends CustomPainter {
   @override
   bool shouldRepaint(_ChartPainter old) =>
       old.progress != progress ||
-      old.rules != rules ||
-      old.color != color ||
-      old.ruleColor != ruleColor ||
-      old.plan != plan;
+          old.rules != rules ||
+          old.color != color ||
+          old.ruleColor != ruleColor ||
+          old.plan != plan;
 }
 
 class _Node extends StatelessWidget {
-  const _Node({required this.bloom, required this.ripple, required this.color});
+  const _Node({
+    required this.bloom,
+    required this.ripple,
+    required this.color,
+  });
 
   final double bloom;
   final double ripple;
   final Color color;
 
-  static const double _icon = 112;
+  static const double _icon = 120;
 
   @override
   Widget build(BuildContext context) {
@@ -433,17 +450,20 @@ class _Node extends StatelessWidget {
       alignment: Alignment.center,
       children: [
         CustomPaint(
-          size: const Size.square(164),
-          painter: _RipplePainter(t: ripple, color: color),
+          size: const Size.square(176),
+          painter: _ScallopRipplePainter(t: ripple, color: color),
         ),
         Opacity(
           opacity: bloom,
           child: Transform.scale(
             scale: Curves.easeOutBack.transform(bloom),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(30),
-                boxShadow: [
+            child: Container(
+              width: _icon,
+              height: _icon,
+              decoration: ShapeDecoration(
+                color: color,
+                shape: _scallop,
+                shadows: [
                   BoxShadow(
                     color: color.withValues(alpha: 0.32),
                     blurRadius: 36,
@@ -451,13 +471,19 @@ class _Node extends StatelessWidget {
                   ),
                 ],
               ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(30),
+              alignment: Alignment.center,
+              child: ClipPath(
+                clipper: ShapeBorderClipper(shape: _scallop),
                 child: Image.asset(
                   'assets/images/app_icon.png',
                   width: _icon,
                   height: _icon,
                   fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => Icon(
+                    Icons.account_balance_wallet_rounded,
+                    size: 56,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),
@@ -468,8 +494,8 @@ class _Node extends StatelessWidget {
   }
 }
 
-class _RipplePainter extends CustomPainter {
-  _RipplePainter({required this.t, required this.color});
+class _ScallopRipplePainter extends CustomPainter {
+  _ScallopRipplePainter({required this.t, required this.color});
 
   final double t;
   final Color color;
@@ -478,15 +504,16 @@ class _RipplePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (t <= 0 || t >= 1) return;
 
-    final grow = 24 * Curves.easeOut.transform(t);
+    final grow = 28 * Curves.easeOut.transform(t);
     final rect = Rect.fromCenter(
       center: size.center(Offset.zero),
-      width: 112 + grow * 2,
-      height: 112 + grow * 2,
+      width: 120 + grow * 2,
+      height: 120 + grow * 2,
     );
 
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, Radius.circular(30 + grow)),
+    final path = _scallop.getOuterPath(rect);
+    canvas.drawPath(
+      path,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
@@ -495,5 +522,6 @@ class _RipplePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RipplePainter old) => old.t != t || old.color != color;
+  bool shouldRepaint(_ScallopRipplePainter old) =>
+      old.t != t || old.color != color;
 }

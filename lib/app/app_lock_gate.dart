@@ -1,8 +1,9 @@
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
+import '../features/settings/widgets/expressive_bits.dart';
 import 'splash_screen.dart';
 
 class AppLockGate extends StatefulWidget {
@@ -40,7 +41,7 @@ class _AppLockGateState extends State<AppLockGate>
       duration: const Duration(milliseconds: 1600),
     );
 
-    _pulseAnimation = Tween<double>(begin: 0.92, end: 1.06).animate(
+    _pulseAnimation = Tween<double>(begin: 0.94, end: 1.06).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
 
@@ -182,7 +183,7 @@ class _AppLockGateState extends State<AppLockGate>
         _errorMessage = authenticated
             ? null
             : 'Authentication was cancelled. '
-                  'Authenticate to open Artha.';
+            'Authenticate to open Artha.';
       });
     } on PlatformException catch (error) {
       if (!mounted) return;
@@ -239,8 +240,7 @@ class _AppLockGateState extends State<AppLockGate>
   }
 
   Widget _buildContent(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
 
     if (!_isInitialized) {
       return Scaffold(
@@ -254,124 +254,162 @@ class _AppLockGateState extends State<AppLockGate>
       return KeyedSubtree(key: const ValueKey('app'), child: widget.child);
     }
 
-    final surface = scheme.surface;
-
     return Scaffold(
       key: const ValueKey('lock'),
-      backgroundColor: surface,
+      backgroundColor: scheme.surface,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(28, 48, 28, 0),
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 380),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AnimatedBuilder(
-                    animation: _pulseAnimation,
-                    builder: (context, child) {
-                      return Transform.scale(
-                        scale: _isAuthenticating ? _pulseAnimation.value : 1.0,
-                        child: child,
-                      );
-                    },
-                    child: Container(
-                      width: 96,
-                      height: 96,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            scheme.primary,
-                            Color.lerp(scheme.primary, Colors.black, 0.25)!,
-                          ],
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: scheme.primary.withValues(alpha: 0.32),
-                            blurRadius: 24,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                      child: Icon(
-                        Icons.fingerprint_rounded,
-                        size: 48,
-                        color: scheme.onPrimary,
-                      ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - 64,
+                ),
+                child: _LockView(
+                  isAuthenticating: _isAuthenticating,
+                  errorMessage: _errorMessage,
+                  pulseAnimation: _pulseAnimation,
+                  onUnlock: _authenticate,
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _LockView extends StatelessWidget {
+  final bool isAuthenticating;
+  final String? errorMessage;
+  final Animation<double> pulseAnimation;
+  final VoidCallback onUnlock;
+
+  const _LockView({
+    required this.isAuthenticating,
+    required this.errorMessage,
+    required this.pulseAnimation,
+    required this.onUnlock,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final m3e = M3ETheme.of(context);
+
+    return Column(
+      children: [
+        const Spacer(),
+        AnimatedBuilder(
+          animation: pulseAnimation,
+          builder: (context, child) {
+            return Transform.scale(
+              scale: isAuthenticating ? pulseAnimation.value : 1.0,
+              child: child,
+            );
+          },
+          child: Container(
+            width: 128,
+            height: 128,
+            decoration: ShapeDecoration(
+              color: scheme.primaryContainer,
+              shape: kScallop,
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              Icons.fingerprint_rounded,
+              size: 60,
+              color: scheme.onPrimaryContainer,
+            ),
+          ),
+        ),
+        const SizedBox(height: 32),
+        Text(
+          'Welcome back',
+          textAlign: TextAlign.center,
+          style: m3e.typography.emphasized.headlineMedium.copyWith(
+            color: scheme.onSurface,
+            letterSpacing: -0.6,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Text(
+            'Unlock Artha to continue to your finances.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+              height: 1.5,
+            ),
+          ),
+        ),
+        const SizedBox(height: 32),
+        if (errorMessage != null) ...[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 12,
+            ),
+            decoration: BoxDecoration(
+              color: scheme.errorContainer.withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.error_outline_rounded,
+                  size: 18,
+                  color: scheme.error,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    errorMessage!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onErrorContainer,
+                      height: 1.4,
                     ),
                   ),
-                  const SizedBox(height: 28),
-                  Text(
-                    'Welcome back',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.4,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Unlock Artha to continue to your finances.',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      height: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 28),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 54,
-                    child: FilledButton(
-                      onPressed: _isAuthenticating ? null : _authenticate,
-                      style: FilledButton.styleFrom(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      child: Text(
-                        _isAuthenticating ? 'Authenticating...' : 'Unlock',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (_errorMessage != null) ...[
-                    const SizedBox(height: 16),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.error_outline_rounded,
-                          size: 18,
-                          color: scheme.error,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            _errorMessage!,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: scheme.error,
-                              height: 1.4,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        SizedBox(
+          width: double.infinity,
+          height: 56,
+          child: FilledButton(
+            onPressed: isAuthenticating ? null : onUnlock,
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+            ),
+            child: isAuthenticating
+                ? const SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+                : const Text(
+              'Unlock',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
         ),
-      ),
+        const Spacer(flex: 2),
+      ],
     );
   }
 }
