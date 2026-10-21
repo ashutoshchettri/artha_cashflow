@@ -5,12 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/calendar/nepali_date.dart';
 import '../../../core/currency/currency.dart';
+import '../../../core/database/app_database.dart';
 import '../../../core/widgets/app_app_bar.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/category_provider.dart';
+import '../../../providers/category_filter_provider.dart';
 import '../../../providers/currency_provider.dart';
 import '../../../providers/insights_provider.dart';
 import '../settings/category_page.dart';
+import '../settings/widgets/category_filter_strip.dart';
 import '../settings/widgets/expressive_bits.dart';
 
 class InsightsPage extends ConsumerStatefulWidget {
@@ -44,6 +47,172 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
   DateRange get _previousRange =>
       _rangeFor(DateTime(_selectedMonth.year, _selectedMonth.month - 1));
 
+  void _onCategorySelected(int? categoryId) {
+    ref.read(insightsCategoryFilterProvider.notifier).state = categoryId;
+    _invalidateAll(ref);
+  }
+
+  Widget _breakdownContent({
+    required List<MapEntry<int, int>> chartEntries,
+    required Map<int, Category> categoryNames,
+    required List<Color> categoryColors,
+    required int totalBreakdown,
+    required Currency currency,
+    required ColorScheme scheme,
+    required ThemeData theme,
+    required List<Category> activeCategories,
+    required int? categoryFilter,
+  }) {
+    if (categoryFilter != null) {
+      // Focused single-category view.
+      final entry = chartEntries
+          .where((e) => e.key == categoryFilter)
+          .firstOrNull;
+      final category = categoryNames[categoryFilter] ??
+          activeCategories.where((c) => c.id == categoryFilter).firstOrNull;
+
+      final categoryAmount = entry?.value ?? 0;
+
+      final emoji = category?.icon?.trim();
+
+      return Column(
+        children: [
+          SizedBox(
+            height: 220,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  width: 220,
+                  height: 220,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: scheme.surfaceContainerHighest,
+                  ),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (emoji != null && emoji.isNotEmpty)
+                          ScallopBadge(
+                            emoji: emoji,
+                            accent: category?.color != null
+                                ? _parseColor(category!.color!)
+                                : scheme.primary,
+                            size: 72,
+                          )
+                        else
+                          ScallopBadge(
+                            icon: Icons.category_outlined,
+                            accent: scheme.primary,
+                            size: 72,
+                          ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _formatAmount(categoryAmount, currency),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          _CategoryBreakdownRow(
+            name: category?.name ?? 'Unknown',
+            amountMinor: categoryAmount,
+            currency: currency,
+            totalMinor: totalBreakdown,
+            color: category?.color != null
+                ? _parseColor(category!.color!)
+                : categoryColors[0],
+            isLast: true,
+          ),
+        ],
+      );
+    }
+
+    // Full breakdown with pie chart.
+    if (chartEntries.isEmpty) {
+      return const _EmptyChart(
+        message: 'No categorized expenses this month.',
+      );
+    }
+
+    return Column(
+      children: [
+        SizedBox(
+          height: 220,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              PieChart(
+                PieChartData(
+                  sectionsSpace: 4,
+                  centerSpaceRadius: 66,
+                  startDegreeOffset: -90,
+                  sections: [
+                    for (var i = 0; i < chartEntries.length; i++)
+                      PieChartSectionData(
+                        value: chartEntries[i].value.toDouble(),
+                        color: categoryColors[
+                            i % categoryColors.length],
+                        radius: 30,
+                        showTitle: false,
+                      ),
+                  ],
+                ),
+              ),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Total spent',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: 110,
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        _formatAmount(totalBreakdown, currency),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        for (var i = 0; i < chartEntries.length; i++)
+          _CategoryBreakdownRow(
+            name: categoryNames[chartEntries[i].key]?.name ??
+                'Unknown',
+            amountMinor: chartEntries[i].value,
+            currency: currency,
+            totalMinor: totalBreakdown,
+            color: categoryColors[i % categoryColors.length],
+            isLast: i == chartEntries.length - 1,
+          ),
+      ],
+    );
+  }
+
   void _invalidateAll(WidgetRef ref) {
     ref.invalidate(monthlyIncomeProvider);
     ref.invalidate(monthlyExpenseProvider);
@@ -64,6 +233,21 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
     final month = _selectedMonth;
     final currentRange = _currentRange;
     final previousRange = _previousRange;
+
+    final categoryFilter = ref.watch(insightsCategoryFilterProvider);
+    final activeCategories = ref.watch(activeCategoriesProvider).asData?.value ??
+        const <Category>[];
+
+    final breakdownTitle = categoryFilter == null
+        ? 'Where your money goes'
+        : activeCategories
+            .where((c) => c.id == categoryFilter)
+            .firstOrNull
+            ?.name ??
+        'Category';
+    final breakdownSubtitle = categoryFilter == null
+        ? 'Expense breakdown by category'
+        : 'Spending on this category this month';
 
     final income = ref.watch(monthlyIncomeProvider(currentRange));
     final expenses = ref.watch(monthlyExpenseProvider(currentRange));
@@ -174,6 +358,13 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
               ),
               const SizedBox(height: 14),
 
+              CategoryFilterStrip(
+                selectedCategoryId: categoryFilter,
+                onCategorySelected: _onCategorySelected,
+                categories: activeCategories,
+              ),
+              const SizedBox(height: 14),
+
               _NetHero(
                 income: displayIncome,
                 expenses: displayExpenses,
@@ -221,91 +412,19 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
               const SizedBox(height: 28),
 
               _ChartSection(
-                title: 'Where your money goes',
-                subtitle: 'Expense breakdown by category',
+                title: breakdownTitle,
+                subtitle: breakdownSubtitle,
                 loading: anyLoading,
-                child: chartEntries.isEmpty
-                    ? const _EmptyChart(
-                  message: 'No categorized expenses this month.',
-                )
-                    : Column(
-                  children: [
-                    SizedBox(
-                      height: 220,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          PieChart(
-                            PieChartData(
-                              sectionsSpace: 4,
-                              centerSpaceRadius: 66,
-                              startDegreeOffset: -90,
-                              sections: [
-                                for (
-                                var i = 0;
-                                i < chartEntries.length;
-                                i++
-                                )
-                                  PieChartSectionData(
-                                    value: chartEntries[i]
-                                        .value
-                                        .toDouble(),
-                                    color: categoryColors[
-                                    i % categoryColors.length],
-                                    radius: 30,
-                                    showTitle: false,
-                                  ),
-                              ],
-                            ),
-                          ),
-                          Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                'Total spent',
-                                style: theme.textTheme.labelMedium
-                                    ?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxWidth: 110,
-                                ),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    _formatAmount(
-                                      totalBreakdown,
-                                      currency,
-                                    ),
-                                    style: theme.textTheme.titleMedium
-                                        ?.copyWith(
-                                      fontWeight: FontWeight.w800,
-                                      color: scheme.onSurface,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    for (var i = 0; i < chartEntries.length; i++)
-                      _CategoryBreakdownRow(
-                        name: categoryNames[chartEntries[i].key]?.name ??
-                            'Unknown',
-                        amountMinor: chartEntries[i].value,
-                        currency: currency,
-                        totalMinor: totalBreakdown,
-                        color:
-                        categoryColors[i % categoryColors.length],
-                        isLast: i == chartEntries.length - 1,
-                      ),
-                  ],
+                child: _breakdownContent(
+                  chartEntries: chartEntries,
+                  categoryNames: categoryNames,
+                  categoryColors: categoryColors,
+                  totalBreakdown: totalBreakdown,
+                  currency: currency,
+                  scheme: scheme,
+                  theme: theme,
+                  activeCategories: activeCategories,
+                  categoryFilter: categoryFilter,
                 ),
               ),
 
@@ -1380,6 +1499,16 @@ class _ErrorState extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────
 // Helpers
 // ─────────────────────────────────────────────────────────────────────────
+
+Color _parseColor(String hex) {
+  final buffer = StringBuffer();
+  if (hex.length == 6 || hex.length == 7) buffer.write('ff');
+  buffer.write(hex.replaceAll('#', ''));
+  if (buffer.length < 8) {
+    buffer.write('000000'.substring(buffer.length - 8));
+  }
+  return Color(int.parse(buffer.toString(), radix: 16));
+}
 
 List<Color> _chartColors(ColorScheme colors) {
   final base = HSLColor.fromColor(colors.primary);

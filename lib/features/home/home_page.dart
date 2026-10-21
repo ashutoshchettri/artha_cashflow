@@ -1,11 +1,16 @@
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/database/app_database.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/widgets/app_app_bar.dart';
 import '../../providers/home_provider.dart';
+import '../../providers/category_provider.dart';
+import '../../providers/category_filter_provider.dart';
 import '../settings/category_page.dart';
+import '../settings/widgets/category_filter_strip.dart';
 import 'widgets/add_transaction_sheet.dart';
 import 'widgets/date_filter_strip.dart';
 import 'widgets/overview_card.dart';
@@ -22,6 +27,11 @@ class _HomePageState extends ConsumerState<HomePage>
     with AutomaticKeepAliveClientMixin {
   DateFilterOption _selectedFilter = DateFilterOption.today;
   DateTimeRange? _customDateRange;
+
+  void _onCategorySelected(int? categoryId) {
+    ref.read(homeCategoryFilterProvider.notifier).state = categoryId;
+    ref.invalidate(homeOverviewProvider(_getDateRange()));
+  }
 
   @override
   bool get wantKeepAlive => true;
@@ -173,14 +183,70 @@ class _HomePageState extends ConsumerState<HomePage>
     );
   }
 
+  AsyncValue<HomeOverview> _applyCategoryFilter(
+    AsyncValue<HomeOverview> overview,
+    int? categoryId,
+    List<Category> categories,
+  ) {
+    if (categoryId == null) return overview;
+
+    return overview.whenData((HomeOverview data) {
+      final filtered = data.transactions
+          .where((Transaction t) => t.categoryId == categoryId)
+          .toList();
+
+      int expense = 0;
+      int income = 0;
+      for (final Transaction t in filtered) {
+        if (t.type == 'expense') {
+          expense += t.amountMinor.abs();
+        } else if (t.type != 'transfer') {
+          income += t.amountMinor.abs();
+        }
+      }
+
+      return HomeOverview(
+        expense: expense,
+        income: income,
+        net: income - expense,
+        transactions: filtered,
+      );
+    });
+  }
+
+  String _getFilterLabel(
+    String dateLabel,
+    int? categoryId,
+    List<Category> categories,
+  ) {
+    if (categoryId == null) return dateLabel;
+    final category = categories.where((c) => c.id == categoryId).firstOrNull;
+    final categoryName = category?.name ?? 'Category';
+    return '$dateLabel · $categoryName';
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
 
     final range = _getDateRange();
     final overview = ref.watch(homeOverviewProvider(range));
+    final categoryFilter = ref.watch(homeCategoryFilterProvider);
+    final categories = ref.watch(activeCategoriesProvider).asData?.value ??
+        const <Category>[];
     final scheme = Theme.of(context).colorScheme;
     final m3e = M3ETheme.of(context);
+
+    final filtered = _applyCategoryFilter(
+      overview,
+      categoryFilter,
+      categories,
+    );
+    final filterLabel = _getFilterLabel(
+      _getSelectedFilterLabel(),
+      categoryFilter,
+      categories,
+    );
 
     return Scaffold(
       appBar: AppAppBar(
@@ -206,6 +272,19 @@ class _HomePageState extends ConsumerState<HomePage>
                   ),
                 ),
               ),
+              const SliverToBoxAdapter(
+                child: SizedBox(height: 10),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                  child: CategoryFilterStrip(
+                    selectedCategoryId: categoryFilter,
+                    onCategorySelected: _onCategorySelected,
+                    categories: categories,
+                  ),
+                ),
+              ),
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(
                   20,
@@ -216,8 +295,8 @@ class _HomePageState extends ConsumerState<HomePage>
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
                     OverviewCard(
-                      overview: overview,
-                      filterLabel: _getSelectedFilterLabel(),
+                      overview: filtered,
+                      filterLabel: filterLabel,
                     ),
                     const SizedBox(height: 28),
                     Padding(
@@ -230,7 +309,7 @@ class _HomePageState extends ConsumerState<HomePage>
                       ),
                     ),
                     const SizedBox(height: 10),
-                    RecentTransactionsSection(transactions: overview),
+                    RecentTransactionsSection(transactions: filtered),
                   ]),
                 ),
               ),
