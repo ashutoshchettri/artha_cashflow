@@ -11,6 +11,7 @@ import '../../../providers/calendar_provider.dart';
 import '../../../providers/currency_provider.dart';
 import '../../../providers/financial_source_provider.dart';
 import '../../../providers/home_provider.dart';
+import '../../../providers/category_provider.dart';
 import '../../settings/widgets/expressive_bits.dart';
 import '../../transactions/transaction_details_sheet.dart';
 import 'transaction_empty_state.dart';
@@ -276,6 +277,11 @@ class TransactionWithAccountIcon extends ConsumerWidget {
         ?.value
         ?.logoPath;
 
+    final categories =
+        ref.watch(activeCategoriesProvider).asData?.value ?? const <Category>[];
+    final category = _categoryFor(categories);
+    final emoji = category?.icon?.trim();
+
     final currency = ref.watch(selectedCurrencyProvider);
 
     final tile = TransactionTile(
@@ -287,9 +293,13 @@ class TransactionWithAccountIcon extends ConsumerWidget {
         packageName: logoPath.substring(6),
         size: 46,
         borderRadius: BorderRadius.circular(16),
-        fallback: _FallbackTransactionIcon(type: transaction.type),
+        fallback: _FallbackTransactionIcon(
+          type: transaction.type,
+          categoryEmoji: category?.icon?.trim(),
+        ),
       )
           : null,
+      categoryEmoji: emoji,
       onTap: () => showTransactionDetails(context, transaction),
     );
 
@@ -308,12 +318,20 @@ class TransactionWithAccountIcon extends ConsumerWidget {
       ],
     );
   }
+
+  Category? _categoryFor(List<Category> categories) {
+    for (final category in categories) {
+      if (category.id == transaction.categoryId) return category;
+    }
+    return null;
+  }
 }
 
 class TransactionTile extends StatelessWidget {
   final Transaction transaction;
   final Currency currency;
   final Widget? appIcon;
+  final String? categoryEmoji;
   final VoidCallback? onTap;
 
   /// When set, the tile draws its own rounded surface with these corners.
@@ -325,6 +343,7 @@ class TransactionTile extends StatelessWidget {
     required this.transaction,
     required this.currency,
     this.appIcon,
+    this.categoryEmoji,
     this.onTap,
     this.borderRadius,
   });
@@ -360,7 +379,10 @@ class TransactionTile extends StatelessWidget {
           SizedBox(
             width: 46,
             height: 46,
-            child: appIcon ?? _FallbackTransactionIcon(type: transaction.type),
+            child: appIcon ??
+                (categoryEmoji != null && categoryEmoji!.isNotEmpty
+                    ? ScallopBadge(emoji: categoryEmoji!, accent: color, size: 46)
+                    : _FallbackTransactionIcon(type: transaction.type)),
           ),
           const SizedBox(width: 13),
           Expanded(
@@ -512,8 +534,9 @@ class _TypeBadge extends StatelessWidget {
 
 class _FallbackTransactionIcon extends StatelessWidget {
   final String? type;
+  final String? categoryEmoji;
 
-  const _FallbackTransactionIcon({this.type});
+  const _FallbackTransactionIcon({this.type, this.categoryEmoji});
 
   @override
   Widget build(BuildContext context) {
@@ -525,6 +548,10 @@ class _FallbackTransactionIcon extends StatelessWidget {
     final color = type == null || isTransfer
         ? scheme.onSurfaceVariant
         : (isExpense ? scheme.error : scheme.primary);
+
+    if (categoryEmoji != null && categoryEmoji!.isNotEmpty) {
+      return ScallopBadge(emoji: categoryEmoji!, accent: color, size: 46);
+    }
 
     final icon = switch (type) {
       null => Icons.receipt_long_outlined,
