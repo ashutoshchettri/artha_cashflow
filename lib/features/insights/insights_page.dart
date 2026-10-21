@@ -13,8 +13,8 @@ import '../../../providers/category_filter_provider.dart';
 import '../../../providers/currency_provider.dart';
 import '../../../providers/insights_provider.dart';
 import '../settings/category_page.dart';
-import '../settings/widgets/category_filter_strip.dart';
 import '../settings/widgets/expressive_bits.dart';
+import '../home/widgets/category_filter_sheet.dart';
 
 class InsightsPage extends ConsumerStatefulWidget {
   const InsightsPage({super.key});
@@ -29,6 +29,8 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
   int? _lastExpenses;
   int? _lastPreviousIncome;
   int? _lastPreviousExpenses;
+  int? _categoryFilter;
+  List<Category> _activeCategories = const <Category>[];
 
   DateTime get _selectedMonth {
     final now = DateTime.now();
@@ -48,6 +50,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
       _rangeFor(DateTime(_selectedMonth.year, _selectedMonth.month - 1));
 
   void _onCategorySelected(int? categoryId) {
+    _categoryFilter = categoryId;
     ref.read(insightsCategoryFilterProvider.notifier).state = categoryId;
     _invalidateAll(ref);
   }
@@ -234,9 +237,18 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
     final currentRange = _currentRange;
     final previousRange = _previousRange;
 
-    final categoryFilter = ref.watch(insightsCategoryFilterProvider);
-    final activeCategories = ref.watch(activeCategoriesProvider).asData?.value ??
-        const <Category>[];
+    final categoryFilterFromProvider =
+        ref.watch(insightsCategoryFilterProvider);
+    if (_categoryFilter == null) {
+      _categoryFilter = categoryFilterFromProvider;
+    }
+    final activeCategoriesFromProvider =
+        ref.watch(activeCategoriesProvider).asData?.value ?? const <Category>[];
+    if (_activeCategories.isEmpty) {
+      _activeCategories = activeCategoriesFromProvider;
+    }
+    final categoryFilter = _categoryFilter;
+    final activeCategories = _activeCategories;
 
     final breakdownTitle = categoryFilter == null
         ? 'Where your money goes'
@@ -330,7 +342,24 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
 
     return Scaffold(
       backgroundColor: scheme.surface,
-      appBar: const AppAppBar(title: 'Insights'),
+      appBar: AppAppBar(
+        title: 'Insights',
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.tune_rounded),
+            tooltip: 'Filter by category',
+            onPressed: () =>
+                showCategoryFilterSheet(
+                  context: context,
+                  ref: ref,
+                  selectedCategoryId: categoryFilter,
+                  onCategorySelected: _onCategorySelected,
+                  categories: activeCategories,
+                  title: 'Filter expenses by category',
+                ),
+          ),
+        ],
+      ),
       body: SafeArea(
         top: false,
         bottom: false,
@@ -355,13 +384,6 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                 onNext: _monthOffset == 0
                     ? null
                     : () => setState(() => _monthOffset++),
-              ),
-              const SizedBox(height: 14),
-
-              CategoryFilterStrip(
-                selectedCategoryId: categoryFilter,
-                onCategorySelected: _onCategorySelected,
-                categories: activeCategories,
               ),
               const SizedBox(height: 14),
 

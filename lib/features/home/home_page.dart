@@ -10,8 +10,8 @@ import '../../providers/home_provider.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/category_filter_provider.dart';
 import '../settings/category_page.dart';
-import '../settings/widgets/category_filter_strip.dart';
 import 'widgets/add_transaction_sheet.dart';
+import 'widgets/category_filter_sheet.dart';
 import 'widgets/date_filter_strip.dart';
 import 'widgets/overview_card.dart';
 import 'widgets/recent_transactions_section.dart';
@@ -27,8 +27,11 @@ class _HomePageState extends ConsumerState<HomePage>
     with AutomaticKeepAliveClientMixin {
   DateFilterOption _selectedFilter = DateFilterOption.today;
   DateTimeRange? _customDateRange;
+  int? categoryFilter;
+  List<Category> categories = const <Category>[];
 
   void _onCategorySelected(int? categoryId) {
+    categoryFilter = categoryId;
     ref.read(homeCategoryFilterProvider.notifier).state = categoryId;
     ref.invalidate(homeOverviewProvider(_getDateRange()));
   }
@@ -175,11 +178,30 @@ class _HomePageState extends ConsumerState<HomePage>
     await showAddTransactionSheet(context);
   }
 
+  Future<void> _showCategoryFilterSheet() async {
+    await showCategoryFilterSheet(
+      context: context,
+      ref: ref,
+      selectedCategoryId: categoryFilter,
+      onCategorySelected: _onCategorySelected,
+      categories: categories,
+      title: 'Filter by category',
+    );
+  }
+
   Widget _addTransactionAction() {
     return IconButton(
       icon: const Icon(Icons.add_rounded),
       tooltip: 'Add transaction',
       onPressed: _showAddTransactionSheet,
+    );
+  }
+
+  Widget _categoryFilterAction() {
+    return IconButton(
+      icon: const Icon(Icons.tune_rounded),
+      tooltip: 'Filter by category',
+      onPressed: _showCategoryFilterSheet,
     );
   }
 
@@ -231,9 +253,11 @@ class _HomePageState extends ConsumerState<HomePage>
 
     final range = _getDateRange();
     final overview = ref.watch(homeOverviewProvider(range));
-    final categoryFilter = ref.watch(homeCategoryFilterProvider);
-    final categories = ref.watch(activeCategoriesProvider).asData?.value ??
-        const <Category>[];
+    final categoryFilterFromProvider = ref.watch(homeCategoryFilterProvider);
+    if (categoryFilter == null) categoryFilter = categoryFilterFromProvider;
+    final categoriesFromProvider =
+        ref.watch(activeCategoriesProvider).asData?.value ?? const <Category>[];
+    if (categories.isEmpty) categories = categoriesFromProvider;
     final scheme = Theme.of(context).colorScheme;
     final m3e = M3ETheme.of(context);
 
@@ -251,7 +275,10 @@ class _HomePageState extends ConsumerState<HomePage>
     return Scaffold(
       appBar: AppAppBar(
         title: 'Ledger',
-        actions: [_addTransactionAction()],
+        actions: [_addTransactionAction(), _categoryFilterAction()],
+        subtitle: categoryFilter != null
+            ? 'Filtered to ${categories.where((c) => c.id == categoryFilter).firstOrNull?.name ?? 'category'}'
+            : null,
       ),
       body: SafeArea(
         top: false,
@@ -269,19 +296,6 @@ class _HomePageState extends ConsumerState<HomePage>
                   child: DateFilterStrip(
                     selectedFilter: _selectedFilter,
                     onFilterChanged: _selectFilter,
-                  ),
-                ),
-              ),
-              const SliverToBoxAdapter(
-                child: SizedBox(height: 10),
-              ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-                  child: CategoryFilterStrip(
-                    selectedCategoryId: categoryFilter,
-                    onCategorySelected: _onCategorySelected,
-                    categories: categories,
                   ),
                 ),
               ),
