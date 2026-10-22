@@ -344,21 +344,6 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
       backgroundColor: scheme.surface,
       appBar: AppAppBar(
         title: 'Insights',
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.tune_rounded),
-            tooltip: 'Filter by category',
-            onPressed: () =>
-                showCategoryFilterSheet(
-                  context: context,
-                  ref: ref,
-                  selectedCategoryId: categoryFilter,
-                  onCategorySelected: _onCategorySelected,
-                  categories: activeCategories,
-                  title: 'Filter expenses by category',
-                ),
-          ),
-        ],
       ),
       body: SafeArea(
         top: false,

@@ -7,6 +7,7 @@ enum DateFilterOption {
   last15Days,
   last30Days,
   currentMonth,
+  all,
   custom,
 }
 
@@ -29,6 +30,7 @@ class DateFilterStrip extends StatelessWidget {
       (label: '15 Days', option: DateFilterOption.last15Days),
       (label: '30 Days', option: DateFilterOption.last30Days),
       (label: 'Month', option: DateFilterOption.currentMonth),
+      (label: 'All', option: DateFilterOption.all),
     ];
 
     return Semantics(

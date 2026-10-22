@@ -72,6 +72,11 @@ class _HomePageState extends ConsumerState<HomePage>
           start: DateTime(now.year, now.month, 1),
           end: DateTime(now.year, now.month + 1, 1),
         );
+      case DateFilterOption.all:
+        return HomeDateRange(
+          start: DateTime(2000),
+          end: DateTime.now().add(const Duration(days: 3650)),
+        );
       case DateFilterOption.custom:
         if (_customDateRange != null) {
           final start = DateTime(
@@ -107,6 +112,8 @@ class _HomePageState extends ConsumerState<HomePage>
         return '30 Days';
       case DateFilterOption.currentMonth:
         return DateFormat('MMMM yyyy').format(DateTime.now());
+      case DateFilterOption.all:
+        return 'All';
       case DateFilterOption.custom:
         if (_customDateRange == null) return 'Custom';
         final start = _customDateRange!.start;
