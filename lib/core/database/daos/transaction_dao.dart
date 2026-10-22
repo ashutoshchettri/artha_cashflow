@@ -137,6 +137,11 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
     return result.read(transactions.amountMinor.sum()) ?? 0;
   }
 
+  /// Sums every visible transaction whose type is not `'expense'` and not
+  /// `'transfer'`. Transfers are internal movements that do not change net
+  /// cash position, and `'expense'` is handled by [getTotalExpenses].
+  /// Everything else (`'income'`, `'bank'`, `'wallet'`, `'cash'`, …) is
+  /// treated as money coming in.
   Future<int> getTotalIncome(
       DateTime start,
       DateTime end,
@@ -147,7 +152,7 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
       ])
       ..where(
         _visibleFor(transactions) &
-        transactions.type.equals('income') &
+        transactions.type.isNotIn(['expense', 'transfer']) &
         transactions.transactionDate.isBiggerOrEqualValue(start) &
         transactions.transactionDate.isSmallerThanValue(end),
       );
