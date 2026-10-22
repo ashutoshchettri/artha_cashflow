@@ -181,7 +181,7 @@ class _CategoryFilterSheetState extends State<_CategoryFilterSheet> {
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 220),
                 switchInCurve: Curves.easeOutCubic,
-                child: SingleChildScrollView(
+                child: ListView.separated(
                   key: ValueKey(_tab),
                   padding: EdgeInsets.fromLTRB(
                     20,
@@ -189,36 +189,33 @@ class _CategoryFilterSheetState extends State<_CategoryFilterSheet> {
                     20,
                     16 + media.padding.bottom,
                   ),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _CategoryChip(
+                  itemCount: items.length + 1 + (items.isEmpty ? 1 : 0),
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    if (index == 0) {
+                      return _CategoryTile(
                         label: 'All categories',
                         icon: Icons.apps_rounded,
                         selected: widget.selectedCategoryId == null,
                         color: scheme.primary,
-                        maxWidth: media.size.width - 40,
                         onTap: () => _select(null),
+                      );
+                    }
+                    if (items.isEmpty && index == 1) {
+                      return _EmptyTab(isExpense: isExpenseTab);
+                    }
+                    final c = items[index - 1];
+                    return _CategoryTile(
+                      label: c.name,
+                      emoji: c.icon?.trim(),
+                      selected: c.id == widget.selectedCategoryId,
+                      color: _tryParseColor(c.color) ??
+                          (isExpenseTab ? scheme.error : scheme.primary),
+                      onTap: () => _select(
+                        c.id == widget.selectedCategoryId ? null : c.id,
                       ),
-                      for (final c in items)
-                        _CategoryChip(
-                          label: c.name,
-                          emoji: c.icon?.trim(),
-                          selected: c.id == widget.selectedCategoryId,
-                          color:
-                          _tryParseColor(c.color) ??
-                              (isExpenseTab ? scheme.error : scheme.primary),
-                          maxWidth: media.size.width - 40,
-                          // Tapping the selected category again clears it.
-                          onTap: () => _select(
-                            c.id == widget.selectedCategoryId ? null : c.id,
-                          ),
-                        ),
-                      if (items.isEmpty)
-                        _EmptyTab(isExpense: isExpenseTab),
-                    ],
-                  ),
+                    );
+                  },
                 ),
               ),
             ),
@@ -381,23 +378,20 @@ class _TabSegment extends StatelessWidget {
   }
 }
 
-class _CategoryChip extends StatelessWidget {
+class _CategoryTile extends StatelessWidget {
   final String label;
   final String? emoji;
   final IconData? icon;
   final bool selected;
-
   final Color color;
-  final double maxWidth;
   final VoidCallback onTap;
 
-  const _CategoryChip({
+  const _CategoryTile({
     required this.label,
     this.emoji,
     this.icon,
     required this.selected,
     required this.color,
-    required this.maxWidth,
     required this.onTap,
   });
 
@@ -420,57 +414,53 @@ class _CategoryChip extends StatelessWidget {
       button: true,
       selected: selected,
       label: 'Category: $label',
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(999),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (hasEmoji)
-                      ScallopBadge(
-                        emoji: emoji!,
-                        accent: badgeAccent,
-                        size: 34,
-                      )
-                    else
-                      ScallopBadge(
-                        icon: icon ?? Icons.label_outline_rounded,
-                        accent: badgeAccent,
-                        size: 34,
-                      ),
-                    const SizedBox(width: 10),
-                    Flexible(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: m3e.typography.emphasized.labelLarge.copyWith(
-                          color: fg,
-                          fontWeight: selected
-                              ? FontWeight.w700
-                              : FontWeight.w600,
-                        ),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(16),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Row(
+                children: [
+                  if (hasEmoji)
+                    ScallopBadge(
+                      emoji: emoji!,
+                      accent: badgeAccent,
+                      size: 34,
+                    )
+                  else
+                    ScallopBadge(
+                      icon: icon ?? Icons.label_outline_rounded,
+                      accent: badgeAccent,
+                      size: 34,
+                    ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: m3e.typography.emphasized.labelLarge.copyWith(
+                        color: fg,
+                        fontWeight:
+                        selected ? FontWeight.w700 : FontWeight.w600,
                       ),
                     ),
-                    if (selected) ...[
-                      const SizedBox(width: 8),
-                      Icon(Icons.check_rounded, size: 16, color: fg),
-                    ],
+                  ),
+                  if (selected) ...[
+                    const SizedBox(width: 8),
+                    Icon(Icons.check_rounded, size: 18, color: fg),
                   ],
-                ),
+                ],
               ),
             ),
           ),
@@ -490,31 +480,28 @@ class _EmptyTab extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    return SizedBox(
-      width: MediaQuery.of(context).size.width - 40,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        child: Column(
-          children: [
-            ScallopBadge(
-              icon: isExpense
-                  ? Icons.arrow_upward_rounded
-                  : Icons.arrow_downward_rounded,
-              accent: scheme.onSurfaceVariant,
-              size: 60,
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 20),
+      child: Column(
+        children: [
+          ScallopBadge(
+            icon: isExpense
+                ? Icons.arrow_upward_rounded
+                : Icons.arrow_downward_rounded,
+            accent: scheme.onSurfaceVariant,
+            size: 60,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            isExpense
+                ? 'No expense categories yet.'
+                : 'No income categories yet.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
             ),
-            const SizedBox(height: 12),
-            Text(
-              isExpense
-                  ? 'No expense categories yet.'
-                  : 'No income categories yet.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
