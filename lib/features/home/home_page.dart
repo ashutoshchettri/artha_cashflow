@@ -73,10 +73,7 @@ class _HomePageState extends ConsumerState<HomePage>
           end: DateTime(now.year, now.month + 1, 1),
         );
       case DateFilterOption.all:
-        return HomeDateRange(
-          start: DateTime(2000),
-          end: DateTime.now().add(const Duration(days: 3650)),
-        );
+        return HomeDateRange.allFilter;
       case DateFilterOption.custom:
         if (_customDateRange != null) {
           final start = DateTime(

@@ -137,6 +137,19 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
     return result.read(transactions.amountMinor.sum()) ?? 0;
   }
 
+  /// Total of every visible expense, with no date restriction.
+  Future<int> getTotalExpensesAll() async {
+    final query = selectOnly(transactions)
+      ..addColumns([
+        transactions.amountMinor.sum(),
+      ])
+      ..where(_visibleFor(transactions) & transactions.type.equals('expense'));
+
+    final result = await query.getSingle();
+
+    return result.read(transactions.amountMinor.sum()) ?? 0;
+  }
+
   /// Sums every visible transaction whose type is not `'expense'` and not
   /// `'transfer'`. Transfers are internal movements that do not change net
   /// cash position, and `'expense'` is handled by [getTotalExpenses].
@@ -155,6 +168,23 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
         transactions.type.isNotIn(['expense', 'transfer']) &
         transactions.transactionDate.isBiggerOrEqualValue(start) &
         transactions.transactionDate.isSmallerThanValue(end),
+      );
+
+    final result = await query.getSingle();
+
+    return result.read(transactions.amountMinor.sum()) ?? 0;
+  }
+
+  /// Total of every visible income/incoming transaction, with no date
+  /// restriction.
+  Future<int> getTotalIncomeAll() async {
+    final query = selectOnly(transactions)
+      ..addColumns([
+        transactions.amountMinor.sum(),
+      ])
+      ..where(
+        _visibleFor(transactions) &
+        transactions.type.isNotIn(['expense', 'transfer']),
       );
 
     final result = await query.getSingle();
