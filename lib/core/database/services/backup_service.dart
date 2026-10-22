@@ -177,8 +177,14 @@ class BackupService {
     final loanIds = loans.map((e) => _int(e, 'id')).toSet();
 
     final senderIds = <String>{};
+
     for (final source in sources) {
-      final senderId = _string(source, 'senderId');
+      final senderId = _nullableString(source, 'senderId');
+
+      if (senderId == null || senderId.trim().isEmpty) {
+        continue;
+      }
+
       if (!senderIds.add(senderId)) {
         throw const FormatException(
           'Duplicate financial source sender IDs were found.',
@@ -253,7 +259,7 @@ class BackupService {
     for (final row in sources) {
       _int(row, 'id');
       _string(row, 'name');
-      _string(row, 'senderId');
+      _nullableString(row, 'senderId');
       _string(row, 'type');
       _nullableString(row, 'logoPath');
       _nullableString(row, 'parserId');
