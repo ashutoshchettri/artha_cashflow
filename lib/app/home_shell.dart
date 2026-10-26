@@ -7,12 +7,15 @@ import '../features/loans/loans_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/subscriptions/subscriptions_page.dart';
 
-/// Height of the bar's content, above the system navigation inset.
-const double kNavBarHeight = 76;
+const double kNavBarHeight = 68;
 
-// Pill behind the selected icon.
-const double _kIndicatorWidth = 60;
-const double _kIndicatorHeight = 32;
+const double _kNavBarBottomMargin = 8;
+
+const double _kIndicatorWidth = 52;
+
+const double _kIndicatorHeight = 44;
+
+const double _kBarPadding = 8;
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -24,8 +27,6 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _currentIndex = 0;
 
-  // True while a tap-triggered page animation is running, so the nav bar
-  // doesn't flicker through the tabs in between.
   bool _isAnimatingToPage = false;
 
   late final PageController _pageController;
@@ -83,12 +84,8 @@ class _HomeShellState extends State<HomeShell> {
     if (_currentIndex == index) return;
 
     HapticFeedback.selectionClick();
-
-    // Move the indicator immediately; the page transition follows.
     setState(() => _currentIndex = index);
 
-    // Animating past intermediate tabs would build each of them (and run
-    // their queries) just to scroll through, so only slide to a neighbour.
     final from = _pageController.page?.round() ?? _currentIndex;
     if ((index - from).abs() > 1) {
       _pageController.jumpToPage(index);
@@ -115,12 +112,13 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBody: true,
       body: PageView(
         controller: _pageController,
         onPageChanged: _onPageChanged,
         children: _pages,
       ),
-      bottomNavigationBar: _DockedNavBar(
+      bottomNavigationBar: _FloatingNavBar(
         items: _items,
         selectedIndex: _currentIndex,
         onSelected: _selectTab,
@@ -134,7 +132,6 @@ class _NavItem {
   final IconData selectedIcon;
   final String label;
 
-  /// Read by screen readers when [label] is abbreviated.
   final String? semanticLabel;
 
   const _NavItem({
@@ -145,14 +142,12 @@ class _NavItem {
   });
 }
 
-/// Bar docked to the bottom edge. Each destination is an icon over a label;
-/// the selected one sits in an accent pill that grows in from the centre.
-class _DockedNavBar extends StatelessWidget {
+class _FloatingNavBar extends StatelessWidget {
   final List<_NavItem> items;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
-  const _DockedNavBar({
+  const _FloatingNavBar({
     required this.items,
     required this.selectedIndex,
     required this.onSelected,
@@ -162,31 +157,52 @@ class _DockedNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainer,
-        border: Border(
-          top: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.5),
-          ),
-        ),
-      ),
+    return Align(
+      alignment: Alignment.bottomCenter,
       child: Padding(
-        padding: EdgeInsets.only(bottom: bottomInset),
-        child: SizedBox(
-          height: kNavBarHeight,
-          child: Row(
-            children: [
-              for (int i = 0; i < items.length; i++)
-                Expanded(
-                  child: _NavBarButton(
+        padding: EdgeInsets.only(
+          bottom: bottomInset + _kNavBarBottomMargin,
+        ),
+        child: Material(
+          color: scheme.surfaceContainer,
+          borderRadius: BorderRadius.circular(999),
+          clipBehavior: Clip.antiAlias,
+          child: Container(
+            height: kNavBarHeight,
+            padding: const EdgeInsets.symmetric(horizontal: _kBarPadding),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: scheme.outlineVariant.withValues(alpha: 0.5),
+                width: 0.8,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: scheme.shadow.withValues(alpha: isDark ? 0.5 : 0.08),
+                  blurRadius: 20,
+                  offset: const Offset(0, 6),
+                  spreadRadius: -4,
+                ),
+                BoxShadow(
+                  color: scheme.shadow.withValues(alpha: isDark ? 0.3 : 0.04),
+                  blurRadius: 4,
+                  offset: const Offset(0, 1),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (int i = 0; i < items.length; i++)
+                  _NavBarButton(
                     item: items[i],
                     selected: i == selectedIndex,
                     onTap: () => onSelected(i),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -206,100 +222,65 @@ class _NavBarButton extends StatelessWidget {
   });
 
   static const _duration = Duration(milliseconds: 280);
+  static const _curve = Curves.easeOutCubic;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
+    final activeColor = isDark ? scheme.primary : scheme.onPrimaryContainer;
+    final inactiveColor = scheme.onSurfaceVariant;
+
+    final pillColor = Color.alphaBlend(
+      scheme.primary.withValues(alpha: isDark ? 0.30 : 0.18),
+      scheme.surfaceContainer,
+    );
 
     return Semantics(
       button: true,
       selected: selected,
       label: item.semanticLabel ?? item.label,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: InkResponse(
         onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SizedBox(
+        radius: _kIndicatorWidth / 2 + 4,
+        containedInkWell: false,
+        splashColor: scheme.primary.withValues(alpha: 0.08),
+        highlightColor: Colors.transparent,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Center(
+            child: AnimatedContainer(
+              duration: _duration,
+              curve: _curve,
               width: _kIndicatorWidth,
               height: _kIndicatorHeight,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  AnimatedScale(
-                    duration: _duration,
-                    curve: Curves.easeOutCubic,
-                    scale: selected ? 1 : 0.5,
-                    child: AnimatedOpacity(
-                      duration: _duration,
-                      opacity: selected ? 1 : 0,
-                      child: Container(
-                        width: _kIndicatorWidth,
-                        height: _kIndicatorHeight,
-                        decoration: BoxDecoration(
-                          // The accent at a fixed strength: the theme's
-                          // primaryContainer is too faint over the bar.
-                          color: Color.alphaBlend(
-                            scheme.primary.withValues(
-                              alpha: theme.brightness == Brightness.dark
-                                  ? 0.30
-                                  : 0.20,
-                            ),
-                            scheme.surfaceContainer,
-                          ),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                      ),
-                    ),
+              decoration: BoxDecoration(
+                color: selected ? pillColor : Colors.transparent,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                switchInCurve: _curve,
+                switchOutCurve: _curve,
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: ScaleTransition(
+                    scale: Tween<double>(begin: 0.85, end: 1).animate(animation),
+                    child: child,
                   ),
-                  // Ripple confined to the pill, as in Material 3.
-                  Material(
-                    type: MaterialType.transparency,
-                    child: InkWell(
-                      onTap: onTap,
-                      borderRadius: BorderRadius.circular(999),
-                      child: SizedBox(
-                        width: _kIndicatorWidth,
-                        height: _kIndicatorHeight,
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 200),
-                          child: Icon(
-                            selected ? item.selectedIcon : item.icon,
-                            key: ValueKey(selected),
-                            size: 24,
-                            color: selected
-                                ? (theme.brightness == Brightness.dark
-                                ? scheme.primary
-                                : scheme.onPrimaryContainer)
-                                : scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
+                child: Icon(
+                  selected ? item.selectedIcon : item.icon,
+                  key: ValueKey(selected),
+                  size: 24,
+                  color: selected ? activeColor : inactiveColor,
+                ),
               ),
             ),
-            const SizedBox(height: 4),
-            AnimatedDefaultTextStyle(
-              duration: _duration,
-              style: (theme.textTheme.labelMedium ?? const TextStyle()).copyWith(
-                fontSize: 12,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
-                letterSpacing: 0.2,
-              ),
-              child: Text(
-                item.label,
-                maxLines: 1,
-                overflow: TextOverflow.fade,
-                softWrap: false,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
