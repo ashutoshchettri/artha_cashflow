@@ -161,6 +161,7 @@ class _FloatingNavBar extends StatelessWidget {
 
     return Align(
       alignment: Alignment.bottomCenter,
+      heightFactor: 1,
       child: Padding(
         padding: EdgeInsets.only(
           bottom: bottomInset + _kNavBarBottomMargin,
