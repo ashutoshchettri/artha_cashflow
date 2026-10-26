@@ -54,7 +54,9 @@ class WalletNotificationListenerService : NotificationListenerService() {
 
         Log.d(TAG, "queued wallet notification from $packageName")
 
-        WalletNotificationQueue.enqueue(this, entry)
+        if (WalletNotificationQueue.enqueue(this, entry)) {
+            MainActivity.notifyWalletNotificationQueued()
+        }
     }
 
     companion object {

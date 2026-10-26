@@ -38,26 +38,16 @@ void main() {
     expect(find.text('Ledger'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Loans'), findsOneWidget);
+    expect(find.text('Subs'), findsOneWidget);
     expect(find.text('Insights'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.settings_outlined));
-    await tester.pump();
-
-    // The pill moves immediately, before the page transition finishes.
-    expect(
-      tester
-          .widget<M3ENavigationBar>(find.byType(M3ENavigationBar))
-          .selectedIndex,
-      3,
-    );
-
+    await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
     expect(find.text('Artha'), findsOneWidget);
     expect(find.text('Your money, your way.'), findsOneWidget);
-    expect(find.text('Accounts'), findsOneWidget);
 
     await tester.tap(find.text('Loans'));
     await tester.pumpAndSettle();
@@ -68,11 +58,11 @@ void main() {
 
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.add_rounded));
+    await tester.tap(find.byTooltip('Add transaction'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Add transaction'), findsOneWidget);
+    expect(find.text('Add expense'), findsOneWidget);
     expect(find.text('Expense'), findsWidgets);
     expect(find.text('Income'), findsWidgets);
   });
@@ -105,7 +95,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
 
-    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);

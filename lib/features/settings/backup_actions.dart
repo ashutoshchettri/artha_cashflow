@@ -176,6 +176,10 @@ class BackupActions {
     final loans = (data['loans'] as List).length;
     final payments = (data['loanPayments'] as List).length;
     final settings = (data['appSettings'] as List).length;
+    // Optional: backups made before subscriptions existed don't have them.
+    final subscriptions = (data['subscriptions'] as List?)?.length ?? 0;
+    final subscriptionPayments =
+        (data['subscriptionPayments'] as List?)?.length ?? 0;
 
     final totalRecords =
         categories +
@@ -184,6 +188,8 @@ class BackupActions {
             budgets +
             loans +
             payments +
+            subscriptions +
+            subscriptionPayments +
             settings;
 
     if (!context.mounted) return;
@@ -198,6 +204,8 @@ class BackupActions {
         budgets: budgets,
         loans: loans,
         payments: payments,
+        subscriptions: subscriptions,
+        subscriptionPayments: subscriptionPayments,
         settings: settings,
         totalRecords: totalRecords,
       ),
@@ -691,6 +699,8 @@ class _RestoreConfirmDialog extends StatelessWidget {
   final int budgets;
   final int loans;
   final int payments;
+  final int subscriptions;
+  final int subscriptionPayments;
   final int settings;
   final int totalRecords;
 
@@ -701,6 +711,8 @@ class _RestoreConfirmDialog extends StatelessWidget {
     required this.budgets,
     required this.loans,
     required this.payments,
+    required this.subscriptions,
+    required this.subscriptionPayments,
     required this.settings,
     required this.totalRecords,
   });
@@ -787,6 +799,16 @@ class _RestoreConfirmDialog extends StatelessWidget {
                       icon: Icons.payments_outlined,
                       label: 'Loan payments',
                       count: payments,
+                    ),
+                    _CountRow(
+                      icon: Icons.subscriptions_outlined,
+                      label: 'Subscriptions',
+                      count: subscriptions,
+                    ),
+                    _CountRow(
+                      icon: Icons.autorenew_rounded,
+                      label: 'Subscription payments',
+                      count: subscriptionPayments,
                     ),
                     _CountRow(
                       icon: Icons.settings_outlined,

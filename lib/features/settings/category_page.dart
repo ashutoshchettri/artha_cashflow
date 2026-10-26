@@ -89,8 +89,11 @@ class CategoryPage extends ConsumerWidget {
   }
 }
 
+/// Space to leave below a page's last item. The bottom bar is docked, so it
+/// never covers content; this only clears the system navigation inset (zero
+/// inside the tabs, where the bar already accounts for it).
 double bottomNavClearance(BuildContext context) =>
-    MediaQuery.paddingOf(context).bottom + 124;
+    MediaQuery.paddingOf(context).bottom + 24;
 
 class _CategoriesHero extends StatelessWidget {
   final int expenseCount;

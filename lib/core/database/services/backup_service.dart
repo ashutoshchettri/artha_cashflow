@@ -17,6 +17,9 @@ class BackupService {
     final loans = await db.select(db.loans).get();
     final loanPayments = await db.select(db.loanPayments).get();
     final settings = await db.select(db.appSettings).get();
+    final subscriptions = await db.select(db.subscriptions).get();
+    final subscriptionPayments =
+        await db.select(db.subscriptionPayments).get();
 
     final backup = <String, dynamic>{
       'app': 'Artha',
@@ -106,6 +109,36 @@ class BackupService {
           'value': e.value,
           'updatedAt': e.updatedAt.toIso8601String(),
         }).toList(),
+
+        'subscriptions': subscriptions.map((e) => {
+          'id': e.id,
+          'name': e.name,
+          'iconKey': e.iconKey,
+          'amountMinor': e.amountMinor,
+          'currency': e.currency,
+          'billingCycle': e.billingCycle,
+          'startDate': e.startDate.toIso8601String(),
+          'nextBillingDate': e.nextBillingDate?.toIso8601String(),
+          'categoryId': e.categoryId,
+          'financialSourceId': e.financialSourceId,
+          'note': e.note,
+          'status': e.status,
+          'createdAt': e.createdAt.toIso8601String(),
+          'updatedAt': e.updatedAt.toIso8601String(),
+        }).toList(),
+
+        'subscriptionPayments': subscriptionPayments.map((e) => {
+          'id': e.id,
+          'subscriptionId': e.subscriptionId,
+          'transactionId': e.transactionId,
+          'amountMinor': e.amountMinor,
+          'originalAmountMinor': e.originalAmountMinor,
+          'originalCurrency': e.originalCurrency,
+          'exchangeRate': e.exchangeRate,
+          'periodDate': e.periodDate.toIso8601String(),
+          'paymentDate': e.paymentDate.toIso8601String(),
+          'createdAt': e.createdAt.toIso8601String(),
+        }).toList(),
       },
     };
 
@@ -145,7 +178,15 @@ class BackupService {
       'appSettings',
     ];
 
-    for (final table in requiredTables) {
+    // Added after the first backups were made, so older files lack them.
+    const optionalTables = [
+      'subscriptions',
+      'subscriptionPayments',
+    ];
+
+    for (final table in [...requiredTables, ...optionalTables]) {
+      if (optionalTables.contains(table) && data[table] == null) continue;
+
       if (data[table] is! List) {
         throw FormatException('Missing or invalid "$table" data.');
       }
@@ -164,6 +205,8 @@ class BackupService {
     final loans = _rows(data, 'loans');
     final payments = _rows(data, 'loanPayments');
     final settings = _rows(data, 'appSettings');
+    final subscriptions = _rows(data, 'subscriptions');
+    final subscriptionPayments = _rows(data, 'subscriptionPayments');
 
     _checkUniqueIds(categories, 'categories');
     _checkUniqueIds(transactions, 'transactions');
@@ -171,10 +214,13 @@ class BackupService {
     _checkUniqueIds(budgets, 'budgets');
     _checkUniqueIds(loans, 'loans');
     _checkUniqueIds(payments, 'loanPayments');
+    _checkUniqueIds(subscriptions, 'subscriptions');
+    _checkUniqueIds(subscriptionPayments, 'subscriptionPayments');
 
     final categoryIds = categories.map((e) => _int(e, 'id')).toSet();
     final sourceIds = sources.map((e) => _int(e, 'id')).toSet();
     final loanIds = loans.map((e) => _int(e, 'id')).toSet();
+    final subscriptionIds = subscriptions.map((e) => _int(e, 'id')).toSet();
 
     final senderIds = <String>{};
 
@@ -230,6 +276,14 @@ class BackupService {
       if (!loanIds.contains(_int(payment, 'loanId'))) {
         throw const FormatException(
           'A loan payment references a missing loan.',
+        );
+      }
+    }
+
+    for (final payment in subscriptionPayments) {
+      if (!subscriptionIds.contains(_int(payment, 'subscriptionId'))) {
+        throw const FormatException(
+          'A subscription payment references a missing subscription.',
         );
       }
     }
@@ -327,6 +381,36 @@ class BackupService {
       _date(row, 'updatedAt');
     }
 
+    for (final row in subscriptions) {
+      _int(row, 'id');
+      _string(row, 'name');
+      _nullableString(row, 'iconKey');
+      _int(row, 'amountMinor');
+      _string(row, 'currency');
+      _string(row, 'billingCycle');
+      _date(row, 'startDate');
+      _nullableDate(row, 'nextBillingDate');
+      _nullableInt(row, 'categoryId');
+      _nullableInt(row, 'financialSourceId');
+      _nullableString(row, 'note');
+      _string(row, 'status');
+      _date(row, 'createdAt');
+      _date(row, 'updatedAt');
+    }
+
+    for (final row in subscriptionPayments) {
+      _int(row, 'id');
+      _int(row, 'subscriptionId');
+      _nullableInt(row, 'transactionId');
+      _int(row, 'amountMinor');
+      _nullableInt(row, 'originalAmountMinor');
+      _nullableString(row, 'originalCurrency');
+      _nullableDouble(row, 'exchangeRate');
+      _date(row, 'periodDate');
+      _date(row, 'paymentDate');
+      _date(row, 'createdAt');
+    }
+
     return decoded;
   }
 
@@ -341,8 +425,12 @@ class BackupService {
     final loans = _rows(data, 'loans');
     final payments = _rows(data, 'loanPayments');
     final settings = _rows(data, 'appSettings');
+    final subscriptions = _rows(data, 'subscriptions');
+    final subscriptionPayments = _rows(data, 'subscriptionPayments');
 
     await db.transaction(() async {
+      await db.delete(db.subscriptionPayments).go();
+      await db.delete(db.subscriptions).go();
       await db.delete(db.loanPayments).go();
       await db.delete(db.transactions).go();
       await db.delete(db.budgets).go();
@@ -462,14 +550,53 @@ class BackupService {
           ),
         );
       }
+
+      for (final e in subscriptions) {
+        await db.into(db.subscriptions).insert(
+          SubscriptionsCompanion.insert(
+            id: Value(_int(e, 'id')),
+            name: _string(e, 'name'),
+            iconKey: Value(_nullableString(e, 'iconKey')),
+            amountMinor: _int(e, 'amountMinor'),
+            currency: Value(_string(e, 'currency')),
+            billingCycle: Value(_string(e, 'billingCycle')),
+            startDate: _date(e, 'startDate'),
+            nextBillingDate: Value(_nullableDate(e, 'nextBillingDate')),
+            categoryId: Value(_nullableInt(e, 'categoryId')),
+            financialSourceId: Value(_nullableInt(e, 'financialSourceId')),
+            note: Value(_nullableString(e, 'note')),
+            status: Value(_string(e, 'status')),
+            createdAt: _date(e, 'createdAt'),
+            updatedAt: _date(e, 'updatedAt'),
+          ),
+        );
+      }
+
+      for (final e in subscriptionPayments) {
+        await db.into(db.subscriptionPayments).insert(
+          SubscriptionPaymentsCompanion.insert(
+            id: Value(_int(e, 'id')),
+            subscriptionId: _int(e, 'subscriptionId'),
+            transactionId: Value(_nullableInt(e, 'transactionId')),
+            amountMinor: _int(e, 'amountMinor'),
+            originalAmountMinor: Value(_nullableInt(e, 'originalAmountMinor')),
+            originalCurrency: Value(_nullableString(e, 'originalCurrency')),
+            exchangeRate: Value(_nullableDouble(e, 'exchangeRate')),
+            periodDate: _date(e, 'periodDate'),
+            paymentDate: _date(e, 'paymentDate'),
+            createdAt: _date(e, 'createdAt'),
+          ),
+        );
+      }
     });
   }
 
+  /// Rows of [key]; an absent optional table reads as empty.
   static List<Map<String, dynamic>> _rows(
       Map<String, dynamic> data,
       String key,
       ) {
-    return (data[key] as List)
+    return ((data[key] as List?) ?? const [])
         .cast<Map<String, dynamic>>();
   }
 
@@ -488,6 +615,15 @@ class BackupService {
       throw FormatException('"$key" must be an integer or null.');
     }
     return value;
+  }
+
+  static double? _nullableDouble(Map<String, dynamic> row, String key) {
+    final value = row[key];
+    if (value == null) return null;
+    if (value is! num) {
+      throw FormatException('"$key" must be a number or null.');
+    }
+    return value.toDouble();
   }
 
   static String _string(Map<String, dynamic> row, String key) {

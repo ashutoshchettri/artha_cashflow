@@ -24,6 +24,22 @@ class SmsSyncResult {
   });
 }
 
+/// Settings every message import needs. Loaded once per sync instead of
+/// once per message: an inbox sync can walk thousands of messages.
+class _ImportContext {
+  final Currency currency;
+  final List<SmsCustomTemplate> templates;
+
+  /// Accounts custom templates may import into.
+  final Set<int> activeSourceIds;
+
+  const _ImportContext({
+    required this.currency,
+    required this.templates,
+    required this.activeSourceIds,
+  });
+}
+
 class SmsSyncService {
   SmsSyncService._();
 
@@ -34,6 +50,25 @@ class SmsSyncService {
   static bool _listenerStarted = false;
 
   static void Function()? onTransactionImported;
+
+  /// The app's open database, set while the UI is running so foreground
+  /// imports reuse it instead of opening (and migrating, and closing) a
+  /// second connection for every message.
+  static AppDatabase Function()? sharedDatabase;
+
+  /// Runs [action] against the shared database, or a temporary one when
+  /// the app's isn't available.
+  Future<T> _withDatabase<T>(Future<T> Function(AppDatabase db) action) async {
+    final shared = sharedDatabase?.call();
+    if (shared != null) return action(shared);
+
+    final db = AppDatabase();
+    try {
+      return await action(db);
+    } finally {
+      await db.close();
+    }
+  }
 
   Future<bool> getAutomaticSyncEnabled() async {
     final prefs = await SharedPreferences.getInstance();
@@ -119,28 +154,32 @@ class SmsSyncService {
       ],
     );
 
-    final db = AppDatabase();
     var imported = 0;
     var skipped = 0;
 
-    try {
-      for (final message in messages) {
-        final result = await _importMessage(
-          db: db,
-          body: message.body,
-          sender: message.address,
-          timestamp: message.date,
-        );
+    await _withDatabase((db) async {
+      final context = await _loadContext(db);
 
-        if (result) {
-          imported++;
-        } else {
-          skipped++;
+      // One transaction for the whole inbox: committing (and syncing to
+      // disk) once instead of once per message.
+      await db.transaction(() async {
+        for (final message in messages) {
+          final result = await _importMessage(
+            db: db,
+            context: context,
+            body: message.body,
+            sender: message.address,
+            timestamp: message.date,
+          );
+
+          if (result) {
+            imported++;
+          } else {
+            skipped++;
+          }
         }
-      }
-    } finally {
-      await db.close();
-    }
+      });
+    });
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
@@ -158,23 +197,37 @@ class SmsSyncService {
     required String? body,
     required String? sender,
     required int? timestamp,
-  }) async {
-    final db = AppDatabase();
-
-    try {
-      return await _importMessage(
+  }) {
+    return _withDatabase((db) async {
+      return _importMessage(
         db: db,
+        context: await _loadContext(db),
         body: body,
         sender: sender,
         timestamp: timestamp,
       );
-    } finally {
-      await db.close();
-    }
+    });
+  }
+
+  Future<_ImportContext> _loadContext(AppDatabase db) async {
+    final templates = decodeSmsTemplates(
+      await db.appSettingsDao.getValue(smsTemplatesSettingKey),
+    );
+
+    return _ImportContext(
+      currency: currencyFromCode(await _getCurrencyCode(db)),
+      templates: templates,
+      activeSourceIds: templates.isEmpty
+          ? const {}
+          : (await db.financialSourceDao.getActiveSources())
+          .map((s) => s.id)
+          .toSet(),
+    );
   }
 
   Future<bool> _importMessage({
     required AppDatabase db,
+    required _ImportContext context,
     required String? body,
     required String? sender,
     required int? timestamp,
@@ -204,11 +257,10 @@ class SmsSyncService {
     // Custom templates win over the built-in parser so users can teach Artha
     // formats the default parser does not understand. Templates whose account
     // was deleted are ignored.
-    final currencyCode = await _getCurrencyCode(db);
-    final currency = currencyFromCode(currencyCode);
+    final currency = context.currency;
 
-    var parsed = await _parseWithTemplates(
-      db: db,
+    var parsed = _parseWithTemplates(
+      context: context,
       body: body,
       sender: normalizedSender,
       receivedAt: receivedAt,
@@ -246,28 +298,18 @@ class SmsSyncService {
   /// Tries the user's custom templates in order and returns the first parse
   /// that succeeds. Templates pointing at a deleted or inactive account are
   /// skipped.
-  Future<ParsedSmsTransaction?> _parseWithTemplates({
-    required AppDatabase db,
+  ParsedSmsTransaction? _parseWithTemplates({
+    required _ImportContext context,
     required String body,
     required String sender,
     required DateTime receivedAt,
     Currency? currency,
     String currencySymbol = '',
-  }) async {
-    final raw = await db.appSettingsDao.getValue(smsTemplatesSettingKey);
-    final templates = decodeSmsTemplates(raw);
-
-    if (templates.isEmpty) return null;
-
-    Set<int>? activeIds;
-
-    for (final template in templates) {
-      final targetId = template.financialSourceId;
-
-      activeIds ??=
-          (await db.financialSourceDao.getActiveSources()).map((s) => s.id).toSet();
-
-      if (!activeIds.contains(targetId)) continue;
+  }) {
+    for (final template in context.templates) {
+      if (!context.activeSourceIds.contains(template.financialSourceId)) {
+        continue;
+      }
 
       final parsed = SmsTemplateEngine.parse(
         template: template,
@@ -307,8 +349,10 @@ Future<void> smsBackgroundMessageHandler(SmsMessage message) async {
   final db = AppDatabase();
 
   try {
-    await SmsSyncService.instance._importMessage(
+    final service = SmsSyncService.instance;
+    await service._importMessage(
       db: db,
+      context: await service._loadContext(db),
       body: message.body,
       sender: message.address,
       timestamp: message.date,

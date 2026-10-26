@@ -419,12 +419,14 @@ class _AmountHero extends StatelessWidget {
   static String _sourceLabel(String source) => switch (source) {
     'manual' => 'Manual entry',
     'sms' => 'From SMS',
+    'subscription' => 'Subscription',
     _ => 'Imported',
   };
 
   static IconData _sourceIcon(String source) => switch (source) {
     'manual' => Icons.edit_outlined,
     'sms' => Icons.sms_outlined,
+    'subscription' => Icons.autorenew_rounded,
     _ => Icons.sync_rounded,
   };
 }

@@ -10,6 +10,7 @@ import 'daos/loan_dao.dart';
 import 'daos/app_settings_dao.dart';
 import 'daos/loan_payment_dao.dart';
 import 'daos/sms_provider_dao.dart';
+import 'daos/subscription_dao.dart';
 
 import 'tables/app_settings_table.dart';
 import 'tables/budgets_table.dart';
@@ -19,6 +20,8 @@ import 'tables/loan_payments_table.dart';
 import 'tables/loans_table.dart';
 import 'tables/transactions_table.dart';
 import 'tables/sms_providers_table.dart';
+import 'tables/subscription_payments_table.dart';
+import 'tables/subscriptions_table.dart';
 
 part 'app_database.g.dart';
 
@@ -32,6 +35,8 @@ part 'app_database.g.dart';
     LoanPayments,
     AppSettings,
     SmsProviders,
+    Subscriptions,
+    SubscriptionPayments,
   ],
   daos: [
     CategoryDao,
@@ -42,6 +47,7 @@ part 'app_database.g.dart';
     LoanPaymentDao,
     AppSettingsDao,
     SmsProviderDao,
+    SubscriptionDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -73,7 +79,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -144,6 +150,29 @@ class AppDatabase extends _$AppDatabase {
         for (final sql in _transactionsIndexes) {
           await customStatement(sql);
         }
+      }
+
+      // v4 adds subscriptions and their payment history.
+      if (from < 4) {
+        await m.createTable(subscriptions);
+        await m.createTable(subscriptionPayments);
+      }
+
+      // v5 records the dollar price and exchange rate behind each payment.
+      // Tables created just above already have these columns.
+      if (from == 4) {
+        await m.addColumn(
+          subscriptionPayments,
+          subscriptionPayments.originalAmountMinor,
+        );
+        await m.addColumn(
+          subscriptionPayments,
+          subscriptionPayments.originalCurrency,
+        );
+        await m.addColumn(
+          subscriptionPayments,
+          subscriptionPayments.exchangeRate,
+        );
       }
     },
   );

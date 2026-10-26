@@ -342,9 +342,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
 
     return Scaffold(
       backgroundColor: scheme.surface,
-      appBar: AppAppBar(
-        title: 'Insights',
-      ),
+      appBar: const AppAppBar(title: 'Insights'),
       body: SafeArea(
         top: false,
         bottom: false,

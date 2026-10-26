@@ -1,6 +1,8 @@
 package com.zenith.artha
 
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import androidx.core.app.NotificationManagerCompat
@@ -10,15 +12,55 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterFragmentActivity() {
 
-    private companion object {
-        const val CHANNEL = "artha/notifications"
+    companion object {
+        private const val CHANNEL = "artha/notifications"
+
+        /** Channel to the running Flutter UI; null while it isn't attached. */
+        @Volatile
+        private var channel: MethodChannel? = null
+
+        /** True while the activity is in the foreground. */
+        @Volatile
+        private var isResumed = false
+
+        private val mainHandler = Handler(Looper.getMainLooper())
+
+        /**
+         * Tells the Flutter UI a wallet notification was queued so it imports
+         * it right away. Replaces a periodic poll: nothing runs until a
+         * notification actually arrives. While the app is in the background
+         * the queue is simply drained on the next resume.
+         */
+        fun notifyWalletNotificationQueued() {
+            if (!isResumed) return
+            val target = channel ?: return
+
+            mainHandler.post {
+                target.invokeMethod("walletNotificationQueued", null)
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        isResumed = true
+    }
+
+    override fun onPause() {
+        isResumed = false
+        super.onPause()
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        channel = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
-            .setMethodCallHandler { call, result ->
+        channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
+        channel!!.setMethodCallHandler { call, result ->
                 when (call.method) {
                     "isNotificationAccessGranted" ->
                         result.success(isNotificationAccessGranted())

@@ -77,7 +77,7 @@ class SettingsPage extends ConsumerWidget {
     );
 
     final bottomInset = MediaQuery.of(context).padding.bottom;
-    final navBarSpace = bottomInset + 80 + 20 + 24;
+    final navBarSpace = bottomInset + 24;
 
     return Scaffold(
       backgroundColor: scheme.surface,

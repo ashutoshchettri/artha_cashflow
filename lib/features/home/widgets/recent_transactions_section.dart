@@ -38,6 +38,7 @@ class RecentTransactionsSection extends ConsumerWidget {
 
   bool _shouldShowTransaction(Transaction transaction) {
     if (transaction.source == 'manual') return true;
+    if (transaction.source == 'subscription') return true;
     return transaction.financialSourceId != null;
   }
 

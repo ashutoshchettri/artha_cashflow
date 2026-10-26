@@ -30,7 +30,13 @@ class SmsProviderDao extends DatabaseAccessor<AppDatabase>
     required String senderId,
     required String displayName,
     required DateTime now,
-  }) {
+  }) async {
+    // Fast path: this runs for every SMS received, and a sender seen before
+    // almost always has the same name. A plain read avoids a write
+    // transaction (and its disk sync) per message.
+    final known = await getProviderBySenderId(senderId);
+    if (known != null && known.displayName == displayName) return known;
+
     return transaction(() async {
       final existing = await getProviderBySenderId(senderId);
 

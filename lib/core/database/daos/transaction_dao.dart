@@ -11,12 +11,13 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
     with _$TransactionDaoMixin {
   TransactionDao(super.db);
 
-  /// Manual entries and SMS transactions linked to an account are the only
-  /// transactions surfaced in lists and totals. Unlinked SMS transactions
+  /// Manual entries, subscription charges and SMS transactions linked to an
+  /// account are the only transactions surfaced in lists and totals. Unlinked SMS transactions
   /// remain stored (so a later re-sync can link them) but are hidden until
   /// their sender is linked to an account.
   Expression<bool> _visibleFor(Transactions tbl) {
-    return tbl.source.equals('manual') | tbl.financialSourceId.isNotNull();
+    return tbl.source.isIn(const ['manual', 'subscription']) |
+        tbl.financialSourceId.isNotNull();
   }
 
   Future<List<Transaction>> getAllTransactions() {

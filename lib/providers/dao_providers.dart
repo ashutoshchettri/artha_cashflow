@@ -8,6 +8,7 @@ import '../core/database/daos/loan_dao.dart';
 import '../core/database/daos/loan_payment_dao.dart';
 import '../core/database/daos/transaction_dao.dart';
 import '../core/database/daos/sms_provider_dao.dart';
+import '../core/database/daos/subscription_dao.dart';
 import 'database_provider.dart';
 
 final categoryDaoProvider = Provider<CategoryDao>((ref) {
@@ -43,4 +44,8 @@ Provider<AppSettingsDao>((ref) {
 
 final smsProviderDaoProvider = Provider<SmsProviderDao>((ref) {
   return ref.watch(databaseProvider).smsProviderDao;
+});
+
+final subscriptionDaoProvider = Provider<SubscriptionDao>((ref) {
+  return ref.watch(databaseProvider).subscriptionDao;
 });

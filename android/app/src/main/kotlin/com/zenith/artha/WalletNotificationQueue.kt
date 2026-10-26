@@ -42,8 +42,9 @@ object WalletNotificationQueue {
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    /** Queues [entry]; returns false when it was an identical re-post. */
     @Synchronized
-    fun enqueue(context: Context, entry: JSONObject) {
+    fun enqueue(context: Context, entry: JSONObject): Boolean {
         val store = prefs(context)
 
         val pending = try {
@@ -69,7 +70,7 @@ object WalletNotificationQueue {
                     existing.optString("bigText") == entry.optString("bigText")
                 ) {
                     // Identical re-post: nothing new to queue.
-                    return
+                    return false
                 }
 
                 // Updated notification: replace the stale copy in place.
@@ -97,6 +98,8 @@ object WalletNotificationQueue {
             .putLong(KEY_LAST_QUEUED_AT, System.currentTimeMillis())
             .putInt(KEY_QUEUED_TOTAL, store.getInt(KEY_QUEUED_TOTAL, 0) + 1)
             .apply()
+
+        return true
     }
 
     /**

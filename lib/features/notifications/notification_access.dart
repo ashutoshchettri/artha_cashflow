@@ -35,6 +35,18 @@ class NotificationAccess {
 
   static const MethodChannel _channel = MethodChannel('artha/notifications');
 
+  /// Calls [onQueued] whenever the Android listener queues a wallet
+  /// notification while the app is open; pass null to stop listening.
+  static void setQueuedListener(void Function()? onQueued) {
+    _channel.setMethodCallHandler(
+      onQueued == null
+          ? null
+          : (call) async {
+        if (call.method == 'walletNotificationQueued') onQueued();
+      },
+    );
+  }
+
   /// Whether the user has granted Artha access to read notifications.
   static Future<bool> isGranted() async {
     try {

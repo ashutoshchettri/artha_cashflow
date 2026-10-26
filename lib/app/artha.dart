@@ -25,18 +25,10 @@ class ArthaApp extends ConsumerStatefulWidget {
 
 class _ArthaAppState extends ConsumerState<ArthaApp>
     with WidgetsBindingObserver {
-  /// How often the pending wallet-notification queue is drained while the app
-  /// is in the foreground. The Android listener queues notifications with no
-  /// way to call into Dart, so a notification that arrives while the user is
-  /// inside the app would otherwise sit unimported until the next resume.
-  ///
-  /// Deliberately unhurried: each tick costs a platform-channel round trip and
-  /// a queue read, and the import only matters for a notification the user just
-  /// received. A minute is imperceptible in practice while being four times
-  /// cheaper than the old 15-second poll.
-  static const _foregroundSyncInterval = Duration(seconds: 60);
+  /// Coalesces a burst of wallet notifications into one import.
+  static const _importDebounce = Duration(milliseconds: 800);
 
-  Timer? _foregroundSyncTimer;
+  Timer? _importDebounceTimer;
 
   @override
   void initState() {
@@ -44,57 +36,39 @@ class _ArthaAppState extends ConsumerState<ArthaApp>
 
     WidgetsBinding.instance.addObserver(this);
 
+    SmsSyncService.sharedDatabase = () => ref.read(databaseProvider);
     SmsSyncService.onTransactionImported = () {
       if (!mounted) return;
 
       ref.read(transactionControllerProvider).refreshTransactionProviders();
     };
 
+    // The Android listener pings us when it queues a notification while the
+    // app is open, so nothing needs to poll. Anything queued in the
+    // background is drained on launch and on every resume.
+    NotificationAccess.setQueuedListener(_onWalletNotificationQueued);
     _ingestWalletNotifications(refreshWhenIdle: true);
-    _startForegroundSync();
+  }
+
+  void _onWalletNotificationQueued() {
+    _importDebounceTimer?.cancel();
+    _importDebounceTimer = Timer(_importDebounce, _ingestWalletNotifications);
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      // Re-arm from scratch so a revoked notification access stops the
-      // polling instead of leaving it ticking until the next pause.
-      _stopForegroundSync();
-      _startForegroundSync();
       _ingestWalletNotifications(refreshWhenIdle: true);
     } else if (state == AppLifecycleState.paused) {
-      _stopForegroundSync();
+      _importDebounceTimer?.cancel();
     }
-  }
-
-  /// Polls the native queue while the app is in the foreground — but only
-  /// while notification access is actually granted. Without access nothing
-  /// is ever queued, so the timer would wake the isolate every interval for
-  /// an empty read. Granting access always cycles the app through
-  /// paused/resumed, which re-arms it.
-  Future<void> _startForegroundSync() async {
-    if (_foregroundSyncTimer != null) return;
-
-    if (!await NotificationAccess.isGranted()) return;
-    if (!mounted || _foregroundSyncTimer != null) return;
-
-    _foregroundSyncTimer = Timer.periodic(_foregroundSyncInterval, (_) {
-      _ingestWalletNotifications();
-    });
-  }
-
-  void _stopForegroundSync() {
-    _foregroundSyncTimer?.cancel();
-    _foregroundSyncTimer = null;
   }
 
   /// Records any wallet notifications the Android listener queued while the
   /// app was closed or in the background, then refreshes the UI.
   ///
   /// [refreshWhenIdle] also refreshes when nothing was imported; used on
-  /// launch/resume where a background SMS import may have landed. The
-  /// foreground poll passes `false` so an empty 15-second tick does not
-  /// rebuild every transaction provider.
+  /// launch/resume where a background SMS import may have landed.
   Future<void> _ingestWalletNotifications({
     bool refreshWhenIdle = false,
   }) async {
@@ -137,9 +111,11 @@ class _ArthaAppState extends ConsumerState<ArthaApp>
 
   @override
   void dispose() {
-    _stopForegroundSync();
+    _importDebounceTimer?.cancel();
+    NotificationAccess.setQueuedListener(null);
     WidgetsBinding.instance.removeObserver(this);
     SmsSyncService.onTransactionImported = null;
+    SmsSyncService.sharedDatabase = null;
     super.dispose();
   }
 
